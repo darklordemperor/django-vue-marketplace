@@ -1,0 +1,4445 @@
+openapi: 3.0.3
+info:
+  title: Django + Vue Marketplace API
+  version: 1.0.0
+  description: Multi-Vendor E-Commerce Modular Monolith (Clean Architecture + PostgreSQL
+    18)
+paths:
+  /api/v1/auth/access/admin/:
+    get:
+      operationId: api_v1_auth_access_admin_retrieve
+      description: GET /api/v1/auth/access/admin/ — Verify platform admin RBAC portal
+        access.
+      summary: Verify Admin Portal RBAC permission
+      tags:
+      - Auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalAccessProbeResponse'
+          description: ''
+  /api/v1/auth/access/seller/:
+    get:
+      operationId: api_v1_auth_access_seller_retrieve
+      description: GET /api/v1/auth/access/seller/ — Verify seller RBAC portal access.
+      summary: Verify Seller Portal RBAC permission
+      tags:
+      - Auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortalAccessProbeResponse'
+          description: ''
+  /api/v1/auth/addresses/:
+    get:
+      operationId: api_v1_auth_addresses_list
+      description: GET/POST /api/v1/auth/addresses/ — List or create saved shipping
+        addresses.
+      summary: List authenticated user's saved shipping addresses
+      tags:
+      - Auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SavedShippingAddressResponse'
+          description: ''
+    post:
+      operationId: api_v1_auth_addresses_create
+      description: GET/POST /api/v1/auth/addresses/ — List or create saved shipping
+        addresses.
+      summary: Create a saved shipping address (enforces one default per user)
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShippingAddressRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateShippingAddressRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateShippingAddressRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedShippingAddressResponse'
+          description: ''
+  /api/v1/auth/addresses/{address_id}/:
+    patch:
+      operationId: api_v1_auth_addresses_partial_update
+      description: PATCH/DELETE /api/v1/auth/addresses/<address_id>/ — Update or remove
+        saved address.
+      summary: Update an owned shipping address or promote it to default
+      parameters:
+      - in: path
+        name: address_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateShippingAddressRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateShippingAddressRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateShippingAddressRequestRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedShippingAddressResponse'
+          description: ''
+    delete:
+      operationId: api_v1_auth_addresses_destroy
+      description: PATCH/DELETE /api/v1/auth/addresses/<address_id>/ — Update or remove
+        saved address.
+      summary: Delete an owned shipping address
+      parameters:
+      - in: path
+        name: address_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Auth
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/login/:
+    post:
+      operationId: api_v1_auth_login_create
+      description: POST /api/v1/auth/login/ — Authenticate with email & password.
+      summary: Sign in with email and password
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: api_v1_auth_logout_create
+      description: POST /api/v1/auth/logout/ — Revoke refresh token.
+      summary: Revoke refresh token and end session
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogoutRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogoutRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: api_v1_auth_me_retrieve
+      description: GET /api/v1/auth/me/ — Fetch current authenticated user's profile.
+      summary: Get current authenticated user profile
+      tags:
+      - Auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+          description: ''
+  /api/v1/auth/refresh/:
+    post:
+      operationId: api_v1_auth_refresh_create
+      description: POST /api/v1/auth/refresh/ — Rotate refresh token for a new JWT
+        pair.
+      summary: Rotate refresh token and issue fresh JWT pair
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokensResponse'
+          description: ''
+  /api/v1/auth/register/:
+    post:
+      operationId: api_v1_auth_register_create
+      description: POST /api/v1/auth/register/ — Register a new customer account.
+      summary: Register a new customer account
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /api/v1/cart/:
+    get:
+      operationId: api_v1_cart_retrieve
+      description: GET/DELETE /api/v1/cart/ — Inspect or empty authenticated user's
+        cart.
+      summary: Get the authenticated buyer's enriched cart
+      tags:
+      - Cart
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartViewResponse'
+          description: ''
+    delete:
+      operationId: api_v1_cart_destroy
+      description: GET/DELETE /api/v1/cart/ — Inspect or empty authenticated user's
+        cart.
+      summary: Empty the authenticated buyer's cart
+      tags:
+      - Cart
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/cart/items/:
+    put:
+      operationId: api_v1_cart_items_update
+      description: PUT /api/v1/cart/items/ — Add or update quantity of a SKU in buyer's
+        cart.
+      summary: Set SKU quantity in cart (quantity=0 removes item)
+      tags:
+      - Cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertCartItemRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UpsertCartItemRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpsertCartItemRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartViewResponse'
+          description: ''
+  /api/v1/cart/items/{sku_id}/:
+    delete:
+      operationId: api_v1_cart_items_destroy
+      description: DELETE /api/v1/cart/items/<sku_id>/ — Remove a single SKU from
+        cart.
+      summary: Remove a SKU from the buyer's cart
+      parameters:
+      - in: path
+        name: sku_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Cart
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartViewResponse'
+          description: ''
+  /api/v1/cart/merge/:
+    post:
+      operationId: api_v1_cart_merge_create
+      description: POST /api/v1/cart/merge/ — Merge guest local cart lines on login/register.
+      summary: Merge guest cart lines into authenticated user's server cart
+      tags:
+      - Cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuestCartLinesRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GuestCartLinesRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GuestCartLinesRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartViewResponse'
+          description: ''
+  /api/v1/cart/preview/:
+    post:
+      operationId: api_v1_cart_preview_create
+      description: POST /api/v1/cart/preview/ — Enrich guest browser cart lines with
+        live prices.
+      summary: Preview live prices, stock, and vendor groups for guest cart lines
+      tags:
+      - Cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuestCartLinesRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GuestCartLinesRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GuestCartLinesRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartViewResponse'
+          description: ''
+  /api/v1/catalog/admin/categories/:
+    post:
+      operationId: api_v1_catalog_admin_categories_create
+      description: POST /api/v1/catalog/admin/categories/ — Create a new product category.
+      summary: Create a new marketplace category (Admin)
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCategoryRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateCategoryRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateCategoryRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+          description: ''
+  /api/v1/catalog/admin/flash-sales/:
+    post:
+      operationId: api_v1_catalog_admin_flash_sales_create
+      description: POST /api/v1/catalog/admin/flash-sales/ — Create a time-windowed
+        flash sale.
+      summary: Create a time-windowed flash sale campaign with SKU quota caps
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlashSaleCampaignRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateFlashSaleCampaignRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateFlashSaleCampaignRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FlashSaleItemResponse'
+          description: ''
+  /api/v1/catalog/autocomplete/:
+    get:
+      operationId: api_v1_catalog_autocomplete_list
+      description: GET /api/v1/catalog/autocomplete/ — Typo-tolerant pg_trgm search
+        suggestions.
+      summary: Typo-tolerant pg_trgm product search autocomplete
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        required: true
+      tags:
+      - Catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AutocompleteSuggestionResponse'
+          description: ''
+  /api/v1/catalog/categories/:
+    get:
+      operationId: api_v1_catalog_categories_list
+      description: GET /api/v1/catalog/categories/ — List active product categories.
+      summary: List active marketplace categories
+      tags:
+      - Catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryResponse'
+          description: ''
+  /api/v1/catalog/facets/:
+    get:
+      operationId: api_v1_catalog_facets_retrieve
+      description: GET /api/v1/catalog/facets/ — Return JSONB SKU attribute facets
+        and price bounds.
+      summary: Get dynamic JSONB attribute facets and min/max price bounds
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      tags:
+      - Catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogFacetsResponse'
+          description: ''
+  /api/v1/catalog/flash-sales/active/:
+    get:
+      operationId: api_v1_catalog_flash_sales_active_list
+      description: GET /api/v1/catalog/flash-sales/active/ — Currently running flash
+        sale deals.
+      summary: List currently active time-windowed flash sale SKU deals
+      tags:
+      - Catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FlashSaleItemResponse'
+          description: ''
+  /api/v1/catalog/products/:
+    get:
+      operationId: catalog_products_list
+      description: GET /api/v1/catalog/products/ — Search & filter active marketplace
+        products.
+      summary: Search and filter active products with pagination
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: max_price_satang
+        schema:
+          type: integer
+      - in: query
+        name: min_price_satang
+        schema:
+          type: integer
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          enum:
+          - name_asc
+          - newest
+          - price_asc
+          - price_desc
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: store_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: store_slug
+        schema:
+          type: string
+      tags:
+      - Catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedProductSummaryResponse'
+          description: ''
+  /api/v1/catalog/products/{slug}/:
+    get:
+      operationId: api_v1_catalog_products_retrieve
+      description: GET /api/v1/catalog/products/<slug>/ — Fetch public product detail
+        + JSONB SKUs.
+      summary: Get public product detail with JSONB SKU variants and live stock
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - Catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetailResponse'
+          description: ''
+  /api/v1/catalog/products/cursor/:
+    get:
+      operationId: catalog_products_cursor_list
+      description: GET /api/v1/catalog/products/cursor/ — Keyset-paginated catalog
+        using UUIDv7 PKs.
+      summary: Keyset/cursor paginate active products via PostgreSQL 18 UUIDv7 ordering
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: max_price_satang
+        schema:
+          type: integer
+      - in: query
+        name: min_price_satang
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: store_slug
+        schema:
+          type: string
+      tags:
+      - Catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CursorProductSummaryResponse'
+          description: ''
+  /api/v1/catalog/seller/exports/products.csv:
+    get:
+      operationId: api_v1_catalog_seller_exports_products.csv_retrieve
+      description: GET /api/v1/catalog/seller/exports/products.csv — Stream seller
+        catalog CSV.
+      summary: Export authenticated seller's products & SKUs as streaming CSV
+      tags:
+      - Catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/catalog/seller/imports/:
+    get:
+      operationId: api_v1_catalog_seller_imports_list
+      description: GET/POST /api/v1/catalog/seller/imports/ — Bulk CSV product import
+        & job log.
+      summary: List bulk CSV product import jobs for the authenticated seller
+      tags:
+      - Catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductImportJobResponse'
+          description: ''
+    post:
+      operationId: api_v1_catalog_seller_imports_create
+      description: GET/POST /api/v1/catalog/seller/imports/ — Bulk CSV product import
+        & job log.
+      summary: Import seller products & SKUs from uploaded CSV file or raw csv_text
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SellerCsvImportRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SellerCsvImportRequestRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerCsvImportRequestRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductImportJobResponse'
+          description: ''
+  /api/v1/catalog/seller/products/:
+    get:
+      operationId: api_v1_catalog_seller_products_list
+      description: GET/POST /api/v1/catalog/seller/products/ — Seller product & SKU
+        management.
+      summary: List all products owned by the authenticated seller's store
+      tags:
+      - Catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductDetailResponse'
+          description: ''
+    post:
+      operationId: api_v1_catalog_seller_products_create
+      description: GET/POST /api/v1/catalog/seller/products/ — Seller product & SKU
+        management.
+      summary: Create a product with JSONB SKU variants and initial stock
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetailResponse'
+          description: ''
+  /api/v1/catalog/seller/products/{product_id}/images/:
+    post:
+      operationId: api_v1_catalog_seller_products_images_create
+      description: POST /api/v1/catalog/seller/products/<product_id>/images/ — Upload
+        gallery image.
+      summary: Upload a PNG/JPEG/WebP gallery image for an owned product
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductImageUploadRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProductImageUploadRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductImageResponse'
+          description: ''
+  /api/v1/catalog/seller/products/{product_id}/images/{image_id}/:
+    delete:
+      operationId: api_v1_catalog_seller_products_images_destroy
+      description: DELETE /api/v1/catalog/seller/products/<product_id>/images/<image_id>/.
+      summary: Delete a gallery image from an owned product
+      parameters:
+      - in: path
+        name: image_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/catalog/seller/products/{product_id}/status/:
+    patch:
+      operationId: api_v1_catalog_seller_products_status_partial_update
+      description: PATCH /api/v1/catalog/seller/products/<product_id>/status/ — Publish
+        or archive.
+      summary: Update status (draft/active/archived) of an owned product
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateProductStatusRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateProductStatusRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateProductStatusRequestRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetailResponse'
+          description: ''
+  /api/v1/catalog/wishlist/:
+    get:
+      operationId: api_v1_catalog_wishlist_list
+      description: GET /api/v1/catalog/wishlist/ — List authenticated buyer's saved
+        products.
+      summary: List authenticated user's wishlist items
+      tags:
+      - Catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WishlistEntryResponse'
+          description: ''
+  /api/v1/catalog/wishlist/{product_id}/:
+    post:
+      operationId: api_v1_catalog_wishlist_create
+      description: POST/DELETE /api/v1/catalog/wishlist/<product_id>/ — Save or remove
+        wishlist item.
+      summary: Add product to wishlist or subscribe to back-in-stock alerts
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertWishlistRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UpsertWishlistRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpsertWishlistRequestRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishlistToggleResponse'
+          description: ''
+    delete:
+      operationId: api_v1_catalog_wishlist_destroy
+      description: POST/DELETE /api/v1/catalog/wishlist/<product_id>/ — Save or remove
+        wishlist item.
+      summary: Remove a product from the authenticated user's wishlist
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/inventory/seller/items/:
+    get:
+      operationId: api_v1_inventory_seller_items_list
+      description: GET /api/v1/inventory/seller/items/ — List stock balances for seller's
+        store.
+      summary: List stock items owned by the authenticated seller's store
+      tags:
+      - Inventory
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockItemResponse'
+          description: ''
+  /api/v1/inventory/seller/skus/{sku_id}/adjust/:
+    post:
+      operationId: api_v1_inventory_seller_skus_adjust_create
+      description: POST /api/v1/inventory/seller/skus/<sku_id>/adjust/ — Restock or
+        adjust SKU.
+      summary: Adjust or restock a SKU under PostgreSQL row lock and append ledger
+        record
+      parameters:
+      - in: path
+        name: sku_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustStockRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdjustStockRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdjustStockRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItemResponse'
+          description: ''
+  /api/v1/inventory/seller/skus/{sku_id}/movements/:
+    get:
+      operationId: api_v1_inventory_seller_skus_movements_list
+      description: GET /api/v1/inventory/seller/skus/<sku_id>/movements/ — View SKU
+        audit ledger.
+      summary: List immutable stock movement history for an owned SKU
+      parameters:
+      - in: path
+        name: sku_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Inventory
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockMovementResponse'
+          description: ''
+  /api/v1/notifications/:
+    get:
+      operationId: api_v1_notifications_retrieve
+      description: GET /api/v1/notifications/ — Fetch unread count and latest notifications.
+      summary: List recent in-app notifications and unread count
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationFeedResponse'
+          description: ''
+  /api/v1/notifications/{notification_id}/read/:
+    post:
+      operationId: api_v1_notifications_read_create
+      description: POST /api/v1/notifications/<notification_id>/read/ — Mark one notification
+        read.
+      summary: Mark a single notification as read
+      parameters:
+      - in: path
+        name: notification_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: api_v1_notifications_read_all_create
+      description: POST /api/v1/notifications/read-all/ — Mark all notifications read.
+      summary: Mark all unread notifications as read
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkAllReadResponse'
+          description: ''
+  /api/v1/orders/:
+    get:
+      operationId: orders_buyer_list
+      description: GET /api/v1/orders/ — List authenticated buyer's orders.
+      summary: List all orders placed by the authenticated buyer
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderDetailResponse'
+          description: ''
+  /api/v1/orders/{order_id}/:
+    get:
+      operationId: orders_buyer_retrieve
+      description: GET /api/v1/orders/<order_id>/ — Inspect a single buyer order.
+      summary: Get detail and per-seller shipments for an owned buyer order
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailResponse'
+          description: ''
+  /api/v1/orders/{order_id}/cancel/:
+    post:
+      operationId: api_v1_orders_cancel_create
+      description: POST /api/v1/orders/<order_id>/cancel/ — Cancel unpaid order &
+        release stock.
+      summary: Cancel an unpaid order and release reserved SKU stock
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailResponse'
+          description: ''
+  /api/v1/orders/{order_id}/sub-orders/{sub_order_id}/cancel/:
+    post:
+      operationId: api_v1_orders_sub_orders_cancel_create
+      description: POST /api/v1/orders/<order_id>/sub-orders/<sub_order_id>/cancel/
+        — Partial cancel/refund.
+      summary: Cancel a single store sub-order (releases stock or issues partial refund)
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: sub_order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailResponse'
+          description: ''
+  /api/v1/orders/{order_id}/sub-orders/{sub_order_id}/dispute/:
+    post:
+      operationId: api_v1_orders_sub_orders_dispute_create
+      description: POST /api/v1/orders/<order_id>/sub-orders/<sub_order_id>/dispute/.
+      summary: Open a post-delivery RMA / dispute ticket on a DELIVERED shipment
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: sub_order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenDisputeRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OpenDisputeRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OpenDisputeRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeTicketResponse'
+          description: ''
+  /api/v1/orders/admin/analytics/:
+    get:
+      operationId: api_v1_orders_admin_analytics_retrieve
+      description: GET /api/v1/orders/admin/analytics/ — Aggregated platform GMV &
+        operations KPIs.
+      summary: Get platform-wide GMV, order, vendor, and catalog analytics
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAdminAnalyticsResponse'
+          description: ''
+  /api/v1/orders/admin/coupons/:
+    get:
+      operationId: api_v1_orders_admin_coupons_list
+      description: GET/POST /api/v1/orders/admin/coupons/ — List or create promo codes.
+      summary: List all platform and store promo codes (Admin)
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CouponResponse'
+          description: ''
+    post:
+      operationId: api_v1_orders_admin_coupons_create
+      description: GET/POST /api/v1/orders/admin/coupons/ — List or create promo codes.
+      summary: Create a new platform or store-scoped promo code (Admin)
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCouponRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateCouponRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateCouponRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponResponse'
+          description: ''
+  /api/v1/orders/admin/disputes/:
+    get:
+      operationId: api_v1_orders_admin_disputes_list
+      description: GET /api/v1/orders/admin/disputes/ — List platform-wide disputes.
+      summary: List platform-wide RMA dispute tickets for admin mediation
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DisputeTicketResponse'
+          description: ''
+  /api/v1/orders/admin/disputes/{dispute_id}/resolve/:
+    post:
+      operationId: api_v1_orders_admin_disputes_resolve_create
+      description: POST /api/v1/orders/admin/disputes/<dispute_id>/resolve/.
+      summary: Resolve an RMA dispute (approve_refund with restock+clawback, or reject)
+      parameters:
+      - in: path
+        name: dispute_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminResolveDisputeRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminResolveDisputeRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminResolveDisputeRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeTicketResponse'
+          description: ''
+  /api/v1/orders/admin/expire-overdue/:
+    post:
+      operationId: api_v1_orders_admin_expire_overdue_create
+      description: POST /api/v1/orders/admin/expire-overdue/ — Sweep expired reservations
+        immediately.
+      summary: Cancel overdue unpaid orders and release their stock reservations
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpiredOrdersSweepResponse'
+          description: ''
+  /api/v1/orders/checkout/:
+    post:
+      operationId: api_v1_orders_checkout_create
+      description: POST /api/v1/orders/checkout/ — Place an atomic multi-vendor order
+        from cart.
+      summary: 'Checkout buyer cart: lock/reserve stock and split into SellerSubOrders'
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailResponse'
+          description: ''
+  /api/v1/orders/coupons/preview/:
+    post:
+      operationId: api_v1_orders_coupons_preview_create
+      description: POST /api/v1/orders/coupons/preview/ — Preview promo code discount
+        on buyer cart.
+      summary: Preview a promo code discount against the authenticated buyer's cart
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponPreviewRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CouponPreviewRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CouponPreviewRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponPreviewResponse'
+          description: ''
+  /api/v1/orders/disputes/:
+    get:
+      operationId: api_v1_orders_disputes_list
+      description: GET /api/v1/orders/disputes/ — List buyer's own RMA dispute tickets.
+      summary: List authenticated buyer's RMA dispute tickets
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DisputeTicketResponse'
+          description: ''
+  /api/v1/orders/seller/analytics/:
+    get:
+      operationId: api_v1_orders_seller_analytics_retrieve
+      description: GET /api/v1/orders/seller/analytics/ — Aggregated seller revenue
+        & stock KPIs.
+      summary: Get aggregated revenue, fulfillment, and stock KPIs for seller's store
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerAnalyticsResponse'
+          description: ''
+  /api/v1/orders/seller/disputes/:
+    get:
+      operationId: api_v1_orders_seller_disputes_list
+      description: GET /api/v1/orders/seller/disputes/ — List disputes for seller's
+        store.
+      summary: List RMA dispute tickets scoped to the seller's store
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DisputeTicketResponse'
+          description: ''
+  /api/v1/orders/seller/disputes/{dispute_id}/respond/:
+    post:
+      operationId: api_v1_orders_seller_disputes_respond_create
+      description: POST /api/v1/orders/seller/disputes/<dispute_id>/respond/.
+      summary: Submit seller response to an open RMA dispute ticket
+      parameters:
+      - in: path
+        name: dispute_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerRespondDisputeRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SellerRespondDisputeRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SellerRespondDisputeRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeTicketResponse'
+          description: ''
+  /api/v1/orders/seller/exports/sub-orders.csv:
+    get:
+      operationId: api_v1_orders_seller_exports_sub_orders.csv_retrieve
+      description: GET /api/v1/orders/seller/exports/sub-orders.csv — Stream seller
+        shipments CSV.
+      summary: Export authenticated seller's sub-orders as streaming CSV
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/orders/seller/sub-orders/:
+    get:
+      operationId: api_v1_orders_seller_sub_orders_list
+      description: GET /api/v1/orders/seller/sub-orders/ — List sub-orders for seller's
+        store.
+      summary: List SellerSubOrders strictly isolated to the seller's store
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SellerSubOrderResponse'
+          description: ''
+  /api/v1/orders/seller/sub-orders/{sub_order_id}/fulfillment/:
+    post:
+      operationId: api_v1_orders_seller_sub_orders_fulfillment_create
+      description: POST /api/v1/orders/seller/sub-orders/<sub_order_id>/fulfillment/.
+      summary: Advance seller shipment state (processing -> packed -> shipped -> delivered)
+      parameters:
+      - in: path
+        name: sub_order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdvanceFulfillmentRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdvanceFulfillmentRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdvanceFulfillmentRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerSubOrderResponse'
+          description: ''
+  /api/v1/payments/checkout/:
+    post:
+      operationId: api_v1_payments_checkout_create
+      description: POST /api/v1/payments/checkout/ — Settle or simulate failure idempotently.
+      summary: Process an idempotent mock payment (succeeds or simulates decline)
+      tags:
+      - Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProcessMockPaymentRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProcessMockPaymentRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProcessMockPaymentRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentTransactionResponse'
+          description: ''
+  /api/v1/payments/orders/{order_id}/:
+    get:
+      operationId: api_v1_payments_orders_list
+      description: GET /api/v1/payments/orders/<order_id>/ — List payment attempts
+        for an order.
+      summary: List payment transaction history for an owned buyer order
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Payments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentTransactionResponse'
+          description: ''
+  /api/v1/payments/orders/{order_id}/refund/:
+    post:
+      operationId: api_v1_payments_orders_refund_create
+      description: POST /api/v1/payments/orders/<order_id>/refund/ — Refund paid order
+        & restock.
+      summary: Refund a paid order before delivery and restock SKU inventory
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Payments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentTransactionResponse'
+          description: ''
+  /api/v1/payouts/admin/requests/:
+    get:
+      operationId: api_v1_payouts_admin_requests_list
+      description: GET /api/v1/payouts/admin/requests/ — List all seller payout requests.
+      summary: List seller payout withdrawal requests (Admin)
+      tags:
+      - Payouts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PayoutRequestResponse'
+          description: ''
+  /api/v1/payouts/admin/requests/{request_id}/review/:
+    post:
+      operationId: api_v1_payouts_admin_requests_review_create
+      description: POST /api/v1/payouts/admin/requests/<request_id>/review/ — Settle
+        or reject payout.
+      summary: Approve (settle ledger debit) or reject a seller payout request (Admin)
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Payouts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewPayoutRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReviewPayoutRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReviewPayoutRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutRequestResponse'
+          description: ''
+  /api/v1/payouts/seller/requests/:
+    post:
+      operationId: api_v1_payouts_seller_requests_create
+      description: POST /api/v1/payouts/seller/requests/ — Request withdrawal from
+        available balance.
+      summary: Create a seller payout withdrawal request under row lock
+      tags:
+      - Payouts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePayoutRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreatePayoutRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreatePayoutRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutRequestResponse'
+          description: ''
+  /api/v1/payouts/seller/wallet/:
+    get:
+      operationId: api_v1_payouts_seller_wallet_retrieve
+      description: GET /api/v1/payouts/seller/wallet/ — Inspect seller escrow/available
+        balance.
+      summary: Get seller wallet balances, 5% commission ledger, and payout requests
+      tags:
+      - Payouts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerWalletResponse'
+          description: ''
+  /api/v1/reviews/products/{product_id}/:
+    get:
+      operationId: api_v1_reviews_products_retrieve
+      description: GET/POST /api/v1/reviews/products/<product_id>/ — List or create
+        verified review.
+      summary: List verified buyer reviews and average star rating for a product
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reviews
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductReviewsOverviewResponse'
+          description: ''
+    post:
+      operationId: api_v1_reviews_products_create
+      description: GET/POST /api/v1/reviews/products/<product_id>/ — List or create
+        verified review.
+      summary: Submit a verified buyer review (requires a DELIVERED sub-order)
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductReviewRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateProductReviewRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateProductReviewRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductReviewResponse'
+          description: ''
+  /api/v1/vendors/admin/stores/:
+    get:
+      operationId: api_v1_vendors_admin_stores_list
+      description: GET /api/v1/vendors/admin/stores/ — List vendor applications for
+        moderation.
+      summary: List all vendor stores (optional status filter)
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - approved
+          - pending
+          - suspended
+      tags:
+      - Vendors
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VendorStoreResponse'
+          description: ''
+  /api/v1/vendors/admin/stores/{store_id}/review/:
+    post:
+      operationId: api_v1_vendors_admin_stores_review_create
+      description: POST /api/v1/vendors/admin/stores/<store_id>/review/ — Approve
+        or suspend store.
+      summary: Approve or suspend a vendor store (promotes owner to SELLER on approve)
+      parameters:
+      - in: path
+        name: store_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Vendors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewVendorRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReviewVendorRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReviewVendorRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorStoreResponse'
+          description: ''
+  /api/v1/vendors/apply/:
+    post:
+      operationId: api_v1_vendors_apply_create
+      description: POST /api/v1/vendors/apply/ — Apply to open a seller storefront.
+      summary: Submit a seller store application
+      tags:
+      - Vendors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyForVendorRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApplyForVendorRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApplyForVendorRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorStoreResponse'
+          description: ''
+  /api/v1/vendors/me/:
+    get:
+      operationId: api_v1_vendors_me_retrieve
+      description: GET /api/v1/vendors/me/ — Inspect current user's vendor store status.
+      summary: Get the authenticated user's vendor store
+      tags:
+      - Vendors
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorStoreResponse'
+          description: ''
+  /api/v1/vendors/stores/{slug}/:
+    get:
+      operationId: api_v1_vendors_stores_retrieve
+      description: GET /api/v1/vendors/stores/<slug>/ — Public storefront profile.
+      summary: Get public profile and active product count for an approved vendor
+        store
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - Vendors
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicVendorStoreResponse'
+          description: ''
+  /health/:
+    get:
+      operationId: health_retrieve
+      description: Liveness and PostgreSQL 18 readiness probe.
+      summary: Health and PostgreSQL readiness check
+      tags:
+      - System
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+          description: ''
+components:
+  schemas:
+    AdjustStockRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/inventory/seller/skus/<sku_id>/adjust/.
+      properties:
+        delta_qty:
+          type: integer
+          maximum: 100000
+          minimum: -100000
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 255
+      required:
+      - delta_qty
+      - reason
+    AdminResolveDisputeRequestRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionEnum'
+        admin_notes:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - decision
+    AdvanceFulfillmentRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/orders/seller/sub-orders/<id>/fulfillment/.
+      properties:
+        target_status:
+          $ref: '#/components/schemas/TargetStatusEnum'
+        tracking_number:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - target_status
+    ApplyForVendorRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/vendors/apply/.
+      properties:
+        store_name:
+          type: string
+          minLength: 3
+          maxLength: 120
+        slug:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - store_name
+    AttributeFacetResponse:
+      type: object
+      description: Wire representation of a single JSONB attribute facet.
+      properties:
+        key:
+          type: string
+          readOnly: true
+        values:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - key
+      - values
+    AuthSessionResponse:
+      type: object
+      description: Combined user profile and issued JWT pair.
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserProfileResponse'
+          readOnly: true
+        tokens:
+          allOf:
+          - $ref: '#/components/schemas/AuthTokensResponse'
+          readOnly: true
+      required:
+      - tokens
+      - user
+    AuthTokensResponse:
+      type: object
+      description: Wire representation of an access/refresh JWT pair.
+      properties:
+        access_token:
+          type: string
+          readOnly: true
+        refresh_token:
+          type: string
+          readOnly: true
+      required:
+      - access_token
+      - refresh_token
+    AutocompleteSuggestionResponse:
+      type: object
+      description: Wire representation of a ranked search autocomplete suggestion.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        category_name:
+          type: string
+          readOnly: true
+        min_price_satang:
+          type: integer
+          readOnly: true
+      required:
+      - category_name
+      - id
+      - min_price_satang
+      - name
+      - slug
+    CartItemResponse:
+      type: object
+      description: Enriched cart item wire DTO.
+      properties:
+        sku_id:
+          type: string
+          format: uuid
+          readOnly: true
+        product_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        product_name:
+          type: string
+          readOnly: true
+        product_slug:
+          type: string
+          readOnly: true
+        sku_code:
+          type: string
+          readOnly: true
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        unit_price_satang:
+          type: integer
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        available_qty:
+          type: integer
+          readOnly: true
+        line_total_satang:
+          type: integer
+          readOnly: true
+        is_stock_sufficient:
+          type: boolean
+          readOnly: true
+      required:
+      - attributes
+      - available_qty
+      - is_stock_sufficient
+      - line_total_satang
+      - product_id
+      - product_name
+      - product_slug
+      - quantity
+      - sku_code
+      - sku_id
+      - store_id
+      - store_name
+      - unit_price_satang
+    CartVendorGroupResponse:
+      type: object
+      description: Per-vendor grouped items inside CartViewResponseSerializer.
+      properties:
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        subtotal_satang:
+          type: integer
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItemResponse'
+          readOnly: true
+      required:
+      - items
+      - store_id
+      - store_name
+      - subtotal_satang
+    CartViewResponse:
+      type: object
+      description: Complete enriched cart wire DTO.
+      properties:
+        total_items:
+          type: integer
+          readOnly: true
+        subtotal_satang:
+          type: integer
+          readOnly: true
+        vendor_groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartVendorGroupResponse'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItemResponse'
+          readOnly: true
+      required:
+      - items
+      - subtotal_satang
+      - total_items
+      - vendor_groups
+    CatalogFacetsResponse:
+      type: object
+      description: Wire representation of GET /api/v1/catalog/facets/.
+      properties:
+        min_price_satang:
+          type: integer
+          readOnly: true
+        max_price_satang:
+          type: integer
+          readOnly: true
+        attributes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttributeFacetResponse'
+          readOnly: true
+      required:
+      - attributes
+      - max_price_satang
+      - min_price_satang
+    CategoryResponse:
+      type: object
+      description: Wire representation of a Category.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - id
+      - is_active
+      - name
+      - slug
+    CouponPreviewRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/orders/coupons/preview/.
+      properties:
+        coupon_code:
+          type: string
+          minLength: 3
+          maxLength: 40
+      required:
+      - coupon_code
+    CouponPreviewResponse:
+      type: object
+      description: Discount preview response for the buyer's current cart.
+      properties:
+        coupon_code:
+          type: string
+          readOnly: true
+        subtotal_satang:
+          type: integer
+          readOnly: true
+        discount_satang:
+          type: integer
+          readOnly: true
+        final_total_satang:
+          type: integer
+          readOnly: true
+      required:
+      - coupon_code
+      - discount_satang
+      - final_total_satang
+      - subtotal_satang
+    CouponResponse:
+      type: object
+      description: Wire representation of a Coupon.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        discount_type:
+          allOf:
+          - $ref: '#/components/schemas/DiscountTypeEnum'
+          readOnly: true
+        discount_value:
+          type: integer
+          readOnly: true
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        min_order_satang:
+          type: integer
+          readOnly: true
+        max_uses:
+          type: integer
+          readOnly: true
+        used_count:
+          type: integer
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - discount_type
+      - discount_value
+      - expires_at
+      - id
+      - is_active
+      - max_uses
+      - min_order_satang
+      - store_id
+      - used_count
+    CreateCategoryRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/catalog/admin/categories/.
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        slug:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - name
+    CreateCouponRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/orders/admin/coupons/.
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 40
+        discount_type:
+          $ref: '#/components/schemas/DiscountTypeEnum'
+        discount_value:
+          type: integer
+          minimum: 1
+        store_id:
+          type: string
+          format: uuid
+          nullable: true
+        min_order_satang:
+          type: integer
+          minimum: 0
+          default: 0
+        max_uses:
+          type: integer
+          minimum: 1
+          default: 100
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - code
+      - discount_type
+      - discount_value
+    CreateFlashSaleCampaignRequestRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateFlashSaleItemInputRequest'
+      required:
+      - ends_at
+      - items
+      - name
+      - starts_at
+    CreateFlashSaleItemInputRequest:
+      type: object
+      properties:
+        sku_id:
+          type: string
+          format: uuid
+        sale_price_satang:
+          type: integer
+          minimum: 1
+        quota_limit:
+          type: integer
+          maximum: 100000
+          minimum: 1
+        per_user_limit:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 2
+      required:
+      - quota_limit
+      - sale_price_satang
+      - sku_id
+    CreatePayoutRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/payouts/seller/requests/.
+      properties:
+        amount_satang:
+          type: integer
+          minimum: 100
+        bank_account_label:
+          type: string
+          minLength: 4
+          maxLength: 160
+      required:
+      - amount_satang
+      - bank_account_label
+    CreateProductRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/catalog/seller/products/.
+      properties:
+        category_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 3
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 140
+        description:
+          type: string
+          default: ''
+          maxLength: 5000
+        publish_immediately:
+          type: boolean
+          default: true
+        skus:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateSkuInputRequest'
+      required:
+      - category_id
+      - name
+      - skus
+    CreateProductReviewRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/reviews/products/<product_id>/.
+      properties:
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        title:
+          type: string
+          minLength: 2
+          maxLength: 140
+        comment:
+          type: string
+          minLength: 5
+          maxLength: 2000
+      required:
+      - comment
+      - rating
+      - title
+    CreateShippingAddressRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/auth/addresses/.
+      properties:
+        label:
+          type: string
+          default: Home
+          maxLength: 60
+        recipient_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 32
+        address_line:
+          type: string
+          minLength: 5
+          maxLength: 300
+        district:
+          type: string
+          default: ''
+          maxLength: 100
+        province:
+          type: string
+          minLength: 2
+          maxLength: 100
+        postal_code:
+          type: string
+          minLength: 4
+          maxLength: 20
+        is_default:
+          type: boolean
+          default: false
+      required:
+      - address_line
+      - phone
+      - postal_code
+      - province
+      - recipient_name
+    CreateSkuInputRequest:
+      type: object
+      description: Nested SKU variant input inside CreateProductRequestSerializer.
+      properties:
+        sku_code:
+          type: string
+          minLength: 3
+          maxLength: 64
+        price_satang:
+          type: integer
+          minimum: 1
+        initial_stock:
+          type: integer
+          minimum: 0
+          default: 0
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 120
+      required:
+      - price_satang
+      - sku_code
+    CsvRowErrorResponse:
+      type: object
+      properties:
+        row_number:
+          type: integer
+          readOnly: true
+        sku_code:
+          type: string
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+      required:
+      - error
+      - row_number
+      - sku_code
+    CursorProductSummaryResponse:
+      type: object
+      description: UUIDv7 keyset/cursor paginated catalog envelope.
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummaryResponse'
+          readOnly: true
+        next_cursor:
+          type: string
+          readOnly: true
+          nullable: true
+        has_more:
+          type: boolean
+          readOnly: true
+        page_size:
+          type: integer
+          readOnly: true
+      required:
+      - has_more
+      - items
+      - next_cursor
+      - page_size
+    DecisionEnum:
+      enum:
+      - approve_refund
+      - reject
+      type: string
+      description: |-
+        * `approve_refund` - approve_refund
+        * `reject` - reject
+    DiscountTypeEnum:
+      enum:
+      - percentage
+      - fixed_satang
+      type: string
+      description: |-
+        * `percentage` - percentage
+        * `fixed_satang` - fixed_satang
+    DisputeTicketResponse:
+      type: object
+      description: Wire representation of a post-delivery RMA / Dispute ticket.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sub_order_id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_number:
+          type: string
+          readOnly: true
+        buyer_user_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        evidence_url:
+          type: string
+          readOnly: true
+        seller_response:
+          type: string
+          readOnly: true
+        admin_notes:
+          type: string
+          readOnly: true
+        refund_amount_satang:
+          type: integer
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - admin_notes
+      - buyer_user_id
+      - created_at
+      - evidence_url
+      - id
+      - order_id
+      - order_number
+      - reason
+      - refund_amount_satang
+      - resolved_at
+      - seller_response
+      - status
+      - store_id
+      - store_name
+      - sub_order_id
+    EntryTypeEnum:
+      enum:
+      - gross_sale
+      - platform_fee
+      - refund_clawback
+      - payout_settlement
+      type: string
+      description: |-
+        * `gross_sale` - gross_sale
+        * `platform_fee` - platform_fee
+        * `refund_clawback` - refund_clawback
+        * `payout_settlement` - payout_settlement
+    ExpiredOrdersSweepResponse:
+      type: object
+      description: Wire representation of an overdue reservation expiry sweep.
+      properties:
+        expired_count:
+          type: integer
+          readOnly: true
+        expired_order_numbers:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - expired_count
+      - expired_order_numbers
+    FlashSaleItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        campaign_id:
+          type: string
+          format: uuid
+          readOnly: true
+        campaign_name:
+          type: string
+          readOnly: true
+        product_id:
+          type: string
+          format: uuid
+          readOnly: true
+        product_name:
+          type: string
+          readOnly: true
+        product_slug:
+          type: string
+          readOnly: true
+        sku_id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku_code:
+          type: string
+          readOnly: true
+        original_price_satang:
+          type: integer
+          readOnly: true
+        sale_price_satang:
+          type: integer
+          readOnly: true
+        discount_percent:
+          type: integer
+          readOnly: true
+        quota_limit:
+          type: integer
+          readOnly: true
+        sold_count:
+          type: integer
+          readOnly: true
+        remaining_quota:
+          type: integer
+          readOnly: true
+        per_user_limit:
+          type: integer
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - campaign_id
+      - campaign_name
+      - discount_percent
+      - ends_at
+      - id
+      - original_price_satang
+      - per_user_limit
+      - product_id
+      - product_name
+      - product_slug
+      - quota_limit
+      - remaining_quota
+      - sale_price_satang
+      - sku_code
+      - sku_id
+      - sold_count
+      - starts_at
+    FulfillmentStatusEnum:
+      enum:
+      - awaiting_payment
+      - processing
+      - packed
+      - shipped
+      - delivered
+      - cancelled
+      - refunded
+      type: string
+      description: |-
+        * `awaiting_payment` - awaiting_payment
+        * `processing` - processing
+        * `packed` - packed
+        * `shipped` - shipped
+        * `delivered` - delivered
+        * `cancelled` - cancelled
+        * `refunded` - refunded
+    GuestCartLineInputRequest:
+      type: object
+      description: Single guest cart item for merge or preview.
+      properties:
+        sku_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          maximum: 99
+          minimum: 1
+      required:
+      - quantity
+      - sku_id
+    GuestCartLinesRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/cart/merge/ and /api/v1/cart/preview/.
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuestCartLineInputRequest'
+      required:
+      - lines
+    HealthCheckResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        database:
+          type: string
+      required:
+      - database
+      - status
+    LoginRequestRequest:
+      type: object
+      description: Transport validation for POST /api/v1/auth/login/.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - email
+      - password
+    LogoutRequestRequest:
+      type: object
+      description: Transport validation for POST /api/v1/auth/logout/.
+      properties:
+        refresh_token:
+          type: string
+          writeOnly: true
+          minLength: 10
+      required:
+      - refresh_token
+    MarkAllReadResponse:
+      type: object
+      description: Wire representation of POST /api/v1/notifications/read-all/.
+      properties:
+        marked_count:
+          type: integer
+          readOnly: true
+      required:
+      - marked_count
+    MovementTypeEnum:
+      enum:
+      - initial
+      - restock
+      - adjustment
+      - reserve
+      - release
+      - deduct
+      type: string
+      description: |-
+        * `initial` - initial
+        * `restock` - restock
+        * `adjustment` - adjustment
+        * `reserve` - reserve
+        * `release` - release
+        * `deduct` - deduct
+    NotificationFeedResponse:
+      type: object
+      description: Wire representation of GET /api/v1/notifications/.
+      properties:
+        unread_count:
+          type: integer
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationResponse'
+          readOnly: true
+      required:
+      - items
+      - unread_count
+    NotificationResponse:
+      type: object
+      description: Wire representation of a single in-app notification.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        action_url:
+          type: string
+          readOnly: true
+        is_read:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action_url
+      - body
+      - category
+      - created_at
+      - id
+      - is_read
+      - title
+    OpenDisputeRequestRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 2000
+        evidence_url:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - reason
+    OrderDetailResponse:
+      type: object
+      description: Wire representation of a buyer Order and its per-vendor SellerSubOrders.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_number:
+          type: string
+          readOnly: true
+        buyer_user_id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderStatusEnum'
+          readOnly: true
+        total_satang:
+          type: integer
+          readOnly: true
+        coupon_code:
+          type: string
+          readOnly: true
+        discount_satang:
+          type: integer
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        shipping_address:
+          allOf:
+          - $ref: '#/components/schemas/ShippingAddressResponse'
+          readOnly: true
+        idempotency_key:
+          type: string
+          readOnly: true
+        reservation_expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sub_orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerSubOrderResponse'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - buyer_user_id
+      - coupon_code
+      - created_at
+      - currency
+      - discount_satang
+      - id
+      - idempotency_key
+      - order_number
+      - reservation_expires_at
+      - shipping_address
+      - status
+      - sub_orders
+      - total_satang
+      - updated_at
+    OrderItemResponse:
+      type: object
+      description: Wire representation of an immutable OrderItem snapshot.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku_id:
+          type: string
+          format: uuid
+          readOnly: true
+        product_name:
+          type: string
+          readOnly: true
+        sku_code:
+          type: string
+          readOnly: true
+        variant_attributes:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        unit_price_satang:
+          type: integer
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        line_total_satang:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - line_total_satang
+      - product_name
+      - quantity
+      - sku_code
+      - sku_id
+      - unit_price_satang
+      - variant_attributes
+    OrderStatusEnum:
+      enum:
+      - pending_payment
+      - paid
+      - cancelled
+      - refunded
+      type: string
+      description: |-
+        * `pending_payment` - pending_payment
+        * `paid` - paid
+        * `cancelled` - cancelled
+        * `refunded` - refunded
+    PagedProductSummaryResponse:
+      type: object
+      description: Paginated catalog envelope.
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummaryResponse'
+          readOnly: true
+        total_count:
+          type: integer
+          readOnly: true
+        page:
+          type: integer
+          readOnly: true
+        page_size:
+          type: integer
+          readOnly: true
+        total_pages:
+          type: integer
+          readOnly: true
+      required:
+      - items
+      - page
+      - page_size
+      - total_count
+      - total_pages
+    PatchedUpdateProductStatusRequestRequest:
+      type: object
+      description: Input payload for PATCH /api/v1/catalog/seller/products/<product_id>/status/.
+      properties:
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+    PatchedUpdateShippingAddressRequestRequest:
+      type: object
+      description: Partial update payload for PATCH /api/v1/auth/addresses/<id>/.
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 60
+        recipient_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 32
+        address_line:
+          type: string
+          minLength: 5
+          maxLength: 300
+        district:
+          type: string
+          maxLength: 100
+        province:
+          type: string
+          minLength: 2
+          maxLength: 100
+        postal_code:
+          type: string
+          minLength: 4
+          maxLength: 20
+        is_default:
+          type: boolean
+    PaymentStatusEnum:
+      enum:
+      - succeeded
+      - failed
+      - refunded
+      type: string
+      description: |-
+        * `succeeded` - succeeded
+        * `failed` - failed
+        * `refunded` - refunded
+    PaymentTransactionResponse:
+      type: object
+      description: Wire representation of a PaymentTransaction.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_id:
+          type: string
+          format: uuid
+          readOnly: true
+        buyer_user_id:
+          type: string
+          format: uuid
+          readOnly: true
+        amount_satang:
+          type: integer
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        provider:
+          type: string
+          readOnly: true
+        provider_reference:
+          type: string
+          readOnly: true
+        idempotency_key:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        failure_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_satang
+      - buyer_user_id
+      - created_at
+      - currency
+      - failure_reason
+      - id
+      - idempotency_key
+      - order_id
+      - provider
+      - provider_reference
+      - status
+      - updated_at
+    PayoutLedgerEntryResponse:
+      type: object
+      description: Wire representation of an immutable payout ledger entry.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sub_order_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        entry_type:
+          allOf:
+          - $ref: '#/components/schemas/EntryTypeEnum'
+          readOnly: true
+        signed_amount_satang:
+          type: integer
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - entry_type
+      - id
+      - signed_amount_satang
+      - sub_order_id
+    PayoutRequestResponse:
+      type: object
+      description: Wire representation of a seller payout withdrawal request.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        amount_satang:
+          type: integer
+          readOnly: true
+        bank_account_label:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PayoutRequestResponseStatusEnum'
+          readOnly: true
+        admin_notes:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - admin_notes
+      - amount_satang
+      - bank_account_label
+      - created_at
+      - id
+      - status
+      - store_id
+      - store_name
+      - updated_at
+    PayoutRequestResponseStatusEnum:
+      enum:
+      - pending
+      - paid
+      - rejected
+      type: string
+      description: |-
+        * `pending` - pending
+        * `paid` - paid
+        * `rejected` - rejected
+    PlaceOrderRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/orders/checkout/.
+      properties:
+        recipient_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 32
+        address_line:
+          type: string
+          minLength: 5
+          maxLength: 300
+        province:
+          type: string
+          minLength: 2
+          maxLength: 100
+        postal_code:
+          type: string
+          minLength: 4
+          maxLength: 20
+        idempotency_key:
+          type: string
+          minLength: 6
+          maxLength: 120
+        coupon_code:
+          type: string
+          default: ''
+          maxLength: 40
+      required:
+      - address_line
+      - idempotency_key
+      - phone
+      - postal_code
+      - province
+      - recipient_name
+    PlatformAdminAnalyticsResponse:
+      type: object
+      description: Wire representation of Platform Admin Control Center analytics
+        KPIs.
+      properties:
+        paid_gmv_satang:
+          type: integer
+          readOnly: true
+        total_orders_count:
+          type: integer
+          readOnly: true
+        paid_orders_count:
+          type: integer
+          readOnly: true
+        pending_payment_orders_count:
+          type: integer
+          readOnly: true
+        overdue_unpaid_orders_count:
+          type: integer
+          readOnly: true
+        cancelled_orders_count:
+          type: integer
+          readOnly: true
+        refunded_orders_count:
+          type: integer
+          readOnly: true
+        total_stores:
+          type: integer
+          readOnly: true
+        pending_stores_count:
+          type: integer
+          readOnly: true
+        approved_stores_count:
+          type: integer
+          readOnly: true
+        suspended_stores_count:
+          type: integer
+          readOnly: true
+        active_products_count:
+          type: integer
+          readOnly: true
+        active_categories_count:
+          type: integer
+          readOnly: true
+      required:
+      - active_categories_count
+      - active_products_count
+      - approved_stores_count
+      - cancelled_orders_count
+      - overdue_unpaid_orders_count
+      - paid_gmv_satang
+      - paid_orders_count
+      - pending_payment_orders_count
+      - pending_stores_count
+      - refunded_orders_count
+      - suspended_stores_count
+      - total_orders_count
+      - total_stores
+    PortalAccessProbeResponse:
+      type: object
+      description: Wire representation of RBAC portal probe result.
+      properties:
+        portal:
+          type: string
+          readOnly: true
+        granted:
+          type: boolean
+          readOnly: true
+      required:
+      - granted
+      - portal
+    ProcessMockPaymentRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/payments/checkout/.
+      properties:
+        order_id:
+          type: string
+          format: uuid
+        idempotency_key:
+          type: string
+          minLength: 6
+          maxLength: 120
+        simulate_outcome:
+          allOf:
+          - $ref: '#/components/schemas/SimulateOutcomeEnum'
+          default: succeed
+      required:
+      - idempotency_key
+      - order_id
+    ProductDetailResponse:
+      type: object
+      description: Full product detail wire representation.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        store_slug:
+          type: string
+          readOnly: true
+        category_id:
+          type: string
+          format: uuid
+          readOnly: true
+        category_name:
+          type: string
+          readOnly: true
+        category_slug:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProductStatusEnum'
+          readOnly: true
+        min_price_satang:
+          type: integer
+          readOnly: true
+        skus:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSkuResponse'
+          readOnly: true
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductImageResponse'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category_id
+      - category_name
+      - category_slug
+      - created_at
+      - description
+      - id
+      - images
+      - min_price_satang
+      - name
+      - skus
+      - slug
+      - status
+      - store_id
+      - store_name
+      - store_slug
+      - updated_at
+    ProductImageResponse:
+      type: object
+      description: Wire representation of a product gallery image.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        url:
+          type: string
+          readOnly: true
+        alt_text:
+          type: string
+          readOnly: true
+        sort_order:
+          type: integer
+          readOnly: true
+        is_primary:
+          type: boolean
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        byte_size:
+          type: integer
+          readOnly: true
+      required:
+      - alt_text
+      - byte_size
+      - content_type
+      - id
+      - is_primary
+      - sort_order
+      - url
+    ProductImageUploadRequestRequest:
+      type: object
+      description: Multipart upload payload for POST /api/v1/catalog/seller/products/<id>/images/.
+      properties:
+        image:
+          type: string
+          format: binary
+        alt_text:
+          type: string
+          default: ''
+          maxLength: 200
+        is_primary:
+          type: boolean
+          default: false
+      required:
+      - image
+    ProductImportJobResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        filename:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        total_rows:
+          type: integer
+          readOnly: true
+        imported_count:
+          type: integer
+          readOnly: true
+        failed_count:
+          type: integer
+          readOnly: true
+        row_errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/CsvRowErrorResponse'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - failed_count
+      - filename
+      - id
+      - imported_count
+      - row_errors
+      - status
+      - total_rows
+    ProductReviewResponse:
+      type: object
+      description: Wire representation of a single verified buyer review.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product_id:
+          type: string
+          format: uuid
+          readOnly: true
+        buyer_user_id:
+          type: string
+          format: uuid
+          readOnly: true
+        buyer_name:
+          type: string
+          readOnly: true
+        sub_order_id:
+          type: string
+          format: uuid
+          readOnly: true
+        rating:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - buyer_name
+      - buyer_user_id
+      - comment
+      - created_at
+      - id
+      - product_id
+      - rating
+      - sub_order_id
+      - title
+    ProductReviewsOverviewResponse:
+      type: object
+      description: Aggregated rating stats and reviews list for a product.
+      properties:
+        product_id:
+          type: string
+          format: uuid
+          readOnly: true
+        average_rating:
+          type: number
+          format: double
+          readOnly: true
+        review_count:
+          type: integer
+          readOnly: true
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductReviewResponse'
+          readOnly: true
+      required:
+      - average_rating
+      - product_id
+      - review_count
+      - reviews
+    ProductSkuResponse:
+      type: object
+      description: Wire representation of a SKU variant with JSONB attributes and
+        stock.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku_code:
+          type: string
+          readOnly: true
+        price_satang:
+          type: integer
+          readOnly: true
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        available_qty:
+          type: integer
+          readOnly: true
+      required:
+      - attributes
+      - available_qty
+      - id
+      - is_active
+      - price_satang
+      - sku_code
+    ProductStatusEnum:
+      enum:
+      - draft
+      - active
+      - archived
+      type: string
+      description: |-
+        * `draft` - draft
+        * `active` - active
+        * `archived` - archived
+    ProductSummaryResponse:
+      type: object
+      description: Compact wire representation for catalog cards.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        store_slug:
+          type: string
+          readOnly: true
+        category_id:
+          type: string
+          format: uuid
+          readOnly: true
+        category_name:
+          type: string
+          readOnly: true
+        category_slug:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProductStatusEnum'
+          readOnly: true
+        min_price_satang:
+          type: integer
+          readOnly: true
+        sku_count:
+          type: integer
+          readOnly: true
+        total_available_qty:
+          type: integer
+          readOnly: true
+        primary_image_url:
+          type: string
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category_id
+      - category_name
+      - category_slug
+      - created_at
+      - id
+      - min_price_satang
+      - name
+      - primary_image_url
+      - sku_count
+      - slug
+      - status
+      - store_id
+      - store_name
+      - store_slug
+      - total_available_qty
+    PublicVendorStoreResponse:
+      type: object
+      description: Public storefront representation for GET /api/v1/vendors/stores/<slug>/.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        active_product_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - active_product_count
+      - created_at
+      - description
+      - id
+      - slug
+      - store_name
+    RefreshTokenRequestRequest:
+      type: object
+      description: Transport validation for POST /api/v1/auth/refresh/.
+      properties:
+        refresh_token:
+          type: string
+          writeOnly: true
+          minLength: 10
+      required:
+      - refresh_token
+    RegisterRequestRequest:
+      type: object
+      description: Transport validation for POST /api/v1/auth/register/.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 255
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+      required:
+      - email
+      - full_name
+      - password
+    ReviewPayoutRequestActionEnum:
+      enum:
+      - approve
+      - reject
+      type: string
+      description: |-
+        * `approve` - approve
+        * `reject` - reject
+    ReviewPayoutRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/payouts/admin/requests/<id>/review/.
+      properties:
+        action:
+          $ref: '#/components/schemas/ReviewPayoutRequestActionEnum'
+        admin_notes:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - action
+    ReviewVendorRequestActionEnum:
+      enum:
+      - approve
+      - suspend
+      type: string
+      description: |-
+        * `approve` - approve
+        * `suspend` - suspend
+    ReviewVendorRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/vendors/admin/stores/<id>/review/.
+      properties:
+        action:
+          $ref: '#/components/schemas/ReviewVendorRequestActionEnum'
+        reason:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - action
+    RoleEnum:
+      enum:
+      - customer
+      - seller
+      - staff
+      - admin
+      type: string
+      description: |-
+        * `customer` - customer
+        * `seller` - seller
+        * `staff` - staff
+        * `admin` - admin
+    SavedShippingAddressResponse:
+      type: object
+      description: Wire representation of a saved shipping address.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        recipient_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        address_line:
+          type: string
+          readOnly: true
+        district:
+          type: string
+          readOnly: true
+        province:
+          type: string
+          readOnly: true
+        postal_code:
+          type: string
+          readOnly: true
+        is_default:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - address_line
+      - created_at
+      - district
+      - id
+      - is_default
+      - label
+      - phone
+      - postal_code
+      - province
+      - recipient_name
+      - updated_at
+    SellerAnalyticsResponse:
+      type: object
+      description: Wire representation of Seller Studio analytics KPIs.
+      properties:
+        gross_paid_revenue_satang:
+          type: integer
+          readOnly: true
+        total_sub_orders:
+          type: integer
+          readOnly: true
+        awaiting_fulfillment_count:
+          type: integer
+          readOnly: true
+        shipped_count:
+          type: integer
+          readOnly: true
+        delivered_count:
+          type: integer
+          readOnly: true
+        cancelled_or_refunded_count:
+          type: integer
+          readOnly: true
+        total_skus:
+          type: integer
+          readOnly: true
+        total_available_units:
+          type: integer
+          readOnly: true
+        total_reserved_units:
+          type: integer
+          readOnly: true
+        low_stock_skus_count:
+          type: integer
+          readOnly: true
+        out_of_stock_skus_count:
+          type: integer
+          readOnly: true
+      required:
+      - awaiting_fulfillment_count
+      - cancelled_or_refunded_count
+      - delivered_count
+      - gross_paid_revenue_satang
+      - low_stock_skus_count
+      - out_of_stock_skus_count
+      - shipped_count
+      - total_available_units
+      - total_reserved_units
+      - total_skus
+      - total_sub_orders
+    SellerCsvImportRequestRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        filename:
+          type: string
+          minLength: 1
+          default: seller-import.csv
+          maxLength: 255
+        csv_text:
+          type: string
+          default: ''
+    SellerRespondDisputeRequestRequest:
+      type: object
+      properties:
+        seller_response:
+          type: string
+          minLength: 5
+          maxLength: 2000
+      required:
+      - seller_response
+    SellerSubOrderResponse:
+      type: object
+      description: Wire representation of a per-vendor SellerSubOrder.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_number:
+          type: string
+          readOnly: true
+        buyer_user_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        fulfillment_status:
+          allOf:
+          - $ref: '#/components/schemas/FulfillmentStatusEnum'
+          readOnly: true
+        subtotal_satang:
+          type: integer
+          readOnly: true
+        discount_satang:
+          type: integer
+          readOnly: true
+        tracking_number:
+          type: string
+          readOnly: true
+        shipping_address:
+          allOf:
+          - $ref: '#/components/schemas/ShippingAddressResponse'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemResponse'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - buyer_user_id
+      - created_at
+      - discount_satang
+      - fulfillment_status
+      - id
+      - items
+      - order_id
+      - order_number
+      - shipping_address
+      - store_id
+      - store_name
+      - subtotal_satang
+      - tracking_number
+      - updated_at
+    SellerWalletResponse:
+      type: object
+      description: Aggregated seller wallet balances and ledger history.
+      properties:
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        gross_earned_satang:
+          type: integer
+          readOnly: true
+        platform_fees_satang:
+          type: integer
+          readOnly: true
+        clawbacks_satang:
+          type: integer
+          readOnly: true
+        paid_out_satang:
+          type: integer
+          readOnly: true
+        pending_payout_satang:
+          type: integer
+          readOnly: true
+        available_balance_satang:
+          type: integer
+          readOnly: true
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayoutLedgerEntryResponse'
+          readOnly: true
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayoutRequestResponse'
+          readOnly: true
+      required:
+      - available_balance_satang
+      - clawbacks_satang
+      - entries
+      - gross_earned_satang
+      - paid_out_satang
+      - pending_payout_satang
+      - platform_fees_satang
+      - requests
+      - store_id
+    ShippingAddressResponse:
+      type: object
+      description: Wire representation of ShippingAddressSnapshot.
+      properties:
+        recipient_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        address_line:
+          type: string
+          readOnly: true
+        province:
+          type: string
+          readOnly: true
+        postal_code:
+          type: string
+          readOnly: true
+      required:
+      - address_line
+      - phone
+      - postal_code
+      - province
+      - recipient_name
+    SimulateOutcomeEnum:
+      enum:
+      - succeed
+      - fail
+      type: string
+      description: |-
+        * `succeed` - succeed
+        * `fail` - fail
+    StockItemResponse:
+      type: object
+      description: Wire representation of a SKU's stock balance.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku_code:
+          type: string
+          readOnly: true
+        product_name:
+          type: string
+          readOnly: true
+        available_qty:
+          type: integer
+          readOnly: true
+        reserved_qty:
+          type: integer
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_qty
+      - id
+      - product_name
+      - reserved_qty
+      - sku_code
+      - sku_id
+      - store_id
+      - updated_at
+    StockMovementResponse:
+      type: object
+      description: Wire representation of an immutable stock ledger movement.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        stock_item_id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_id:
+          type: string
+          format: uuid
+          readOnly: true
+        movement_type:
+          allOf:
+          - $ref: '#/components/schemas/MovementTypeEnum'
+          readOnly: true
+        delta_qty:
+          type: integer
+          readOnly: true
+        balance_after:
+          type: integer
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        actor_user_id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor_user_id
+      - balance_after
+      - created_at
+      - delta_qty
+      - id
+      - movement_type
+      - reason
+      - sku_id
+      - stock_item_id
+      - store_id
+    TargetStatusEnum:
+      enum:
+      - packed
+      - shipped
+      - delivered
+      type: string
+      description: |-
+        * `packed` - packed
+        * `shipped` - shipped
+        * `delivered` - delivered
+    UpsertCartItemRequestRequest:
+      type: object
+      description: Input payload for PUT /api/v1/cart/items/.
+      properties:
+        sku_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          maximum: 99
+          minimum: 0
+      required:
+      - quantity
+      - sku_id
+    UpsertWishlistRequestRequest:
+      type: object
+      description: Optional alert preference when saving a product to buyer wishlist.
+      properties:
+        notify_back_in_stock:
+          type: boolean
+          default: false
+    UserProfileResponse:
+      type: object
+      description: Wire representation of an authenticated user account.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - full_name
+      - id
+      - is_active
+      - role
+    VendorStatusEnum:
+      enum:
+      - pending
+      - approved
+      - suspended
+      type: string
+      description: |-
+        * `pending` - pending
+        * `approved` - approved
+        * `suspended` - suspended
+    VendorStoreResponse:
+      type: object
+      description: Wire representation of a VendorStore.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        owner_user_id:
+          type: string
+          format: uuid
+          readOnly: true
+        store_name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VendorStatusEnum'
+          readOnly: true
+        rejection_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - id
+      - owner_user_id
+      - rejection_reason
+      - slug
+      - status
+      - store_name
+      - updated_at
+    WishlistEntryResponse:
+      type: object
+      description: Wire representation of an enriched buyer wishlist item.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product_id:
+          type: string
+          format: uuid
+          readOnly: true
+        notify_back_in_stock:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ProductSummaryResponse'
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - notify_back_in_stock
+      - product
+      - product_id
+    WishlistToggleResponse:
+      type: object
+      description: Wire representation after adding/updating a wishlist entry.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product_id:
+          type: string
+          format: uuid
+          readOnly: true
+        notify_back_in_stock:
+          type: boolean
+          readOnly: true
+      required:
+      - id
+      - notify_back_in_stock
+      - product_id
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
