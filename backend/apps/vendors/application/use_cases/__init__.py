@@ -1,0 +1,1 @@
+"""Vendor application use cases."""
