@@ -1,0 +1,147 @@
+# API Reference
+
+[← Docs index](../README.md)
+
+Base path: `/api/v1`. Interactive docs: http://127.0.0.1:8000/api/docs/ (Swagger UI). Machine-readable schema: `/api/schema/` and `backend/openapi.yaml`.
+
+## Conventions
+
+| Topic | Rule |
+| :--- | :--- |
+| Auth | `Authorization: Bearer <access_token>` (JWT, 30 min). Refresh with `POST /auth/refresh/` (7 days, rotated, old token blacklisted) |
+| Default access | Authenticated. Public endpoints are marked **Public** below |
+| Money | Integer satang (`*_satang` fields) |
+| IDs | UUIDv7 strings |
+| Field naming | `snake_case` on the wire; the frontend maps to `camelCase` |
+| Idempotency | Checkout and payment take an `idempotency_key` |
+| Errors | `{ "error": { "code", "message", "details" } }` with 400/401/403/404/409 |
+
+## accounts — `/auth/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| POST | `/auth/register/` | Public | Register a customer and return tokens |
+| POST | `/auth/login/` | Public | Login, returns `user` and `tokens.access_token` / `tokens.refresh_token` |
+| POST | `/auth/refresh/` | Public | Rotate tokens |
+| POST | `/auth/logout/` | Auth | Blacklist the refresh token |
+| GET | `/auth/me/` | Auth | Current user |
+| GET, POST | `/auth/addresses/` | Auth | List or create shipping addresses |
+| PATCH, DELETE | `/auth/addresses/<id>/` | Auth | Update or delete an address |
+| GET | `/auth/access/seller/`, `/auth/access/admin/` | Role | Portal access probes |
+
+## vendors — `/vendors/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| POST | `/vendors/apply/` | Customer | Apply for a store |
+| GET | `/vendors/me/` | Auth | My store |
+| GET | `/vendors/stores/<slug>/` | Public | Public store profile (cached) |
+| GET | `/vendors/admin/stores/` | Staff/Admin | All stores |
+| POST | `/vendors/admin/stores/<id>/review/` | Admin | Approve or suspend |
+
+## catalog — `/catalog/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| GET | `/catalog/categories/` | Public | Active categories (cached) |
+| GET | `/catalog/facets/` | Public | Price bounds and JSONB attribute facets |
+| GET | `/catalog/autocomplete/?q=` | Public | Typo-tolerant suggestions |
+| GET | `/catalog/products/` | Public | Offset-paginated search (`q`, `category`, `store_slug`, `min_price_satang`, `max_price_satang`, `attr_<key>`, `ordering`) |
+| GET | `/catalog/products/cursor/` | Public | Keyset (cursor) pagination for infinite scroll |
+| GET | `/catalog/products/<slug>/` | Public | Product detail with SKUs, images, live stock |
+| GET | `/catalog/flash-sales/active/` | Public | Running flash-sale deals |
+| GET | `/catalog/wishlist/` | Auth | My wishlist |
+| POST, DELETE | `/catalog/wishlist/<product_id>/` | Auth | Save/remove, optional back-in-stock alert |
+| POST | `/catalog/admin/categories/` | Admin | Create category |
+| POST | `/catalog/admin/flash-sales/` | Admin | Create flash-sale campaign |
+| GET, POST | `/catalog/seller/products/` | Seller | List or create own products |
+| PATCH | `/catalog/seller/products/<id>/status/` | Seller | Publish / archive |
+| POST | `/catalog/seller/products/<id>/images/` | Seller | Upload image (multipart) |
+| DELETE | `/catalog/seller/products/<id>/images/<image_id>/` | Seller | Delete image |
+| GET, POST | `/catalog/seller/imports/` | Seller | CSV import jobs (multipart `file` or JSON `csv_text`) |
+| GET | `/catalog/seller/exports/products.csv` | Seller | Streaming CSV export |
+
+## inventory — `/inventory/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| GET | `/inventory/seller/items/` | Seller | Stock per SKU |
+| POST | `/inventory/seller/skus/<sku_id>/adjust/` | Seller | Adjust stock (row-locked, writes movement) |
+| GET | `/inventory/seller/skus/<sku_id>/movements/` | Seller | Movement ledger |
+
+## cart — `/cart/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| GET, DELETE | `/cart/` | Auth | View or clear cart |
+| PUT | `/cart/items/` | Auth | Set SKU quantity |
+| DELETE | `/cart/items/<sku_id>/` | Auth | Remove SKU |
+| POST | `/cart/merge/` | Auth | Merge guest cart after login |
+| POST | `/cart/preview/` | Public | Price a guest cart |
+
+## orders — `/orders/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| POST | `/orders/checkout/` | Customer | Place order (reserve stock, split by store) |
+| POST | `/orders/coupons/preview/` | Customer | Preview coupon discount |
+| GET | `/orders/` | Customer | My orders |
+| GET | `/orders/<id>/` | Customer | Order detail |
+| POST | `/orders/<id>/cancel/` | Customer | Cancel unpaid order |
+| POST | `/orders/<id>/sub-orders/<sub_id>/cancel/` | Customer | Cancel one store's items |
+| POST | `/orders/<id>/sub-orders/<sub_id>/dispute/` | Customer | Open RMA dispute (delivered only) |
+| GET | `/orders/disputes/` | Customer | My disputes |
+| GET | `/orders/seller/sub-orders/` | Seller | Shipment queue |
+| POST | `/orders/seller/sub-orders/<id>/fulfillment/` | Seller | `packed` / `shipped` / `delivered` |
+| GET | `/orders/seller/analytics/` | Seller | Store KPIs |
+| GET | `/orders/seller/exports/sub-orders.csv` | Seller | Streaming CSV export |
+| GET | `/orders/seller/disputes/` | Seller | Disputes for my store |
+| POST | `/orders/seller/disputes/<id>/respond/` | Seller | Respond to dispute |
+| GET | `/orders/admin/analytics/` | Staff/Admin | Platform KPIs |
+| GET, POST | `/orders/admin/coupons/` | Admin | List or create coupons |
+| POST | `/orders/admin/expire-overdue/` | Admin | Run expiry sweep now |
+| GET | `/orders/admin/disputes/` | Staff/Admin | All disputes (`?status=`) |
+| POST | `/orders/admin/disputes/<id>/resolve/` | Admin | `approve_refund` or `reject` |
+
+## payments — `/payments/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| POST | `/payments/checkout/` | Customer | Mock payment (`simulate_outcome`: `succeed` / `fail`, idempotent) |
+| GET | `/payments/orders/<order_id>/` | Customer | Payment history |
+| POST | `/payments/orders/<order_id>/refund/` | Customer | Full refund + restock (before delivery) |
+
+## payouts — `/payouts/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| GET | `/payouts/seller/wallet/` | Seller | Balances, ledger entries, requests |
+| POST | `/payouts/seller/requests/` | Seller | Request withdrawal |
+| GET | `/payouts/admin/requests/` | Admin | All payout requests |
+| POST | `/payouts/admin/requests/<id>/review/` | Admin | `approve` or `reject` |
+
+## reviews — `/reviews/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| GET, POST | `/reviews/products/<product_id>/` | Public GET / Customer POST | List reviews or post a verified-purchase review |
+
+## notifications — `/notifications/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| GET | `/notifications/` | Auth | Notification feed |
+| POST | `/notifications/<id>/read/` | Auth | Mark one read |
+| POST | `/notifications/read-all/` | Auth | Mark all read |
+
+## Keeping the frontend in sync
+
+```powershell
+Set-Location C:\projects\django-vue-marketplace\backend
+uv run python manage.py spectacular --validate --file openapi.yaml
+Set-Location ..\frontend
+npm run generate:api-types   # writes src/core/api/openapi.generated.ts
+npm run type-check
+```
+
+`src/core/api/openapi-contract.spec.ts` checks that the generated types still match what the frontend DTOs expect.
