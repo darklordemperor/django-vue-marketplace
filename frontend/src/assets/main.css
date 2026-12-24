@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/*
+ * Anodized Studio Design System — Tailwind CSS v4 (@theme semantic tokens)
+ * Light mode: Warm Alabaster (#FAFAF9) + Pure Card (#FFFFFF) + Signal Copper/Orange (#EA580C)
+ * Dark mode:  Anodized Carbon (#111317 / #181B22) + Signal Orange (#F97316 / #FDBA74)
+ */
+@theme {
+  --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Thai", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Sans Thai", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  /* Brand & Signal Orange Accent (Light defaults) */
+  --color-brand-50: #ffedd5;
+  --color-brand-100: #fed7aa;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-brand-hover: #c2410c;
+
+  /* Warm Stone Surfaces */
+  --color-surface-page: #fafaf9;
+  --color-surface-card: #ffffff;
+  --color-surface-muted: #f5f5f4;
+  --color-surface-elevated: #14161b;
+
+  /* Ink (Typography) */
+  --color-ink-primary: #18181b;
+  --color-ink-secondary: #57534e;
+  --color-ink-muted: #78716c;
+  --color-ink-inverse: #ffffff;
+
+  /* Borders */
+  --color-line-subtle: #e7e5e4;
+  --color-line-strong: #d6d3d1;
+
+  /* Semantic Status */
+  --color-status-success-bg: #dcfce7;
+  --color-status-success-fg: #166534;
+  --color-status-warning-bg: #fef3c7;
+  --color-status-warning-fg: #92400e;
+  --color-status-danger-bg: #fee2e2;
+  --color-status-danger-fg: #991b1b;
+  --color-status-danger-solid: #dc2626;
+
+  /* Radii & Shadows */
+  --radius-card: 0.875rem;
+  --radius-control: 0.5rem;
+  --shadow-card: 0 1px 3px 0 rgb(24 24 27 / 0.06), 0 1px 2px -1px rgb(24 24 27 / 0.04);
+}
+
+/*
+ * Anodized Carbon Dark Mode — Purpose-designed dark grays (#111317 - #181B22)
+ * avoiding pure black halation while keeping >= 4.5:1 WCAG contrast on text and badges.
+ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-brand-50: #3b1d0a;
+  --color-brand-100: #5c2b0e;
+  --color-brand-500: #fb923c;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #fdba74;
+  --color-brand-hover: #f97316;
+
+  --color-surface-page: #111317;
+  --color-surface-card: #181b22;
+  --color-surface-muted: #20242e;
+  --color-surface-elevated: #0b0d10;
+
+  --color-ink-primary: #f4f4f5;
+  --color-ink-secondary: #a1a1aa;
+  --color-ink-muted: #71717a;
+  --color-ink-inverse: #ffffff;
+
+  --color-line-subtle: #2a2f3a;
+  --color-line-strong: #3a4150;
+
+  --color-status-success-bg: #0f2e1d;
+  --color-status-success-fg: #86efac;
+  --color-status-warning-bg: #362407;
+  --color-status-warning-fg: #fcd34d;
+  --color-status-danger-bg: #3a1216;
+  --color-status-danger-fg: #fca5a5;
+  --color-status-danger-solid: #dc2626;
+
+  --shadow-card: 0 2px 6px 0 rgb(0 0 0 / 0.35);
+}
+
+/*
+ * Bilingual English + Thai typographic polish:
+ * Prevent faux bold synthesis on Thai glyphs and maintain vertical clearance for stacked tone marks.
+ */
+@layer base {
+  html {
+    font-synthesis-weight: none;
+    line-height: 1.6;
+  }
+
+  /*
+   * Hide browser-native WebKit search cancel/decoration icons so custom right-aligned
+   * Anodized Studio clear buttons sit flush on the right edge without padding offset bugs.
+   */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+}
