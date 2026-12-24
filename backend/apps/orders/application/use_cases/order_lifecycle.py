@@ -1,0 +1,380 @@
+"""Order lifecycle transitions, seller fulfillment, and buyer/seller queries."""
+
+from collections import defaultdict
+from uuid import UUID
+
+from apps.orders.application.dto import (
+    AdvanceFulfillmentCommand,
+    OrderDetailResult,
+    SellerSubOrderResult,
+)
+from apps.orders.application.ports import (
+    OrderInventoryPort,
+    OrderNotificationPort,
+    OrderPaymentRefundPort,
+    OrderPayoutPort,
+    OrderVendorPort,
+)
+from apps.orders.domain.exceptions import (
+    InvalidOrderStateTransitionError,
+    OrderNotFoundError,
+    SubOrderNotFoundError,
+)
+from apps.orders.domain.repositories import OrderRepository
+from apps.orders.domain.value_objects import FulfillmentStatus, OrderStatus
+from shared_kernel.application.unit_of_work import AbstractUnitOfWork
+
+
+class CancelUnpaidOrderUseCase:
+    """Buyer cancels an unpaid order and releases reserved stock atomically."""
+
+    def __init__(
+        self,
+        *,
+        uow: AbstractUnitOfWork,
+        order_repo: OrderRepository,
+        inventory_port: OrderInventoryPort,
+    ) -> None:
+        self._uow = uow
+        self._order_repo = order_repo
+        self._inventory_port = inventory_port
+
+    def execute(self, *, buyer_user_id: UUID, order_id: UUID) -> OrderDetailResult:
+        with self._uow:
+            order = self._order_repo.get_for_update(order_id)
+            if order is None:
+                raise OrderNotFoundError()
+            order.ensure_buyer_owns(buyer_user_id)
+            order.ensure_can_cancel()
+
+            self._inventory_port.release_stock(
+                order_id=order.id,
+                actor_user_id=buyer_user_id,
+                reason=f"Buyer cancelled unpaid order {order.order_number}",
+            )
+            updated = self._order_repo.update_order_and_sub_statuses(
+                order_id=order.id,
+                order_status=OrderStatus.CANCELLED,
+                sub_order_status=FulfillmentStatus.CANCELLED,
+            )
+
+        return OrderDetailResult.from_entity(updated)
+
+
+class MarkOrderPaidUseCase:
+    """Commits reserved stock and transitions Order -> PAID, SubOrders -> PROCESSING."""
+
+    def __init__(
+        self,
+        *,
+        order_repo: OrderRepository,
+        inventory_port: OrderInventoryPort,
+        notification_port: OrderNotificationPort | None = None,
+    ) -> None:
+        self._order_repo = order_repo
+        self._inventory_port = inventory_port
+        self._notification_port = notification_port
+
+    def execute(self, *, order_id: UUID) -> OrderDetailResult:
+        order = self._order_repo.get_for_update(order_id)
+        if order is None:
+            raise OrderNotFoundError()
+        order.ensure_can_mark_paid()
+
+        self._inventory_port.commit_stock(order_id=order.id)
+        updated = self._order_repo.update_order_and_sub_statuses(
+            order_id=order.id,
+            order_status=OrderStatus.PAID,
+            sub_order_status=FulfillmentStatus.PROCESSING,
+        )
+        if self._notification_port is not None:
+            self._notification_port.enqueue_notification(
+                topic="order.paid",
+                recipient_user_id=updated.buyer_user_id,
+                category="order",
+                title=f"Payment confirmed for {updated.order_number}",
+                body="Your order is paid and sellers have started preparing your shipments.",
+                action_url=f"/orders/{updated.id}",
+            )
+        return OrderDetailResult.from_entity(updated)
+
+
+class RefundPaidOrderUseCase:
+    """Restocks order items and transitions Order & SubOrders -> REFUNDED."""
+
+    def __init__(
+        self,
+        *,
+        order_repo: OrderRepository,
+        inventory_port: OrderInventoryPort,
+    ) -> None:
+        self._order_repo = order_repo
+        self._inventory_port = inventory_port
+
+    def execute(self, *, order_id: UUID, actor_user_id: UUID) -> OrderDetailResult:
+        order = self._order_repo.get_for_update(order_id)
+        if order is None:
+            raise OrderNotFoundError()
+        order.ensure_can_refund()
+
+        sku_totals: dict[UUID, int] = defaultdict(int)
+        for sub in order.sub_orders:
+            for item in sub.items:
+                sku_totals[item.sku_id] += item.quantity
+
+        self._inventory_port.restock_refund(
+            sku_quantities=dict(sku_totals),
+            actor_user_id=actor_user_id,
+            reason=f"Refunded order {order.order_number}",
+        )
+        updated = self._order_repo.update_order_and_sub_statuses(
+            order_id=order.id,
+            order_status=OrderStatus.REFUNDED,
+            sub_order_status=FulfillmentStatus.REFUNDED,
+        )
+        return OrderDetailResult.from_entity(updated)
+
+
+class AdvanceSubOrderFulfillmentUseCase:
+    """Seller transitions an owned SellerSubOrder (PACKED -> SHIPPED -> DELIVERED)."""
+
+    def __init__(
+        self,
+        *,
+        uow: AbstractUnitOfWork,
+        order_repo: OrderRepository,
+        vendor_port: OrderVendorPort,
+        notification_port: OrderNotificationPort | None = None,
+        payout_port: OrderPayoutPort | None = None,
+    ) -> None:
+        self._uow = uow
+        self._order_repo = order_repo
+        self._vendor_port = vendor_port
+        self._notification_port = notification_port
+        self._payout_port = payout_port
+
+    def execute(self, cmd: AdvanceFulfillmentCommand) -> SellerSubOrderResult:
+        store_id = self._vendor_port.require_approved_store_id(cmd.actor_user_id)
+
+        with self._uow:
+            sub = self._order_repo.get_sub_order_for_update(cmd.sub_order_id)
+            if sub is None:
+                raise SubOrderNotFoundError()
+            sub.ensure_owned_by(store_id)
+            transitioned = sub.advance_fulfillment(
+                target_status=cmd.target_status,
+                tracking_number=cmd.tracking_number,
+            )
+            saved = self._order_repo.save_sub_order_fulfillment(transitioned)
+            if (
+                saved.fulfillment_status == FulfillmentStatus.DELIVERED
+                and self._payout_port is not None
+            ):
+                net_sale_satang = max(1, saved.subtotal_satang - saved.discount_satang)
+                self._payout_port.record_delivered_sale(
+                    store_id=saved.store_id,
+                    sub_order_id=saved.id,
+                    net_sale_satang=net_sale_satang,
+                    order_number=saved.order_number,
+                )
+            if self._notification_port is not None:
+                status_label = saved.fulfillment_status.value
+                self._notification_port.enqueue_notification(
+                    topic="sub_order.fulfillment_updated",
+                    recipient_user_id=saved.buyer_user_id,
+                    category="shipment",
+                    title=f"{saved.store_name}: {saved.order_number} is {status_label}",
+                    body=(
+                        f"Tracking: {saved.tracking_number}"
+                        if saved.tracking_number
+                        else f"Shipment from {saved.store_name} moved to {status_label}."
+                    ),
+                    action_url=f"/orders/{saved.order_id}",
+                )
+
+        return SellerSubOrderResult.from_entity(saved)
+
+
+class ListBuyerOrdersQuery:
+    """Lists all orders belonging to the authenticated buyer."""
+
+    def __init__(self, *, order_repo: OrderRepository) -> None:
+        self._order_repo = order_repo
+
+    def execute(self, buyer_user_id: UUID) -> tuple[OrderDetailResult, ...]:
+        orders = self._order_repo.list_for_buyer(buyer_user_id)
+        return tuple(OrderDetailResult.from_entity(o) for o in orders)
+
+
+class GetBuyerOrderDetailQuery:
+    """Fetches a single order strictly owned by the authenticated buyer."""
+
+    def __init__(self, *, order_repo: OrderRepository) -> None:
+        self._order_repo = order_repo
+
+    def execute(self, *, buyer_user_id: UUID, order_id: UUID) -> OrderDetailResult:
+        order = self._order_repo.get_by_id(order_id)
+        if order is None:
+            raise OrderNotFoundError()
+        order.ensure_buyer_owns(buyer_user_id)
+        return OrderDetailResult.from_entity(order)
+
+
+class GetOrderForPaymentQuery:
+    """Cross-module read query verifying buyer ownership and returning order totals."""
+
+    def __init__(self, *, order_repo: OrderRepository) -> None:
+        self._order_repo = order_repo
+
+    def execute(
+        self,
+        *,
+        order_id: UUID,
+        buyer_user_id: UUID | None = None,
+    ) -> OrderDetailResult:
+        order = self._order_repo.get_by_id(order_id)
+        if order is None:
+            raise OrderNotFoundError()
+        if buyer_user_id is not None:
+            order.ensure_buyer_owns(buyer_user_id)
+        return OrderDetailResult.from_entity(order)
+
+
+class ListSellerSubOrdersQuery:
+    """Lists SellerSubOrders strictly scoped to the caller's approved vendor store."""
+
+    def __init__(
+        self,
+        *,
+        order_repo: OrderRepository,
+        vendor_port: OrderVendorPort,
+    ) -> None:
+        self._order_repo = order_repo
+        self._vendor_port = vendor_port
+
+    def execute(self, actor_user_id: UUID) -> tuple[SellerSubOrderResult, ...]:
+        store_id = self._vendor_port.require_approved_store_id(actor_user_id)
+        subs = self._order_repo.list_sub_orders_for_store(store_id)
+        return tuple(SellerSubOrderResult.from_entity(s) for s in subs)
+
+
+class CancelBuyerSubOrderUseCase:
+    """Cancels a single SellerSubOrder (unpaid stock release OR paid restock + partial refund)."""
+
+    def __init__(
+        self,
+        *,
+        uow: AbstractUnitOfWork,
+        order_repo: OrderRepository,
+        inventory_port: OrderInventoryPort,
+        payment_refund_port: OrderPaymentRefundPort,
+    ) -> None:
+        self._uow = uow
+        self._order_repo = order_repo
+        self._inventory_port = inventory_port
+        self._payment_refund_port = payment_refund_port
+
+    def execute(
+        self,
+        *,
+        buyer_user_id: UUID,
+        order_id: UUID,
+        sub_order_id: UUID,
+    ) -> OrderDetailResult:
+        with self._uow:
+            order = self._order_repo.get_for_update(order_id)
+            if order is None:
+                raise OrderNotFoundError()
+            order.ensure_buyer_owns(buyer_user_id)
+
+            target_sub = next((s for s in order.sub_orders if s.id == sub_order_id), None)
+            if target_sub is None:
+                raise SubOrderNotFoundError()
+
+            if target_sub.fulfillment_status not in {
+                FulfillmentStatus.AWAITING_PAYMENT,
+                FulfillmentStatus.PROCESSING,
+            }:
+                raise InvalidOrderStateTransitionError(
+                    f"Cannot cancel shipment in status '{target_sub.fulfillment_status.value}'."
+                )
+
+            other_subs = [s for s in order.sub_orders if s.id != sub_order_id]
+
+            if target_sub.fulfillment_status == FulfillmentStatus.AWAITING_PAYMENT:
+                sku_ids = {item.sku_id for item in target_sub.items}
+                self._inventory_port.release_stock(
+                    order_id=order.id,
+                    actor_user_id=buyer_user_id,
+                    reason=(
+                        f"Buyer cancelled store split {target_sub.store_name} "
+                        f"in {order.order_number}"
+                    ),
+                    sku_ids=sku_ids,
+                )
+                all_cancelled = all(
+                    s.fulfillment_status == FulfillmentStatus.CANCELLED for s in other_subs
+                )
+                next_parent_status = (
+                    OrderStatus.CANCELLED if all_cancelled else OrderStatus.PENDING_PAYMENT
+                )
+                remaining_total = sum(
+                    max(0, s.subtotal_satang - s.discount_satang)
+                    for s in other_subs
+                    if s.fulfillment_status != FulfillmentStatus.CANCELLED
+                )
+                updated = self._order_repo.update_single_sub_order_and_parent(
+                    order_id=order.id,
+                    sub_order_id=target_sub.id,
+                    sub_order_status=FulfillmentStatus.CANCELLED,
+                    parent_order_status=next_parent_status,
+                    new_parent_total_satang=remaining_total if remaining_total > 0 else None,
+                )
+            else:
+                # Paid sub-order still in PROCESSING: restock + idempotent partial refund
+                sku_quantities: dict[UUID, int] = defaultdict(int)
+                for item in target_sub.items:
+                    sku_quantities[item.sku_id] += item.quantity
+                self._inventory_port.restock_refund(
+                    sku_quantities=dict(sku_quantities),
+                    actor_user_id=buyer_user_id,
+                    reason=(
+                        f"Buyer partial cancel/refund {target_sub.store_name} "
+                        f"in {order.order_number}"
+                    ),
+                )
+                refund_satang = max(1, target_sub.subtotal_satang - target_sub.discount_satang)
+                self._payment_refund_port.issue_partial_refund(
+                    order_id=order.id,
+                    sub_order_id=target_sub.id,
+                    buyer_user_id=buyer_user_id,
+                    amount_satang=refund_satang,
+                    currency=order.currency,
+                )
+                all_terminated = all(
+                    s.fulfillment_status
+                    in {FulfillmentStatus.CANCELLED, FulfillmentStatus.REFUNDED}
+                    for s in other_subs
+                )
+                next_parent_status = OrderStatus.REFUNDED if all_terminated else OrderStatus.PAID
+                updated = self._order_repo.update_single_sub_order_and_parent(
+                    order_id=order.id,
+                    sub_order_id=target_sub.id,
+                    sub_order_status=FulfillmentStatus.REFUNDED,
+                    parent_order_status=next_parent_status,
+                )
+
+        return OrderDetailResult.from_entity(updated)
+
+
+class FindDeliveredSubOrderForSkusQuery:
+    """Cross-module query checking whether a buyer has a DELIVERED sub-order for given SKUs."""
+
+    def __init__(self, *, order_repo: OrderRepository) -> None:
+        self._order_repo = order_repo
+
+    def execute(self, *, buyer_user_id: UUID, sku_ids: set[UUID]) -> UUID | None:
+        return self._order_repo.find_delivered_sub_order_for_skus(
+            buyer_user_id=buyer_user_id,
+            sku_ids=sku_ids,
+        )
