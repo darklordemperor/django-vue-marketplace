@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import BaseBadge from '@/core/design-system/BaseBadge.vue'
+import BaseButton from '@/core/design-system/BaseButton.vue'
+import BaseCard from '@/core/design-system/BaseCard.vue'
+import { getContainer } from '@/core/di/container'
+import { formatSatangToThb } from '@/core/format/money'
+import type {
+  Category,
+  ProductDetail,
+  ProductImportJob,
+  ProductStatus,
+} from '@/features/catalog/domain/entities/catalog'
+import type { StockItem } from '@/features/inventory/domain/entities/inventory'
+import type {
+  DisputeTicket,
+  SellerAnalytics,
+  SellerSubOrder,
+} from '@/features/orders/domain/entities/order'
+import type { SellerWalletSummary } from '@/features/payouts/domain/entities/payout'
+import SellerAnalyticsCards from '../components/SellerAnalyticsCards.vue'
+import SellerCsvToolsPanel from '../components/SellerCsvToolsPanel.vue'
+import SellerDisputesPanel from '../components/SellerDisputesPanel.vue'
+import SellerInventoryLedger from '../components/SellerInventoryLedger.vue'
+import SellerProductBuilder from '../components/SellerProductBuilder.vue'
+import SellerSubOrdersPanel from '../components/SellerSubOrdersPanel.vue'
+import SellerWalletPanel from '../components/SellerWalletPanel.vue'
+
+const categories = ref<readonly Category[]>([])
+const products = ref<readonly ProductDetail[]>([])
+const stockItems = ref<readonly StockItem[]>([])
+const subOrders = ref<readonly SellerSubOrder[]>([])
+const analytics = ref<SellerAnalytics | null>(null)
+const wallet = ref<SellerWalletSummary | null>(null)
+const importJobs = ref<readonly ProductImportJob[]>([])
+const disputes = ref<readonly DisputeTicket[]>([])
+const isLoading = ref(true)
+
+async function reloadStudio(): Promise<void> {
+  isLoading.value = true
+  try {
+    const { catalogRepository, inventoryRepository, orderRepository, payoutRepository } =
+      getContainer()
+    const [cats, prods, stocks, subs, kpis, wal, jobs, disps] = await Promise.all([
+      catalogRepository.listCategories(),
+      catalogRepository.listSellerProducts(),
+      inventoryRepository.listSellerStockItems(),
+      orderRepository.listSellerSubOrders(),
+      orderRepository.getSellerAnalytics(),
+      payoutRepository.getSellerWallet().catch(() => null),
+      catalogRepository.listSellerImportJobs().catch(() => []),
+      orderRepository.listSellerDisputes().catch(() => []),
+    ])
+    categories.value = cats
+    products.value = prods
+    stockItems.value = stocks
+    subOrders.value = subs
+    analytics.value = kpis
+    wallet.value = wal
+    importJobs.value = jobs
+    disputes.value = disps
+  } finally {
+    isLoading.value = false
+  }
+}
+
+async function toggleStatus(product: ProductDetail, next: ProductStatus): Promise<void> {
+  const { updateSellerProductStatusUseCase } = getContainer()
+  await updateSellerProductStatusUseCase.execute(product.id, next)
+  await reloadStudio()
+}
+
+onMounted(reloadStudio)
+</script>
+
+<template>
+  <div class="flex flex-col gap-6">
+    <div>
+      <h1 class="text-2xl font-bold text-ink-primary">
+        Seller Catalog, Inventory &amp; Fulfillment Studio
+      </h1>
+      <p class="mt-1 text-sm text-ink-secondary">
+        Tenant-isolated workspace: monitor PostgreSQL 18 aggregated revenue KPIs, manage JSONB SKU
+        products, row-locked stock ledgers, and shipments.
+      </p>
+    </div>
+
+    <div v-if="isLoading" class="py-8 text-sm text-ink-secondary">Loading Seller Studio...</div>
+
+    <template v-else>
+      <SellerAnalyticsCards v-if="analytics" :analytics="analytics" />
+
+      <SellerWalletPanel v-if="wallet" :wallet="wallet" @updated="reloadStudio" />
+
+      <SellerSubOrdersPanel :sub-orders="subOrders" @updated="reloadStudio" />
+
+      <SellerDisputesPanel :disputes="disputes" @updated="reloadStudio" />
+
+      <SellerCsvToolsPanel :jobs="importJobs" @imported="reloadStudio" />
+
+      <SellerProductBuilder :categories="categories" @created="reloadStudio" />
+
+      <BaseCard>
+        <template #header>
+          <h2 class="text-base font-bold text-ink-primary">
+            Your Store Products ({{ products.length }})
+          </h2>
+        </template>
+
+        <div v-if="products.length === 0" class="py-4 text-sm text-ink-secondary">
+          You have not created any products yet.
+        </div>
+
+        <ul v-else class="divide-y divide-line-subtle text-sm">
+          <li
+            v-for="prod in products"
+            :key="prod.id"
+            class="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
+          >
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-ink-primary">{{ prod.name }}</span>
+                <BaseBadge :variant="prod.status === 'active' ? 'success' : 'neutral'">
+                  {{ prod.status }}
+                </BaseBadge>
+              </div>
+              <span class="text-xs text-ink-muted">
+                {{ prod.categoryName }} • From {{ formatSatangToThb(prod.minPriceSatang) }} •
+                {{ prod.skus.length }} SKUs
+              </span>
+            </div>
+
+            <div class="flex gap-2">
+              <BaseButton
+                v-if="prod.status !== 'active'"
+                size="sm"
+                @click="toggleStatus(prod, 'active')"
+              >
+                Publish
+              </BaseButton>
+              <BaseButton
+                v-if="prod.status === 'active'"
+                variant="secondary"
+                size="sm"
+                @click="toggleStatus(prod, 'archived')"
+              >
+                Archive
+              </BaseButton>
+            </div>
+          </li>
+        </ul>
+      </BaseCard>
+
+      <SellerInventoryLedger :items="stockItems" @adjusted="reloadStudio" />
+    </template>
+  </div>
+</template>
