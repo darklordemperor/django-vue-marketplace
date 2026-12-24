@@ -1,0 +1,77 @@
+"""Domain repository and token service protocols for accounts."""
+
+from typing import Protocol
+from uuid import UUID
+
+from apps.accounts.domain.entities import ShippingAddress, UserAccount
+from apps.accounts.domain.value_objects import AuthTokens, UserRole
+
+
+class UserRepository(Protocol):
+    """Persistence contract for UserAccount aggregates."""
+
+    def exists_by_email(self, email: str) -> bool: ...
+
+    def get_by_id(self, user_id: UUID) -> UserAccount | None: ...
+
+    def get_display_names(self, user_ids: set[UUID]) -> dict[UUID, str]: ...
+
+    def create_user(
+        self,
+        *,
+        email: str,
+        full_name: str,
+        raw_password: str,
+        role: UserRole,
+    ) -> UserAccount: ...
+
+    def authenticate(self, *, email: str, raw_password: str) -> UserAccount | None: ...
+
+    def update_role(self, *, user_id: UUID, role: UserRole) -> UserAccount: ...
+
+
+class AddressRepository(Protocol):
+    """Persistence contract for saved buyer shipping addresses."""
+
+    def list_for_user(self, user_id: UUID) -> tuple[ShippingAddress, ...]: ...
+
+    def create_address(
+        self,
+        *,
+        user_id: UUID,
+        label: str,
+        recipient_name: str,
+        phone: str,
+        address_line: str,
+        district: str,
+        province: str,
+        postal_code: str,
+        is_default: bool,
+    ) -> ShippingAddress: ...
+
+    def update_address(
+        self,
+        *,
+        user_id: UUID,
+        address_id: UUID,
+        label: str | None = None,
+        recipient_name: str | None = None,
+        phone: str | None = None,
+        address_line: str | None = None,
+        district: str | None = None,
+        province: str | None = None,
+        postal_code: str | None = None,
+        is_default: bool | None = None,
+    ) -> ShippingAddress | None: ...
+
+    def delete_address(self, *, user_id: UUID, address_id: UUID) -> bool: ...
+
+
+class TokenServicePort(Protocol):
+    """Token issuance, rotation, and revocation contract."""
+
+    def issue_pair(self, user: UserAccount) -> AuthTokens: ...
+
+    def rotate_refresh(self, refresh_token: str) -> AuthTokens: ...
+
+    def revoke_refresh(self, refresh_token: str) -> None: ...
