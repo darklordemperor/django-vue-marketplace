@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import BaseButton from '@/core/design-system/BaseButton.vue'
+import BaseInput from '@/core/design-system/BaseInput.vue'
+
+defineProps<{
+  loading: boolean
+  errorMessage: string | null
+  fieldErrors: Readonly<Record<string, readonly string[]>>
+}>()
+
+const emit = defineEmits<{
+  submit: [payload: { email: string; password: string }]
+}>()
+
+const email = ref('')
+const password = ref('')
+
+function onSubmit(): void {
+  emit('submit', { email: email.value, password: password.value })
+}
+</script>
+
+<template>
+  <form class="flex flex-col gap-4" @submit.prevent="onSubmit">
+    <div
+      v-if="errorMessage"
+      role="alert"
+      class="rounded-control border border-status-danger-fg/30 bg-status-danger-bg px-4 py-3 text-sm font-medium text-status-danger-fg"
+    >
+      {{ errorMessage }}
+    </div>
+
+    <BaseInput
+      id="login-email"
+      v-model="email"
+      label="Email address"
+      type="email"
+      autocomplete="email"
+      placeholder="you@example.com"
+      :error="fieldErrors.email?.[0]"
+      required
+    />
+
+    <BaseInput
+      id="login-password"
+      v-model="password"
+      label="Password"
+      type="password"
+      autocomplete="current-password"
+      placeholder="Enter your password"
+      :error="fieldErrors.password?.[0]"
+      required
+    />
+
+    <BaseButton type="submit" :loading="loading" full-width> Sign in </BaseButton>
+  </form>
+</template>

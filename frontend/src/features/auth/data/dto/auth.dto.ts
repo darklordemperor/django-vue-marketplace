@@ -1,0 +1,31 @@
+import type { UserRole } from '../../domain/entities/user'
+
+export interface RegisterCustomerRequestDto {
+  email: string
+  full_name: string
+  password: string
+}
+
+export interface LoginRequestDto {
+  email: string
+  password: string
+}
+
+export interface UserProfileResponseDto {
+  id: string
+  email: string
+  full_name: string
+  role: UserRole
+  is_active: boolean
+  created_at: string
+}
+
+export interface AuthTokensResponseDto {
+  access_token: string
+  refresh_token: string
+}
+
+export interface AuthSessionResponseDto {
+  user: UserProfileResponseDto
+  tokens: AuthTokensResponseDto
+}
