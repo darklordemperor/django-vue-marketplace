@@ -6,7 +6,7 @@
 
 The orders team needs a reservation without duplicating stock calculations. A port describes the request and an adapter forwards it to the owning module.
 
-[backend/apps/orders/application/use_cases/place_order.py · L87–92](../../backend/apps/orders/application/use_cases/place_order.py#L87-L92)
+[backend/apps/orders/application/use_cases/place_order.py · L90–95](../../backend/apps/orders/application/use_cases/place_order.py#L90-L95)
 
 ```python
 self._inventory_port.reserve_stock(
@@ -19,7 +19,7 @@ self._inventory_port.reserve_stock(
 
 Checkout passes an order identifier, deadline and quantities. These are internal arguments, with no second HTTP session.
 
-[backend/apps/orders/infrastructure/adapters/module_adapters.py · L63–68](../../backend/apps/orders/infrastructure/adapters/module_adapters.py#L63-L68)
+[backend/apps/orders/infrastructure/adapters/module_adapters.py · L66–71](../../backend/apps/orders/infrastructure/adapters/module_adapters.py#L66-L71)
 
 ```python
 InventoryContainer.reserve_order_stock_use_case().execute(

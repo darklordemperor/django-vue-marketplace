@@ -8,7 +8,7 @@ Mali submits two items and the last one sells out. A unit of work groups databas
 
 ```mermaid
 flowchart TD
-    A["Cart snapshot"] --> B["Reserve stock"] --> C["Save split order"] --> D["Clear cart"]
+    A["Lock and read cart"] --> B["Reserve stock"] --> C["Save split order"] --> D["Clear cart"]
 ```
 
 [backend/shared_kernel/infrastructure/unit_of_work.py · L16–19](../../backend/shared_kernel/infrastructure/unit_of_work.py#L16-L19)
@@ -22,7 +22,7 @@ def __enter__(self) -> DjangoUnitOfWork:
 
 The Django adapter opens an atomic block. The use case runs its database calls on that boundary and passes exceptions back through the adapter on exit.
 
-[backend/apps/orders/application/use_cases/place_order.py · L154–167](../../backend/apps/orders/application/use_cases/place_order.py#L154-L167)
+[backend/apps/orders/application/use_cases/place_order.py · L157–170](../../backend/apps/orders/application/use_cases/place_order.py#L157-L170)
 
 ```python
 created_order = self._order_repo.create_split_order(

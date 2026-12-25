@@ -3,6 +3,7 @@
 from apps.cart.application.use_cases.cart_operations import (
     ClearCartUseCase,
     GetCartQuery,
+    LockCartUseCase,
     MergeGuestCartUseCase,
     PreviewGuestCartQuery,
     RemoveCartItemUseCase,
@@ -50,6 +51,10 @@ class CartContainer:
             cart_repo=DjangoCartRepository(),
             catalog_port=CartCatalogAdapter(),
         )
+
+    @staticmethod
+    def lock_cart_use_case() -> LockCartUseCase:
+        return LockCartUseCase(cart_repo=DjangoCartRepository())
 
     @staticmethod
     def clear_cart_use_case() -> ClearCartUseCase:

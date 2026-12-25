@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from django.db import models
+from django.db import connection, models
 
 from apps.payouts.domain.entities import (
     LedgerEntryType,
@@ -23,7 +23,7 @@ from shared_kernel.domain.exceptions import (
 
 
 class DjangoPayoutRepository:
-    """Concrete PayoutRepository with idempotent ledger writes and row-locked withdrawals."""
+    """Concrete PayoutRepository with idempotent ledger writes and per-store locks."""
 
     @staticmethod
     def _entry_to_domain(rec: PayoutLedgerEntryModel) -> PayoutLedgerEntry:
@@ -52,6 +52,19 @@ class DjangoPayoutRepository:
             created_at=rec.created_at,
             updated_at=rec.updated_at,
         )
+
+    @staticmethod
+    def _lock_wallet(store_id: UUID) -> None:
+        """One withdrawal or approval at a time per store, until the transaction ends.
+
+        An approval moves money from the requests table to the ledger. Without this lock a
+        balance read halfway through would find the withdrawal in neither.
+        """
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                [f"payout-wallet:{store_id}"],
+            )
 
     def append_ledger_entry_idempotent(
         self,
@@ -140,8 +153,7 @@ class DjangoPayoutRepository:
         amount_satang: int,
         bank_account_label: str,
     ) -> PayoutRequest:
-        # Lock existing ledger rows for this store to serialize concurrent withdrawals
-        list(PayoutLedgerEntryModel.objects.select_for_update().filter(store_id=store_id))
+        self._lock_wallet(store_id)
         _, _, _, _, _, available = self._compute_balances(store_id)
         if amount_satang <= 0:
             raise ValidationDomainError("Payout amount must be positive.")
@@ -183,6 +195,7 @@ class DjangoPayoutRepository:
         if rec.status != PayoutRequestStatus.PENDING.value:
             raise ConflictDomainError(f"Payout request is already '{rec.status}'.")
 
+        self._lock_wallet(rec.store_id)
         if approve:
             self.append_ledger_entry_idempotent(
                 store_id=rec.store_id,

@@ -63,6 +63,9 @@ class PlaceOrderUseCase:
         )
 
         with self._uow:
+            # Locked first, so a double click or second tab waits and then finds the first
+            # one's order, or an empty cart
+            self._cart_port.lock_cart(cmd.buyer_user_id)
             existing = self._order_repo.get_by_idempotency_key(
                 buyer_user_id=cmd.buyer_user_id,
                 idempotency_key=cleaned_key,

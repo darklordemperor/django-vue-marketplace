@@ -14,6 +14,9 @@ from apps.vendors.container import VendorsContainer
 class OrderCartAdapter:
     """Reads and clears buyer cart via cart application layer."""
 
+    def lock_cart(self, user_id: UUID) -> None:
+        CartContainer.lock_cart_use_case().execute(user_id)
+
     def get_cart_quantities(self, user_id: UUID) -> dict[UUID, int]:
         view = CartContainer.get_cart_query().execute(user_id)
         return {item.sku_id: item.quantity for item in view.items}

@@ -26,7 +26,7 @@ total_discount = max(0, min(raw_discount, max_allowed))
 
 A percentage uses integer division. The total cap subtracts the number of eligible stores. A store-specific coupon uses only that store for the minimum and allocation.
 
-[backend/apps/orders/application/use_cases/place_order.py · L127–138](../../backend/apps/orders/application/use_cases/place_order.py#L127-L138)
+[backend/apps/orders/application/use_cases/place_order.py · L130–141](../../backend/apps/orders/application/use_cases/place_order.py#L130-L141)
 
 ```python
 if raw_coupon_code:
@@ -57,4 +57,4 @@ Related · [Saved addresses](../concept/addresses.md)
 
 ---
 
-Previous · [Stock reservations and locks](../concept/stock.md) · Next · [Flash sale quotas](../concept/flash-sales.md)
+Previous · [Many requests at once](../concept/concurrency.md) · Next · [Flash sale quotas](../concept/flash-sales.md)

@@ -42,7 +42,7 @@ Payment consumes active holds and reduces reserved quantity. Release instead res
 
 ## Failure and recovery
 
-Large overlapping carts may wait. A conflict requires a fresh cart check. The integration suite exercises lifecycle changes sequentially and cannot establish throughput or all lock interleavings.
+Large overlapping carts may wait. A conflict requires a fresh cart check. The [concurrency tests](concurrency.md) send 14 buyers after 10 units and check that exactly 10 succeed. They do not measure throughput.
 
 ## How to check
 
@@ -52,4 +52,4 @@ Related · [Domain overview](../concept/domain-overview.md)
 
 ---
 
-Previous · [Duplicate checkout requests](../concept/retries.md) · Next · [Coupon allocation](../concept/coupons.md)
+Previous · [Duplicate checkout requests](../concept/retries.md) · Next · [Many requests at once](../concept/concurrency.md)

@@ -30,7 +30,7 @@ async function mergeAfterAuth(): Promise<void> {
 
 The store delegates to a merge use case. On failure it tries loading the cart, so a visible cart alone does not prove the merge succeeded.
 
-[backend/apps/cart/application/use_cases/cart_operations.py · L185–198](../../backend/apps/cart/application/use_cases/cart_operations.py#L185-L198)
+[backend/apps/cart/application/use_cases/cart_operations.py · L189–202](../../backend/apps/cart/application/use_cases/cart_operations.py#L189-L202)
 
 ```python
 final_quantities: dict[UUID, int] = {}

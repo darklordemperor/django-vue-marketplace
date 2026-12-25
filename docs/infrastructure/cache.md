@@ -11,7 +11,7 @@ flowchart TD
     A["Read key"] --> B["On miss query database"] --> C["Save with expiry"]
 ```
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L83–93](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L83-L93)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L91–101](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L91-L101)
 
 ```python
 def list_active_categories(self) -> tuple[Category, ...]:
@@ -29,7 +29,7 @@ def list_active_categories(self) -> tuple[Category, ...]:
 
 An empty collection can still be a cache hit. Categories live for 300 seconds. Category creation deletes their shared key.
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L55–58](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L55-L58)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L60–63](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L60-L63)
 
 ```python
 def _invalidate_facets_cache(self, category_slug: str = "") -> None:

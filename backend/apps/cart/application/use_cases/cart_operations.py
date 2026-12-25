@@ -104,6 +104,7 @@ class UpsertCartItemUseCase:
 
         if cmd.quantity == 0:
             with self._uow:
+                self._cart_repo.lock_for_user(cmd.user_id)
                 cart = self._cart_repo.remove_item(user_id=cmd.user_id, sku_id=cmd.sku_id)
             return _build_cart_view(cart, self._catalog_port)
 
@@ -124,6 +125,7 @@ class UpsertCartItemUseCase:
             )
 
         with self._uow:
+            self._cart_repo.lock_for_user(cmd.user_id)
             cart = self._cart_repo.upsert_item(
                 user_id=cmd.user_id,
                 sku_id=cmd.sku_id,
@@ -148,6 +150,7 @@ class RemoveCartItemUseCase:
 
     def execute(self, *, user_id: UUID, sku_id: UUID) -> CartViewResult:
         with self._uow:
+            self._cart_repo.lock_for_user(user_id)
             cart = self._cart_repo.remove_item(user_id=user_id, sku_id=sku_id)
         return _build_cart_view(cart, self._catalog_port)
 
@@ -177,6 +180,7 @@ class MergeGuestCartUseCase:
                 guest_totals[line.sku_id] += line.quantity
 
         with self._uow:
+            self._cart_repo.lock_for_user(cmd.user_id)
             existing = self._cart_repo.get_or_create_for_user(cmd.user_id)
             merged_map = existing.quantity_map()
             all_ids = set(merged_map.keys()) | set(guest_totals.keys())
@@ -198,6 +202,19 @@ class MergeGuestCartUseCase:
             )
 
         return _build_cart_view(cart, self._catalog_port)
+
+
+class LockCartUseCase:
+    """Holds a buyer's cart still while checkout turns it into an order.
+
+    Call inside the checkout transaction, before reading the cart.
+    """
+
+    def __init__(self, *, cart_repo: CartRepository) -> None:
+        self._cart_repo = cart_repo
+
+    def execute(self, user_id: UUID) -> None:
+        self._cart_repo.lock_for_user(user_id)
 
 
 class ClearCartUseCase:

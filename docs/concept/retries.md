@@ -11,10 +11,13 @@ flowchart TD
     A["Same buyer and key"] --> B["Look up saved order"] --> C["Return previous result"]
 ```
 
-[backend/apps/orders/application/use_cases/place_order.py · L65–71](../../backend/apps/orders/application/use_cases/place_order.py#L65-L71)
+[backend/apps/orders/application/use_cases/place_order.py · L65–74](../../backend/apps/orders/application/use_cases/place_order.py#L65-L74)
 
 ```python
 with self._uow:
+    # Locked first, so a double click or second tab waits and then finds the first
+    # one's order, or an empty cart
+    self._cart_port.lock_cart(cmd.buyer_user_id)
     existing = self._order_repo.get_by_idempotency_key(
         buyer_user_id=cmd.buyer_user_id,
         idempotency_key=cleaned_key,
@@ -38,7 +41,7 @@ Uniqueness is scoped to the buyer in PostgreSQL. It prevents a second committed 
 
 ## Failure and recovery
 
-The [checkout page](../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue) reuses its key while mounted. A racing insert is not guaranteed the same response as a sequential replay. After a timeout, check Orders. Never reuse an old key for a different purchase.
+The [checkout page](../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue) reuses its key while mounted. A double click gets the same order twice: the second request [waits for the cart lock](concurrency.md) and then finds the first one’s order. After a timeout, check Orders. Never reuse an old key for a different purchase.
 
 ## How to check
 

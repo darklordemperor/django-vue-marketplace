@@ -111,6 +111,11 @@ class DjangoAddressRepository:
             updated_at=rec.updated_at,
         )
 
+    @staticmethod
+    def _lock_address_book(user_id: UUID) -> None:
+        """One change at a time per user, so exactly one address stays the default."""
+        UserModel.objects.select_for_update(no_key=True).filter(id=user_id).first()
+
     def list_for_user(self, user_id: UUID) -> tuple[ShippingAddress, ...]:
         qs = ShippingAddressModel.objects.filter(user_id=user_id).order_by(
             "-is_default", "-updated_at"
@@ -130,6 +135,7 @@ class DjangoAddressRepository:
         postal_code: str,
         is_default: bool,
     ) -> ShippingAddress:
+        self._lock_address_book(user_id)
         has_any = ShippingAddressModel.objects.filter(user_id=user_id).exists()
         effective_default = is_default or not has_any
         if effective_default:
@@ -163,6 +169,7 @@ class DjangoAddressRepository:
         postal_code: str | None = None,
         is_default: bool | None = None,
     ) -> ShippingAddress | None:
+        self._lock_address_book(user_id)
         rec = (
             ShippingAddressModel.objects.select_for_update()
             .filter(id=address_id, user_id=user_id)
@@ -195,6 +202,7 @@ class DjangoAddressRepository:
         return self._to_domain(rec)
 
     def delete_address(self, *, user_id: UUID, address_id: UUID) -> bool:
+        self._lock_address_book(user_id)
         rec = ShippingAddressModel.objects.filter(id=address_id, user_id=user_id).first()
         if rec is None:
             return False

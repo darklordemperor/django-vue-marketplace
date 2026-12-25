@@ -252,3 +252,7 @@ Proposed follow-up work includes narrowing the Playwright selector, testing quot
 New migrations: accounts `0003`, catalog `0005`, orders `0004` and `0005`, payments `0002`. Run `uv run python manage.py migrate`.
 
 Results: Ruff, mypy (354 files), migration check and API schema passed. 94 backend tests, 34 Vitest tests and the type-checked build passed. Five browser journeys passed with a real Celery worker, one of them against the Stripe stand-in. The production stack was started over HTTP and HTTPS with throwaway values, and all four scheduled sweeps ran in its worker. The first GitHub run found one more bug: `seed_demo_marketplace` crashed when Stripe was on, because it uses simulated payments. The seeder now has its own factory, and buyers still can’t use simulated payments with Stripe on.
+
+## Many requests at once (`2026-12-25`)
+
+New tests run requests at the same moment. Stock, sale quota and coupon limits already held. Six races did not, and are fixed: a double click on Place Order gave an error, one cart in two tabs became two orders, an item added during checkout vanished, two first addresses or two equal SKU codes gave an error, and a withdrawal during an approval could exceed the seller's balance. See [the guide](concept/concurrency.md).

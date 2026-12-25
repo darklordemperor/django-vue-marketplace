@@ -24,7 +24,7 @@ for param_key, param_val in request.query_params.items():
 
 The public view collects nonempty parameters beginning with attr_ into key and value pairs. For example, attr_color=blue supplies one condition.
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L211–217](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L211-L217)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L229–235](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L229-L235)
 
 ```python
 if criteria.attributes:

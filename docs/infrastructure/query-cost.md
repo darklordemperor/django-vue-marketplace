@@ -11,7 +11,7 @@ flowchart TD
     A["One product query"] --> B["Prefetch related sets"] --> C["Render page"]
 ```
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L51–53](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L51-L53)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L56–58](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L56-L58)
 
 ```python
 @staticmethod

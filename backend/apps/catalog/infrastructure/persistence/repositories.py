@@ -9,7 +9,7 @@ from django.contrib.postgres.search import (
     TrigramWordSimilarity,
 )
 from django.core.cache import cache
-from django.db import models
+from django.db import IntegrityError, models, transaction
 
 from apps.catalog.domain.entities import (
     AutocompleteSuggestion,
@@ -18,7 +18,12 @@ from apps.catalog.domain.entities import (
     ProductImage,
     WishlistItem,
 )
-from apps.catalog.domain.exceptions import ProductNotFoundError
+from apps.catalog.domain.exceptions import (
+    CategorySlugAlreadyExistsError,
+    DuplicateSkuCodeError,
+    ProductNotFoundError,
+    ProductSlugAlreadyExistsError,
+)
 from apps.catalog.domain.repositories import (
     AttributeFacet,
     BulkProductSpec,
@@ -67,12 +72,15 @@ class DjangoCatalogRepository:
         slug: str,
         description: str,
     ) -> Category:
-        record = CategoryModel.objects.create(
-            name=name,
-            slug=slug,
-            description=description,
-            is_active=True,
-        )
+        try:
+            record = CategoryModel.objects.create(
+                name=name,
+                slug=slug,
+                description=description,
+                is_active=True,
+            )
+        except IntegrityError as exc:
+            raise CategorySlugAlreadyExistsError(slug) from exc
         cache.delete(self.ACTIVE_CATEGORIES_CACHE_KEY)
         return CatalogMapper.category_to_domain(record)
 
@@ -116,27 +124,37 @@ class DjangoCatalogRepository:
         skus: tuple[NewSkuSpec, ...],
     ) -> Product:
         min_price = min(s.price_satang for s in skus)
-        product_rec = ProductModel.objects.create(
-            store_id=store_id,
-            category_id=category_id,
-            name=name,
-            slug=slug,
-            description=description,
-            status=status.value,
-            min_price_satang=min_price,
-        )
-        ProductSkuModel.objects.bulk_create(
-            [
-                ProductSkuModel(
-                    product=product_rec,
-                    sku_code=spec.sku_code,
-                    price_satang=spec.price_satang,
-                    attributes=spec.attributes,
-                    is_active=True,
+        try:
+            product_rec = ProductModel.objects.create(
+                store_id=store_id,
+                category_id=category_id,
+                name=name,
+                slug=slug,
+                description=description,
+                status=status.value,
+                min_price_satang=min_price,
+            )
+        except IntegrityError as exc:
+            raise ProductSlugAlreadyExistsError(slug) from exc
+        try:
+            with transaction.atomic():
+                ProductSkuModel.objects.bulk_create(
+                    [
+                        ProductSkuModel(
+                            product=product_rec,
+                            sku_code=spec.sku_code,
+                            price_satang=spec.price_satang,
+                            attributes=spec.attributes,
+                            is_active=True,
+                        )
+                        for spec in skus
+                    ]
                 )
-                for spec in skus
-            ]
-        )
+        except IntegrityError as exc:
+            taken = self.find_existing_sku_code({spec.sku_code for spec in skus})
+            if taken is None:
+                raise
+            raise DuplicateSkuCodeError(taken) from exc
         reloaded = self._product_queryset().get(id=product_rec.id)
         self._invalidate_facets_cache(reloaded.category.slug)
         return CatalogMapper.product_to_domain(reloaded)

@@ -7,7 +7,7 @@
 | Marketplace | [Domain overview](concept/domain-overview.md) · [Account credentials](concept/credentials.md) · [Sign-in and token renewal](concept/session.md) · [Store approval and ownership](concept/vendor-approval.md) |
 | Marketplace | [Search and suggestions](concept/search.md) · [Variant filters](concept/filters.md) · [Pages and cursor loading](concept/pagination.md) · [Product images](concept/images.md) |
 | Marketplace | [Seller CSV imports](concept/csv-import.md) · [Wishlist restock alerts](concept/wishlist.md) · [Guest cart and sign-in](concept/cart.md) · [Saved addresses](concept/addresses.md) |
-| Marketplace | [Atomic checkout](concept/checkout.md) · [Duplicate checkout requests](concept/retries.md) · [Stock reservations and locks](concept/stock.md) · [Coupon allocation](concept/coupons.md) |
+| Marketplace | [Atomic checkout](concept/checkout.md) · [Duplicate checkout requests](concept/retries.md) · [Stock reservations and locks](concept/stock.md) · [Many requests at once](concept/concurrency.md) · [Coupon allocation](concept/coupons.md) |
 | Marketplace | [Flash sale quotas](concept/flash-sales.md) · [Mock payment attempts](concept/payments.md) · [Order and shipment states](concept/state-machines.md) · [Unpaid order expiry](concept/expiry.md) |
 | Marketplace | [Cancellation and refunds](concept/refunds.md) · [Verified purchase reviews](concept/reviews.md) · [Returns and disputes](concept/disputes.md) · [Commission and payouts](concept/payouts.md) |
 | Marketplace | [Notification delivery](concept/inbox.md) · [Unread messages](concept/notification-bell.md) · [Marketplace analytics](concept/analytics.md) |

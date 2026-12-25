@@ -23,10 +23,10 @@ def compute_platform_fee_satang(net_sale_satang: int) -> int:
 
 The platform floors the fee in integer satang at 500 basis points. The ledger stores signed entries per store. It does not show a balancing second account for each entry.
 
-[backend/apps/payouts/infrastructure/persistence/repositories.py · L144–152](../../backend/apps/payouts/infrastructure/persistence/repositories.py#L144-L152)
+[backend/apps/payouts/infrastructure/persistence/repositories.py · L156–164](../../backend/apps/payouts/infrastructure/persistence/repositories.py#L156-L164)
 
 ```python
-list(PayoutLedgerEntryModel.objects.select_for_update().filter(store_id=store_id))
+self._lock_wallet(store_id)
 _, _, _, _, _, available = self._compute_balances(store_id)
 if amount_satang <= 0:
     raise ValidationDomainError("Payout amount must be positive.")
@@ -37,7 +37,7 @@ if amount_satang > available:
     )
 ```
 
-A request locks existing ledger rows and subtracts pending amounts from the signed balance. Available funds are floored at zero. Approval posts a settlement debit and rejection frees the pending amount.
+A request takes the store’s [wallet lock](concurrency.md) and subtracts pending amounts from the signed balance. Available funds are floored at zero. Approval posts a settlement debit and rejection frees the pending amount.
 
 ## Failure and recovery
 

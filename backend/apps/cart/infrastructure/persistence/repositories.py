@@ -19,6 +19,10 @@ class DjangoCartRepository:
     def get_or_create_for_user(self, user_id: UUID) -> Cart:
         return CartMapper.cart_to_domain(self._load_cart(user_id))
 
+    def lock_for_user(self, user_id: UUID) -> None:
+        cart_rec, _ = CartModel.objects.get_or_create(user_id=user_id)
+        CartModel.objects.select_for_update(no_key=True).get(id=cart_rec.id)
+
     def upsert_item(self, *, user_id: UUID, sku_id: UUID, quantity: int) -> Cart:
         cart_rec, _ = CartModel.objects.get_or_create(user_id=user_id)
         CartItemModel.objects.update_or_create(
