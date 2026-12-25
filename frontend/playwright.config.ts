@@ -5,8 +5,9 @@ export default defineConfig({
   timeout: 45_000,
   retries: 0,
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173',
     headless: true,
+    trace: 'retain-on-failure',
     viewport: { width: 1280, height: 800 },
   },
 })

@@ -3,6 +3,9 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
 
+// Override when port 8000 is taken, e.g. DEV_API_TARGET=http://127.0.0.1:8010 npm run dev
+const apiTarget = process.env.DEV_API_TARGET ?? 'http://127.0.0.1:8000'
+
 export default defineConfig({
   envDir: '..',
   plugins: [vue(), tailwindcss()],
@@ -15,15 +18,15 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/media': {
-        target: 'http://127.0.0.1:8000',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/health': {
-        target: 'http://127.0.0.1:8000',
+        target: apiTarget,
         changeOrigin: true,
       },
     },

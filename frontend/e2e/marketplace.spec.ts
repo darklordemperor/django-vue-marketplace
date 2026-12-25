@@ -47,7 +47,7 @@ test.describe('DVM Marketplace Full-Stack E2E Journey', () => {
 
     // 6. Pay order & verify Notification Bell updates with confirmed payment notification
     await page.getByRole('button', { name: /Pay Now/i }).click()
-    await expect(page.getByText('paid', { exact: false })).toBeVisible()
+    await expect(page.getByText('paid', { exact: true })).toBeVisible()
     await page.getByLabel('Notifications').click()
     await expect(page.getByText(/Payment confirmed/i).first()).toBeVisible()
   })

@@ -17,6 +17,8 @@ backend/staticfiles/
 node_modules/
 frontend/dist/
 frontend/dist-ssr/
+frontend/test-results/
+frontend/playwright-report/
 *.local
 .vite/
 
