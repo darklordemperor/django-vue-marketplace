@@ -763,5 +763,9 @@ export const serverMessages: Readonly<Record<string, string>> = {
   '{store}: {number} is {status}': '{store}: {number} {status}',
   'Back in stock: {product}': 'มีสินค้าแล้ว: {product}',
   'SKU {sku} is available again. Order before it sells out!': 'SKU {sku} มีสินค้าแล้ว รีบสั่งก่อนหมด!',
+  'Low stock: {product}': 'สินค้าใกล้หมด: {product}',
+  'SKU {sku} has only {n} left.': 'SKU {sku} เหลือเพียง {n} ชิ้น',
+  'Sold out: {product}': 'สินค้าหมด: {product}',
+  'SKU {sku} is sold out. Add stock to keep selling it.': 'SKU {sku} หมดแล้ว เติมสต็อกเพื่อขายต่อ',
   'Notification was not found.': 'ไม่พบการแจ้งเตือน',
 }

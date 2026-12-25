@@ -18,6 +18,7 @@ from apps.inventory.application.use_cases.reservations import (
     ReserveOrderStockUseCase,
     RestockRefundedOrderUseCase,
 )
+from apps.inventory.infrastructure.adapters.low_stock_alert_adapter import LowStockAlertAdapter
 from apps.inventory.infrastructure.adapters.restock_alert_adapter import StockRestockAlertAdapter
 from apps.inventory.infrastructure.adapters.vendor_ownership_adapter import VendorOwnershipAdapter
 from apps.inventory.infrastructure.persistence.repositories import DjangoInventoryRepository
@@ -68,7 +69,10 @@ class InventoryContainer:
 
     @staticmethod
     def reserve_order_stock_use_case() -> ReserveOrderStockUseCase:
-        return ReserveOrderStockUseCase(inventory_repo=DjangoInventoryRepository())
+        return ReserveOrderStockUseCase(
+            inventory_repo=DjangoInventoryRepository(),
+            low_stock_port=LowStockAlertAdapter(),
+        )
 
     @staticmethod
     def commit_order_stock_use_case() -> CommitOrderStockUseCase:

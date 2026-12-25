@@ -5,7 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from apps.inventory.domain.exceptions import InsufficientStockError, StockItemNotFoundError
-from apps.inventory.domain.value_objects import ReservationStatus, StockMovementType
+from apps.inventory.domain.value_objects import LOW_STOCK_THRESHOLD, StockMovementType
 from shared_kernel.domain.exceptions import ValidationDomainError
 
 
@@ -39,6 +39,12 @@ class StockItem:
                 available=self.available_qty,
             )
         return replace(self, available_qty=next_available)
+
+    def needs_low_stock_alert(self, previous_qty: int) -> bool:
+        """True when stock just became low or just ran out, not on every sale after that."""
+        became_low = self.available_qty <= LOW_STOCK_THRESHOLD < previous_qty
+        ran_out = self.available_qty == 0 < previous_qty
+        return became_low or ran_out
 
     def reserve_for_checkout(self, quantity: int) -> StockItem:
         """Atomically shift sellable stock into reserved_qty for an unpaid order."""
@@ -92,18 +98,4 @@ class StockMovement:
     balance_after: int
     reason: str
     actor_user_id: UUID
-    created_at: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class StockReservation:
-    """TTL-bound checkout stock lock tied to a pending order."""
-
-    id: UUID
-    order_id: UUID
-    sku_id: UUID
-    store_id: UUID
-    quantity: int
-    status: ReservationStatus
-    expires_at: datetime
     created_at: datetime

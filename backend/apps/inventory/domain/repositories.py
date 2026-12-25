@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from apps.inventory.domain.entities import StockItem, StockMovement, StockReservation
+from apps.inventory.domain.entities import StockItem, StockMovement
 from apps.inventory.domain.value_objects import StockMovementType
 
 
@@ -86,7 +86,9 @@ class InventoryRepository(Protocol):
         lines: tuple[StockLineRequest, ...],
         expires_at: datetime,
         actor_user_id: UUID,
-    ) -> tuple[StockReservation, ...]: ...
+    ) -> tuple[StockItem, ...]:
+        """Returns each SKU's stock as it is after the reservation."""
+        ...
 
     def commit_order_reservations(self, *, order_id: UUID) -> None: ...
 

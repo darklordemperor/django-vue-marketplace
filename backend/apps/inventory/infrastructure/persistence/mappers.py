@@ -1,12 +1,8 @@
 """ORM <-> Domain Entity mappers for StockItem and StockMovement."""
 
-from apps.inventory.domain.entities import StockItem, StockMovement, StockReservation
-from apps.inventory.domain.value_objects import ReservationStatus, StockMovementType
-from apps.inventory.infrastructure.persistence.models import (
-    StockItemModel,
-    StockMovementModel,
-    StockReservationModel,
-)
+from apps.inventory.domain.entities import StockItem, StockMovement
+from apps.inventory.domain.value_objects import StockMovementType
+from apps.inventory.infrastructure.persistence.models import StockItemModel, StockMovementModel
 
 
 class InventoryMapper:
@@ -37,18 +33,5 @@ class InventoryMapper:
             balance_after=record.balance_after,
             reason=record.reason,
             actor_user_id=record.actor_user_id,
-            created_at=record.created_at,
-        )
-
-    @staticmethod
-    def reservation_to_domain(record: StockReservationModel) -> StockReservation:
-        return StockReservation(
-            id=record.id,
-            order_id=record.order_id,
-            sku_id=record.sku_id,
-            store_id=record.store_id,
-            quantity=record.quantity,
-            status=ReservationStatus(record.status),
-            expires_at=record.expires_at,
             created_at=record.created_at,
         )

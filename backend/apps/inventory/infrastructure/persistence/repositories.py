@@ -5,14 +5,18 @@ from uuid import UUID
 
 from django.db import models
 
-from apps.inventory.domain.entities import StockItem, StockMovement, StockReservation
+from apps.inventory.domain.entities import StockItem, StockMovement
 from apps.inventory.domain.exceptions import StockItemNotFoundError
 from apps.inventory.domain.repositories import (
     BulkStockProvisionSpec,
     StockLineRequest,
     StoreStockSummary,
 )
-from apps.inventory.domain.value_objects import ReservationStatus, StockMovementType
+from apps.inventory.domain.value_objects import (
+    LOW_STOCK_THRESHOLD,
+    ReservationStatus,
+    StockMovementType,
+)
 from apps.inventory.infrastructure.persistence.mappers import InventoryMapper
 from apps.inventory.infrastructure.persistence.models import (
     StockItemModel,
@@ -129,7 +133,7 @@ class DjangoInventoryRepository:
         lines: tuple[StockLineRequest, ...],
         expires_at: datetime,
         actor_user_id: UUID,
-    ) -> tuple[StockReservation, ...]:
+    ) -> tuple[StockItem, ...]:
         """Lock StockItem rows in deterministic sorted sku_id order to prevent deadlocks."""
         sorted_lines = sorted(lines, key=lambda item: str(item.sku_id))
         sku_ids = [line.sku_id for line in sorted_lines]
@@ -140,7 +144,6 @@ class DjangoInventoryRepository:
             .order_by("sku_id")
         }
 
-        created_reservations: list[StockReservation] = []
         for line in sorted_lines:
             rec = locked_records.get(line.sku_id)
             if rec is None:
@@ -152,7 +155,7 @@ class DjangoInventoryRepository:
             rec.reserved_qty = updated_entity.reserved_qty
             rec.save(update_fields=["available_qty", "reserved_qty", "updated_at"])
 
-            res_rec = StockReservationModel.objects.create(
+            StockReservationModel.objects.create(
                 order_id=order_id,
                 stock_item=rec,
                 sku_id=rec.sku_id,
@@ -171,9 +174,8 @@ class DjangoInventoryRepository:
                 reason=f"Reserved for order {order_id}",
                 actor_user_id=actor_user_id,
             )
-            created_reservations.append(InventoryMapper.reservation_to_domain(res_rec))
 
-        return tuple(created_reservations)
+        return tuple(InventoryMapper.stock_to_domain(rec) for rec in locked_records.values())
 
     def commit_order_reservations(self, *, order_id: UUID) -> None:
         active_res = list(
@@ -281,7 +283,7 @@ class DjangoInventoryRepository:
             out_of_stock=models.Count("id", filter=models.Q(available_qty=0)),
             low_stock=models.Count(
                 "id",
-                filter=models.Q(available_qty__gt=0, available_qty__lte=3),
+                filter=models.Q(available_qty__gt=0, available_qty__lte=LOW_STOCK_THRESHOLD),
             ),
         )
         return StoreStockSummary(
