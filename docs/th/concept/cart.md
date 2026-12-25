@@ -11,7 +11,7 @@ flowchart TD
     A["รายการในเครื่อง"] --> B["รวมตะกร้าหลังยืนยันตัวตน"] --> C["จำนวนที่พร้อมขาย"]
 ```
 
-[frontend/src/features/cart/presentation/stores/cart.store.ts · L63–74](../../../frontend/src/features/cart/presentation/stores/cart.store.ts#L63-L74)
+[frontend/src/features/cart/presentation/stores/cart.store.ts · L66–77](../../../frontend/src/features/cart/presentation/stores/cart.store.ts#L66-L77)
 
 ```ts
 async function mergeAfterAuth(): Promise<void> {

@@ -315,3 +315,11 @@ Results: Ruff, mypy (405 files), migration check and API types passed. 176 backe
 Not covered: `npm audit` still lists five moderate findings in test tools that never reach buyers and have no fix yet.
 
 Found by the first GitHub run, and fixed: the local server left database connections open, so PostgreSQL refused new ones after about 100 (`too many clients already`). `CONN_MAX_AGE` is now 0 in `config/settings/local.py`. The new package checks passed on GitHub.
+
+## Loading skeletons (`2026-12-25`)
+
+Every page that loads data now shows grey shapes in the layout of its real content while it waits. See [Loading skeletons](architecture/frontend-structure.md#loading-skeletons). `App.vue` shows one too, until the first page has opened. Before, the screen was blank.
+
+Fixed on the way: some pages showed a wrong message while they waited. The cart said it was empty, the product list could say that nothing matched, the admin page said there were no applications or payouts, and reviews said there were none. Checkout showed a total of ฿0.
+
+Kept as text: "Checking your link..." on the page that confirms an email, because it describes a step and not content.

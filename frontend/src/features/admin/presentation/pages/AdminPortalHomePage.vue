@@ -5,6 +5,7 @@ import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import BaseInput from '@/core/design-system/BaseInput.vue'
 import BaseSelect from '@/core/design-system/BaseSelect.vue'
+import SkeletonRows from '@/core/design-system/SkeletonRows.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
@@ -22,6 +23,7 @@ import type { PayoutRequest } from '@/features/payouts/domain/entities/payout'
 import type { VendorStore } from '@/features/vendors/domain/entities/vendor'
 import AdminAnalyticsPanel from '../components/AdminAnalyticsPanel.vue'
 import AdminHistoryPanel from '../components/AdminHistoryPanel.vue'
+import AdminOverviewSkeleton from '../components/AdminOverviewSkeleton.vue'
 import AdminPayoutsAndDisputesPanel from '../components/AdminPayoutsAndDisputesPanel.vue'
 
 const authStore = useAuthStore()
@@ -39,6 +41,7 @@ const couponCode = ref('')
 const couponType = ref<string>('percentage')
 const couponValue = ref('10')
 const errorMessage = ref<string | null>(null)
+const isLoading = ref(true)
 const isWorking = ref(false)
 const isSweeping = ref(false)
 const historyPanel = ref<InstanceType<typeof AdminHistoryPanel> | null>(null)
@@ -158,7 +161,13 @@ async function handleSuspend(storeId: string): Promise<void> {
   }
 }
 
-onMounted(refreshData)
+onMounted(async () => {
+  try {
+    await refreshData()
+  } finally {
+    isLoading.value = false
+  }
+})
 </script>
 
 <template>
@@ -178,21 +187,25 @@ onMounted(refreshData)
       {{ errorMessage }}
     </div>
 
-    <AdminAnalyticsPanel
-      v-if="analytics"
-      :analytics="analytics"
-      :last-sweep="lastSweep"
-      :sweeping="isSweeping"
-      :can-trigger-sweep="authStore.userRole === 'admin'"
-      @sweep="handleSweepExpired"
-    />
+    <AdminOverviewSkeleton v-if="isLoading" />
 
-    <AdminPayoutsAndDisputesPanel
-      :payout-requests="payoutRequests"
-      :disputes="disputes"
-      :can-act="authStore.userRole === 'admin'"
-      @updated="refreshData"
-    />
+    <template v-else>
+      <AdminAnalyticsPanel
+        v-if="analytics"
+        :analytics="analytics"
+        :last-sweep="lastSweep"
+        :sweeping="isSweeping"
+        :can-trigger-sweep="authStore.userRole === 'admin'"
+        @sweep="handleSweepExpired"
+      />
+
+      <AdminPayoutsAndDisputesPanel
+        :payout-requests="payoutRequests"
+        :disputes="disputes"
+        :can-act="authStore.userRole === 'admin'"
+        @updated="refreshData"
+      />
+    </template>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <BaseCard>
@@ -223,7 +236,9 @@ onMounted(refreshData)
           <BaseButton type="submit" size="sm" :loading="isWorking">{{ t('Add Category') }}</BaseButton>
         </form>
 
-        <ul class="mt-5 divide-y divide-line-subtle text-sm">
+        <SkeletonRows v-if="isLoading" class="mt-5" />
+
+        <ul v-else class="mt-5 divide-y divide-line-subtle text-sm">
           <li
             v-for="cat in categories"
             :key="cat.id"
@@ -240,7 +255,9 @@ onMounted(refreshData)
           <h2 class="text-base font-bold text-ink-primary">{{ t('Vendor Store Applications') }}</h2>
         </template>
 
-        <div v-if="stores.length === 0" class="py-6 text-sm text-ink-secondary">
+        <SkeletonRows v-if="isLoading" />
+
+        <div v-else-if="stores.length === 0" class="py-6 text-sm text-ink-secondary">
           {{ t('No vendor applications submitted yet.') }}
         </div>
 
@@ -326,7 +343,9 @@ onMounted(refreshData)
         <BaseButton type="submit" size="sm" :loading="isWorking">{{ t('Create Coupon') }}</BaseButton>
       </form>
 
-      <ul v-if="coupons.length > 0" class="mt-4 divide-y divide-line-subtle text-sm">
+      <SkeletonRows v-if="isLoading" :rows="2" class="mt-4" />
+
+      <ul v-else-if="coupons.length > 0" class="mt-4 divide-y divide-line-subtle text-sm">
         <li
           v-for="c in coupons"
           :key="c.id"

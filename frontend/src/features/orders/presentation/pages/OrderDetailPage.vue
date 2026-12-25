@@ -18,6 +18,7 @@ import type {
   PaymentTransaction,
   SellerSubOrder,
 } from '../../domain/entities/order'
+import OrderDetailSkeleton from '../components/OrderDetailSkeleton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -247,9 +248,7 @@ onMounted(async () => {
       </RouterLink>
     </div>
 
-    <div v-if="isLoading" class="py-10 text-center text-sm text-ink-secondary">
-      {{ t('Loading order details...') }}
-    </div>
+    <OrderDetailSkeleton v-if="isLoading && !order" />
 
     <div
       v-if="errorMessage"

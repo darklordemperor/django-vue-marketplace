@@ -11,7 +11,7 @@ flowchart TD
     A["Address book"] --> B["Editable form"] --> C["Order copy"]
 ```
 
-[frontend/src/features/orders/presentation/pages/CheckoutPage.vue · L105–115](../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue#L105-L115)
+[frontend/src/features/orders/presentation/pages/CheckoutPage.vue · L109–119](../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue#L109-L119)
 
 ```ts
 await addressRepository

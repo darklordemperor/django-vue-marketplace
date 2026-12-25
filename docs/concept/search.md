@@ -11,7 +11,7 @@ flowchart TD
     A["Typed query"] --> B["Debounced term"] --> C["Ranked matches"] --> D["Latest list"]
 ```
 
-[frontend/src/features/catalog/presentation/pages/ProductListPage.vue · L205–215](../../frontend/src/features/catalog/presentation/pages/ProductListPage.vue#L205-L215)
+[frontend/src/features/catalog/presentation/pages/ProductListPage.vue · L207–217](../../frontend/src/features/catalog/presentation/pages/ProductListPage.vue#L207-L217)
 
 ```ts
     if (requestId !== latestRequestId) return

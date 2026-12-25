@@ -4,6 +4,8 @@ import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import BaseInput from '@/core/design-system/BaseInput.vue'
+import SkeletonRegion from '@/core/design-system/SkeletonRegion.vue'
+import SkeletonRows from '@/core/design-system/SkeletonRows.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { t, tLabel, tMessage } from '@/core/i18n'
@@ -22,13 +24,20 @@ const deltaInput = ref('10')
 const reasonInput = ref('Restock from warehouse')
 const movements = ref<readonly StockMovement[]>([])
 const errorMessage = ref<string | null>(null)
+const isLoadingMovements = ref(false)
 const isBusy = ref(false)
 
 async function openLedger(skuId: string): Promise<void> {
   activeSkuId.value = skuId
   errorMessage.value = null
-  const { inventoryRepository } = getContainer()
-  movements.value = await inventoryRepository.listSkuMovements(skuId)
+  movements.value = []
+  isLoadingMovements.value = true
+  try {
+    const loaded = await getContainer().inventoryRepository.listSkuMovements(skuId)
+    if (activeSkuId.value === skuId) movements.value = loaded
+  } finally {
+    if (activeSkuId.value === skuId) isLoadingMovements.value = false
+  }
 }
 
 async function submitAdjustment(): Promise<void> {
@@ -120,7 +129,11 @@ async function submitAdjustment(): Promise<void> {
         <BaseButton type="submit" size="sm" :loading="isBusy">{{ t('Apply Atomic Adjustment') }}</BaseButton>
       </form>
 
-      <ul class="mt-4 divide-y divide-line-subtle text-xs">
+      <SkeletonRegion v-if="isLoadingMovements" :label="t('Loading stock history...')" class="mt-4">
+        <SkeletonRows :rows="3" />
+      </SkeletonRegion>
+
+      <ul v-else class="mt-4 divide-y divide-line-subtle text-xs">
         <li
           v-for="mv in movements"
           :key="mv.id"

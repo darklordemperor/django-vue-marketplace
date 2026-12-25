@@ -10,6 +10,7 @@ import { AppError } from '@/core/error/app-error'
 import { t, tLabel, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import type { VendorStore } from '../../domain/entities/vendor'
+import OnboardingSkeleton from '../components/OnboardingSkeleton.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -68,9 +69,7 @@ onMounted(loadMyStore)
         </p>
       </template>
 
-      <div v-if="isLoading" class="py-8 text-center text-sm text-ink-secondary">
-        {{ t('Checking vendor store status...') }}
-      </div>
+      <OnboardingSkeleton v-if="isLoading" />
 
       <div v-else-if="myStore" class="flex flex-col gap-4">
         <div class="flex items-center justify-between">

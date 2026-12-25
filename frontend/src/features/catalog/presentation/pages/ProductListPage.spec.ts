@@ -196,6 +196,15 @@ describe('ProductListPage (Keep-Previous-Data Real-Time Search & Stale Request G
     return wrapper
   }
 
+  it('shows the skeleton, not "no products", while the categories are still on their way', async () => {
+    vi.spyOn(repo, 'listCategories').mockReturnValue(new Promise(() => {}))
+    const wrapper = await mountPage()
+
+    expect(repo.pendingSearches).toHaveLength(0)
+    expect(wrapper.get('[role="status"]').text()).toBe('Loading marketplace catalog...')
+    expect(wrapper.text()).not.toContain('No active products match your filter')
+  })
+
   it('keeps existing ProductCard grid mounted while debounced search refetch is in flight', async () => {
     const wrapper = await mountPage()
 

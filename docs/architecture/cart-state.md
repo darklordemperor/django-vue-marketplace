@@ -11,12 +11,14 @@ flowchart TD
     A["Quantity edit"] --> B["Replace cart view"] --> C["Recompute badge and totals"]
 ```
 
-[frontend/src/features/cart/presentation/stores/cart.store.ts · L8–17](../../frontend/src/features/cart/presentation/stores/cart.store.ts#L8-L17)
+[frontend/src/features/cart/presentation/stores/cart.store.ts · L8–19](../../frontend/src/features/cart/presentation/stores/cart.store.ts#L8-L19)
 
 ```ts
 export const useCartStore = defineStore('cart', () => {
   const cartView = ref<CartView>(EMPTY_CART_VIEW)
   const isLoading = ref(false)
+  // Until then an empty cart only means that nobody has asked the server yet
+  const hasLoaded = ref(false)
   const errorMessage = ref<string | null>(null)
 
   const totalItems = computed(() => cartView.value.totalItems)
@@ -26,9 +28,9 @@ export const useCartStore = defineStore('cart', () => {
   const vendorGroups = computed(() => cartView.value.vendorGroups)
 ```
 
-The store computes quantity, subtotal and store groups from one cart view. It tracks loading and error feedback separately.
+The store computes quantity, subtotal and store groups from one cart view. It tracks loading and error feedback separately. The cart page shows its skeleton until `hasLoaded` is true, so it never says "empty" too early.
 
-[frontend/src/features/orders/presentation/pages/CheckoutPage.vue · L118–129](../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue#L118-L129)
+[frontend/src/features/orders/presentation/pages/CheckoutPage.vue · L122–133](../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue#L122-L133)
 
 ```ts
 const created = await placeOrderUseCase.execute({

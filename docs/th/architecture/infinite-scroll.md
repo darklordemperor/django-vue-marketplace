@@ -34,7 +34,7 @@ onBeforeUnmount(disconnect)
 
 composable นี้จะยกเลิกการเชื่อมต่อกับเป้าหมายเดิม ข้ามการทำงานในเบราว์เซอร์ที่ไม่รองรับ และคืนทรัพยากร observer ก่อน unmount แต่จะไม่ยกเลิกคำขอที่ถูกส่งออกไปแล้ว
 
-[frontend/src/features/catalog/presentation/pages/ProductListPage.vue · L218–228](../../../frontend/src/features/catalog/presentation/pages/ProductListPage.vue#L218-L228)
+[frontend/src/features/catalog/presentation/pages/ProductListPage.vue · L220–230](../../../frontend/src/features/catalog/presentation/pages/ProductListPage.vue#L220-L230)
 
 ```ts
 async function loadMoreCursor(): Promise<void> {

@@ -4,6 +4,8 @@ import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import BaseInput from '@/core/design-system/BaseInput.vue'
+import SkeletonRegion from '@/core/design-system/SkeletonRegion.vue'
+import SkeletonRows from '@/core/design-system/SkeletonRows.vue'
 import StarRating from '@/core/design-system/StarRating.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
@@ -18,6 +20,7 @@ const props = defineProps<{
 const authStore = useAuthStore()
 
 const overview = ref<ProductReviewsOverview | null>(null)
+const isLoading = ref(true)
 const rating = ref(5)
 const title = ref('')
 const comment = ref('')
@@ -31,6 +34,8 @@ async function loadReviews(): Promise<void> {
     overview.value = await reviewRepository.listProductReviews(props.productId)
   } catch {
     overview.value = null
+  } finally {
+    isLoading.value = false
   }
 }
 
@@ -58,7 +63,13 @@ async function handleSubmitReview(): Promise<void> {
   }
 }
 
-watch(() => props.productId, loadReviews)
+watch(
+  () => props.productId,
+  () => {
+    isLoading.value = true
+    void loadReviews()
+  },
+)
 onMounted(loadReviews)
 </script>
 
@@ -134,7 +145,11 @@ onMounted(loadReviews)
         </div>
       </form>
 
-      <div v-if="!overview || overview.reviews.length === 0" class="py-4 text-sm text-ink-secondary">
+      <SkeletonRegion v-if="isLoading" :label="t('Loading reviews...')">
+        <SkeletonRows :rows="3" />
+      </SkeletonRegion>
+
+      <div v-else-if="!overview || overview.reviews.length === 0" class="py-4 text-sm text-ink-secondary">
         {{ t('No verified reviews yet. Buyers with a delivered shipment can leave the first review.') }}
       </div>
 

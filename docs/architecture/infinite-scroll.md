@@ -34,7 +34,7 @@ onBeforeUnmount(disconnect)
 
 The composable disconnects the previous target, skips unsupported browsers and releases the observer before unmount. It does not cancel an already issued request.
 
-[frontend/src/features/catalog/presentation/pages/ProductListPage.vue · L218–228](../../frontend/src/features/catalog/presentation/pages/ProductListPage.vue#L218-L228)
+[frontend/src/features/catalog/presentation/pages/ProductListPage.vue · L220–230](../../frontend/src/features/catalog/presentation/pages/ProductListPage.vue#L220-L230)
 
 ```ts
 async function loadMoreCursor(): Promise<void> {

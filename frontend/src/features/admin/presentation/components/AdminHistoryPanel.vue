@@ -2,6 +2,8 @@
 import { onMounted, ref } from 'vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import BasePagination from '@/core/design-system/BasePagination.vue'
+import SkeletonRegion from '@/core/design-system/SkeletonRegion.vue'
+import SkeletonRows from '@/core/design-system/SkeletonRows.vue'
 import { getContainer } from '@/core/di/container'
 import { formatSatangToThb } from '@/core/format/money'
 import { formatDateTime, t, tLabel } from '@/core/i18n'
@@ -79,5 +81,9 @@ defineExpose({ load })
         @change="load"
       />
     </div>
+
+    <SkeletonRegion v-else :label="t('Loading the history...')">
+      <SkeletonRows />
+    </SkeletonRegion>
   </BaseCard>
 </template>

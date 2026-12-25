@@ -11,7 +11,7 @@ flowchart TD
     A["สมุดที่อยู่"] --> B["ฟอร์มที่แก้ไขได้"] --> C["สำเนาในคำสั่งซื้อ"]
 ```
 
-[frontend/src/features/orders/presentation/pages/CheckoutPage.vue · L105–115](../../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue#L105-L115)
+[frontend/src/features/orders/presentation/pages/CheckoutPage.vue · L109–119](../../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue#L109-L119)
 
 ```ts
 await addressRepository

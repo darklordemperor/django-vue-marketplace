@@ -28,6 +28,7 @@ import SellerInventoryLedger from '../components/SellerInventoryLedger.vue'
 import SellerProductBuilder from '../components/SellerProductBuilder.vue'
 import SellerProductEditor from '../components/SellerProductEditor.vue'
 import SellerStoreDetails from '../components/SellerStoreDetails.vue'
+import SellerStudioSkeleton from '../components/SellerStudioSkeleton.vue'
 import SellerSubOrdersPanel from '../components/SellerSubOrdersPanel.vue'
 import SellerWalletPanel from '../components/SellerWalletPanel.vue'
 
@@ -113,7 +114,7 @@ onMounted(reloadStudio)
       </p>
     </div>
 
-    <div v-if="isLoading" class="py-8 text-sm text-ink-secondary">{{ t('Loading Seller Studio...') }}</div>
+    <SellerStudioSkeleton v-if="isLoading" />
 
     <template v-else>
       <div

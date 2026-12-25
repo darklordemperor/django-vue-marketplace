@@ -8,6 +8,8 @@ import { EMPTY_CART_VIEW, type CartView } from '../../domain/entities/cart'
 export const useCartStore = defineStore('cart', () => {
   const cartView = ref<CartView>(EMPTY_CART_VIEW)
   const isLoading = ref(false)
+  // Until then an empty cart only means that nobody has asked the server yet
+  const hasLoaded = ref(false)
   const errorMessage = ref<string | null>(null)
 
   const totalItems = computed(() => cartView.value.totalItems)
@@ -27,6 +29,7 @@ export const useCartStore = defineStore('cart', () => {
       errorMessage.value = err instanceof AppError ? err.message : 'Unable to load cart.'
     } finally {
       isLoading.value = false
+      hasLoaded.value = true
     }
   }
 
@@ -81,6 +84,7 @@ export const useCartStore = defineStore('cart', () => {
   return {
     cartView,
     isLoading,
+    hasLoaded,
     errorMessage,
     totalItems,
     subtotalSatang,

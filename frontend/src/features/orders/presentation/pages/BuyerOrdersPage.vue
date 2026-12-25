@@ -9,6 +9,7 @@ import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
 import { t, tLabel, tMessage } from '@/core/i18n'
 import type { OrderDetail, OrderStatus, Page } from '../../domain/entities/order'
+import OrderListSkeleton from '../components/OrderListSkeleton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -68,9 +69,7 @@ watch(requestedPage, loadPage, { immediate: true })
       </p>
     </div>
 
-    <div v-if="isLoading" class="py-10 text-center text-sm text-ink-secondary">
-      {{ t('Loading your orders...') }}
-    </div>
+    <OrderListSkeleton v-if="isLoading" />
 
     <div
       v-else-if="errorMessage"

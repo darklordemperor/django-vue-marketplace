@@ -51,7 +51,7 @@ frontend/
 │   ├── assets/main.css          # Anodized Studio design tokens (@theme) + dark mode
 │   ├── core/                    # Cross-feature infrastructure
 │   │   ├── api/openapi.generated.ts  # Types generated from backend/openapi.yaml
-│   │   ├── design-system/       # BaseButton, BaseCard, BaseInput, BaseSelect, BaseModal, BaseBadge, ...
+│   │   ├── design-system/       # BaseButton, BaseCard, BaseInput, BaseSelect, BaseModal, BaseBadge, BaseSkeleton, ...
 │   │   ├── di/container.ts      # Composition root (repositories + use cases)
 │   │   ├── error/app-error.ts   # Normalized API error
 │   │   ├── format/money.ts      # formatSatangToThb()
@@ -140,6 +140,19 @@ flowchart TD
 | ฟอนต์ Mono | JetBrains Mono (ราคา, รหัสต่างๆ) |
 
 คอมโพเนนต์ส่วนกลางใช้ semantic tokens จึงสลับโหมดสว่างและโหมดมืดได้โดยไม่ต้องแก้โค้ดของคอมโพเนนต์
+
+## โครงร่างระหว่างโหลด (Loading skeletons)
+
+ระหว่างรอข้อมูล หน้าเว็บจะแสดงรูปทรงสีเทาตามเลย์เอาต์ของเนื้อหาจริง เมื่อข้อมูลมาถึง หน้าจึงขยับน้อย
+
+| ชิ้นส่วน | การใช้งาน |
+| :--- | :--- |
+| `BaseSkeleton` | รูปทรงสีเทาหนึ่งชิ้น ผู้เรียกใช้กำหนดขนาดเอง: `class="h-4 w-1/2"` |
+| `SkeletonRegion` | ครอบรูปทรงทั้งหมด โปรแกรมอ่านหน้าจอจะอ่าน `label` และข้ามรูปทรง |
+| `SkeletonRows`, `SkeletonStatCards` | รายการ และการ์ดตัวเลขสี่ใบของหน้าผู้ขายและผู้ดูแล |
+| `AppStartSkeleton` | `App.vue` แสดงจนกว่าเราเตอร์จะเปิดหน้าแรกเสร็จ |
+
+โครงร่างของแต่ละหน้าอยู่ในฟีเจอร์ของหน้านั้น เช่น `ProductGridSkeleton.vue` อยู่ใน `catalog` ให้เริ่มด้วย `isLoading = ref(true)` เพราะถ้าเริ่มด้วย `false` หน้าจะแสดงข้อความ "ไม่มีรายการ" แวบหนึ่งก่อนเริ่มส่งคำขอ รูปทรงจะหยุดกะพริบสำหรับผู้ที่ตั้งค่าระบบให้ลดการเคลื่อนไหว
 
 ## แถบสลับบัญชีด่วนสำหรับนักพัฒนา (Dev quick switch)
 

@@ -51,7 +51,7 @@ frontend/
 │   ├── assets/main.css          # Anodized Studio design tokens (@theme) + dark mode
 │   ├── core/                    # Cross-feature infrastructure
 │   │   ├── api/openapi.generated.ts  # Types generated from backend/openapi.yaml
-│   │   ├── design-system/       # BaseButton, BaseCard, BaseInput, BaseSelect, BaseModal, BaseBadge, ...
+│   │   ├── design-system/       # BaseButton, BaseCard, BaseInput, BaseSelect, BaseModal, BaseBadge, BaseSkeleton, ...
 │   │   ├── di/container.ts      # Composition root (repositories + use cases)
 │   │   ├── error/app-error.ts   # Normalized API error
 │   │   ├── format/money.ts      # formatSatangToThb()
@@ -140,6 +140,19 @@ Defined in `src/assets/main.css` with Tailwind v4 `@theme` semantic tokens (`ink
 | Mono font | JetBrains Mono (prices, codes) |
 
 Shared components use semantic tokens, so light and dark modes switch without changing component code.
+
+## Loading skeletons
+
+While data is on its way, a page shows grey shapes in the layout of the real content, so little moves when the answer arrives.
+
+| Piece | Use |
+| :--- | :--- |
+| `BaseSkeleton` | One grey shape. The caller sets the size: `class="h-4 w-1/2"` |
+| `SkeletonRegion` | Goes around the shapes. Its `label` is read out by screen readers, which skip the shapes |
+| `SkeletonRows`, `SkeletonStatCards` | A list, and the four number cards of the seller and admin pages |
+| `AppStartSkeleton` | Shown by `App.vue` until the router has opened the first page |
+
+A page skeleton lives in the feature it belongs to, for example `ProductGridSkeleton.vue` in `catalog`. Start with `isLoading = ref(true)`: with `false`, the page shows its "nothing here" text for a moment before the request starts. The shapes stop pulsing for people who asked their system for less motion.
 
 ## Dev quick switch
 

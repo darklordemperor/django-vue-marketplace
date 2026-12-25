@@ -11,6 +11,7 @@ import { t } from '@/core/i18n'
 import type { PagedProducts } from '@/features/catalog/domain/entities/catalog'
 import ProductCard from '@/features/catalog/presentation/components/ProductCard.vue'
 import type { PublicVendorStore } from '../../domain/entities/vendor'
+import StorefrontSkeleton from '../components/StorefrontSkeleton.vue'
 
 const route = useRoute()
 
@@ -74,9 +75,7 @@ onMounted(() => {
       </RouterLink>
     </div>
 
-    <div v-if="isLoading" class="py-12 text-center text-sm text-ink-secondary">
-      {{ t('Loading verified vendor storefront...') }}
-    </div>
+    <StorefrontSkeleton v-if="isLoading" />
 
     <BaseCard v-else-if="errorMessage">
       <div class="py-8 text-center">

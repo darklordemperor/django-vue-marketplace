@@ -12,6 +12,7 @@ import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import { useCartStore } from '@/features/cart/presentation/stores/cart.store'
 import type { ProductDetail, ProductImage, ProductSku } from '../../domain/entities/catalog'
 import ProductReviewsSection from '@/features/reviews/presentation/components/ProductReviewsSection.vue'
+import ProductDetailSkeleton from '../components/ProductDetailSkeleton.vue'
 import SkuVariantPicker from '../components/SkuVariantPicker.vue'
 import { useWishlistStore } from '../stores/wishlist.store'
 
@@ -102,9 +103,7 @@ onMounted(async () => {
       </RouterLink>
     </div>
 
-    <div v-if="isLoading" class="py-12 text-center text-sm text-ink-secondary">
-      {{ t('Loading product details...') }}
-    </div>
+    <ProductDetailSkeleton v-if="isLoading" />
 
     <BaseCard v-else-if="errorMessage">
       <p class="text-sm font-medium text-status-danger-fg">{{ errorMessage }}</p>

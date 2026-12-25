@@ -13,6 +13,7 @@ import type { SavedShippingAddress } from '@/features/auth/domain/entities/addre
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import { useCartStore } from '@/features/cart/presentation/stores/cart.store'
 import type { CouponPreview } from '../../domain/entities/order'
+import CheckoutSkeleton from '../components/CheckoutSkeleton.vue'
 
 const authStore = useAuthStore()
 const cartStore = useCartStore()
@@ -35,6 +36,7 @@ const appliedPreview = ref<CouponPreview | null>(null)
 const couponError = ref<string | null>(null)
 const isCheckingCoupon = ref(false)
 
+const isPreparing = ref(true)
 const isSubmitting = ref(false)
 const errorMessage = ref<string | null>(null)
 
@@ -93,6 +95,8 @@ onMounted(async () => {
     }
   } catch {
     // Allow manual shipping address entry if address book is empty
+  } finally {
+    isPreparing.value = false
   }
 })
 
@@ -140,7 +144,9 @@ async function handlePlaceOrder(): Promise<void> {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <CheckoutSkeleton v-if="isPreparing" />
+
+  <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-3">
     <div class="lg:col-span-2">
       <BaseCard>
         <template #header>

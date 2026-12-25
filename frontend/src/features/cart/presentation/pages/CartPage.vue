@@ -7,6 +7,7 @@ import BaseCard from '@/core/design-system/BaseCard.vue'
 import { formatSatangToThb } from '@/core/format/money'
 import { t, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
+import CartSkeleton from '../components/CartSkeleton.vue'
 import { useCartStore } from '../stores/cart.store'
 
 const cartStore = useCartStore()
@@ -48,7 +49,9 @@ function goToCheckout(): void {
       {{ tMessage(cartStore.errorMessage) }}
     </div>
 
-    <BaseCard v-if="cartStore.totalItems === 0">
+    <CartSkeleton v-if="!cartStore.hasLoaded" />
+
+    <BaseCard v-else-if="cartStore.totalItems === 0">
       <div class="py-10 text-center">
         <h2 class="text-base font-bold text-ink-primary">{{ t('Your cart is empty') }}</h2>
         <p class="mt-1 text-sm text-ink-secondary">

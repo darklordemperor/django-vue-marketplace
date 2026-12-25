@@ -5,6 +5,7 @@ import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import BaseSelect, { type SelectOption } from '@/core/design-system/BaseSelect.vue'
+import SkeletonRegion from '@/core/design-system/SkeletonRegion.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
@@ -21,6 +22,7 @@ import type {
 } from '../../domain/entities/catalog'
 import FlashSaleStrip from '../components/FlashSaleStrip.vue'
 import ProductCard from '../components/ProductCard.vue'
+import ProductGridSkeleton from '../components/ProductGridSkeleton.vue'
 import { useDebouncedRef } from '../composables/useDebounce'
 import { useIntersectionObserver } from '../composables/useIntersectionObserver'
 
@@ -45,7 +47,7 @@ const nextCursor = ref<string | null>(null)
 const hasMoreCursor = ref(false)
 const isLoadingMoreCursor = ref(false)
 const infiniteSentinelRef = ref<HTMLElement | null>(null)
-const isLoading = ref(false)
+const isLoading = ref(true)
 const errorMessage = ref<string | null>(null)
 let latestRequestId = 0
 
@@ -613,9 +615,9 @@ onMounted(async () => {
       {{ errorMessage }}
     </div>
 
-    <div v-else-if="isInitialLoading" class="py-12 text-center text-sm text-ink-secondary">
-      {{ t('Loading marketplace catalog...') }}
-    </div>
+    <SkeletonRegion v-else-if="isInitialLoading" :label="t('Loading marketplace catalog...')">
+      <ProductGridSkeleton />
+    </SkeletonRegion>
 
     <template v-else-if="displayedItems.length > 0">
       <div

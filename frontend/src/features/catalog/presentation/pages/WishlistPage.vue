@@ -4,8 +4,10 @@ import { RouterLink } from 'vue-router'
 import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
+import SkeletonRegion from '@/core/design-system/SkeletonRegion.vue'
 import { t } from '@/core/i18n'
 import ProductCard from '../components/ProductCard.vue'
+import ProductGridSkeleton from '../components/ProductGridSkeleton.vue'
 import { useWishlistStore } from '../stores/wishlist.store'
 
 const wishlistStore = useWishlistStore()
@@ -29,9 +31,9 @@ onMounted(() => {
       </RouterLink>
     </div>
 
-    <div v-if="wishlistStore.isLoading" class="py-10 text-center text-sm text-ink-secondary">
-      {{ t('Loading saved items...') }}
-    </div>
+    <SkeletonRegion v-if="wishlistStore.isLoading" :label="t('Loading saved items...')">
+      <ProductGridSkeleton :count="3" />
+    </SkeletonRegion>
 
     <BaseCard v-else-if="wishlistStore.entries.length === 0">
       <div class="py-8 text-center">
