@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/core/i18n'
 import { useTheme } from '@/core/theme/useTheme'
 
 const { theme, toggleTheme } = useTheme()
@@ -7,7 +8,7 @@ const { theme, toggleTheme } = useTheme()
 <template>
   <button
     type="button"
-    :aria-label="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+    :aria-label="theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')"
     class="inline-flex items-center gap-1.5 rounded-control border border-line-strong bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink-secondary transition hover:bg-surface-muted hover:text-ink-primary"
     @click="toggleTheme"
   >
@@ -37,6 +38,6 @@ const { theme, toggleTheme } = useTheme()
         clip-rule="evenodd"
       />
     </svg>
-    <span>{{ theme === 'dark' ? 'Light' : 'Dark' }}</span>
+    <span>{{ theme === 'dark' ? t('Light') : t('Dark') }}</span>
   </button>
 </template>

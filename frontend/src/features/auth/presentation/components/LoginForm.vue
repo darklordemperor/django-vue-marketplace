@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseInput from '@/core/design-system/BaseInput.vue'
+import { t, tMessage } from '@/core/i18n'
 
 defineProps<{
   loading: boolean
@@ -29,13 +30,13 @@ function onSubmit(): void {
       role="alert"
       class="rounded-control border border-status-danger-fg/30 bg-status-danger-bg px-4 py-3 text-sm font-medium text-status-danger-fg"
     >
-      {{ errorMessage }}
+      {{ tMessage(errorMessage) }}
     </div>
 
     <BaseInput
       id="login-email"
       v-model="email"
-      label="Email address"
+      :label="t('Email address')"
       type="email"
       autocomplete="email"
       placeholder="you@example.com"
@@ -46,10 +47,10 @@ function onSubmit(): void {
     <BaseInput
       id="login-password"
       v-model="password"
-      label="Password"
+      :label="t('Password')"
       type="password"
       autocomplete="current-password"
-      placeholder="Enter your password"
+      :placeholder="t('Enter your password')"
       :error="fieldErrors.password?.[0]"
       required
     />
@@ -58,9 +59,9 @@ function onSubmit(): void {
       to="/auth/forgot-password"
       class="self-end text-sm font-medium text-brand-600 hover:text-brand-700"
     >
-      Forgot your password?
+      {{ t('Forgot your password?') }}
     </RouterLink>
 
-    <BaseButton type="submit" :loading="loading" full-width> Sign in </BaseButton>
+    <BaseButton type="submit" :loading="loading" full-width> {{ t('Sign in') }} </BaseButton>
   </form>
 </template>

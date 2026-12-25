@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/core/i18n'
 const model = defineModel<number>({ default: 5 })
 
 const props = withDefaults(
@@ -8,7 +9,7 @@ const props = withDefaults(
   }>(),
   {
     readonly: false,
-    label: 'Star rating',
+    label: undefined,
   },
 )
 
@@ -22,14 +23,14 @@ function selectStar(val: number): void {
   <div
     class="inline-flex items-center gap-1"
     :role="readonly ? 'img' : 'radiogroup'"
-    :aria-label="readonly ? `${model} out of 5 stars` : label"
+    :aria-label="readonly ? t('{count} out of 5 stars', { count: model }) : (label ?? t('Star rating'))"
   >
     <button
       v-for="star in 5"
       :key="star"
       type="button"
       :disabled="readonly"
-      :aria-label="`${star} ${star === 1 ? 'star' : 'stars'}`"
+      :aria-label="star === 1 ? t('1 star') : t('{count} stars', { count: star })"
       :aria-checked="!readonly ? model === star : undefined"
       :role="readonly ? undefined : 'radio'"
       :class="[

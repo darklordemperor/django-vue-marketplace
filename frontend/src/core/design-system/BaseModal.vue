@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
+import { t } from '@/core/i18n'
 
 const props = defineProps<{
   open: boolean
@@ -42,7 +43,7 @@ onBeforeUnmount(() => {
           <h2 class="text-base font-bold text-ink-primary">{{ title }}</h2>
           <button
             type="button"
-            aria-label="Close modal"
+            :aria-label="t('Close modal')"
             class="rounded-control p-1 text-ink-muted hover:bg-surface-muted hover:text-ink-primary"
             @click="emit('close')"
           >

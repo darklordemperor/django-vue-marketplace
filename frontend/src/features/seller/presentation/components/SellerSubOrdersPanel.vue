@@ -7,6 +7,7 @@ import BasePagination from '@/core/design-system/BasePagination.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import type {
   FulfillmentStatus,
   Page,
@@ -41,7 +42,7 @@ async function advance(
     )
     emit('updated')
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Fulfillment update failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Fulfillment update failed.')
   } finally {
     isBusy.value = false
   }
@@ -52,7 +53,7 @@ async function advance(
   <BaseCard>
     <template #header>
       <h2 class="text-base font-bold text-ink-primary">
-        Incoming Seller Sub-Orders ({{ subOrders.totalCount }})
+        {{ t('Incoming Seller Sub-Orders ({totalCount})', { totalCount: subOrders.totalCount }) }}
       </h2>
     </template>
 
@@ -65,7 +66,7 @@ async function advance(
     </div>
 
     <div v-if="subOrders.totalCount === 0"class="py-4 text-sm text-ink-secondary">
-      No customer sub-orders for your store yet.
+      {{ t('No customer sub-orders for your store yet.') }}
     </div>
 
     <div v-else class="flex flex-col gap-4">
@@ -78,14 +79,14 @@ async function advance(
           <div>
             <span class="font-mono font-bold text-ink-primary">{{ sub.orderNumber }}</span>
             <span class="ml-2 text-xs text-ink-secondary">
-              Ship to: {{ sub.shippingAddress.recipientName }} ({{ sub.shippingAddress.province }})
+              {{ t('Ship to: {recipientName} ({province})', { recipientName: sub.shippingAddress.recipientName, province: sub.shippingAddress.province }) }}
             </span>
           </div>
           <div class="flex items-center gap-2">
             <span class="font-bold text-brand-700">
               {{ formatSatangToThb(sub.subtotalSatang) }}
             </span>
-            <BaseBadge variant="brand">{{ sub.fulfillmentStatus.replace('_', ' ') }}</BaseBadge>
+            <BaseBadge variant="brand">{{ tLabel(sub.fulfillmentStatus) }}</BaseBadge>
           </div>
         </div>
 
@@ -102,18 +103,18 @@ async function advance(
             :loading="isBusy"
             @click="advance(sub.id, 'packed')"
           >
-            Mark Packed
+            {{ t('Mark Packed') }}
           </BaseButton>
 
           <template v-else-if="sub.fulfillmentStatus === 'packed'">
             <input
               v-model="trackingInputs[sub.id]"
               type="text"
-              placeholder="Tracking # (e.g. TH-KERRY-101)"
+              :placeholder="t('Tracking # (e.g. TH-KERRY-101)')"
               class="rounded-control border border-line-strong bg-surface-card px-3 py-1.5 text-xs"
             />
             <BaseButton size="sm" :loading="isBusy" @click="advance(sub.id, 'shipped')">
-              Dispatch Shipment
+              {{ t('Dispatch Shipment') }}
             </BaseButton>
           </template>
 
@@ -124,7 +125,7 @@ async function advance(
             :loading="isBusy"
             @click="advance(sub.id, 'delivered')"
           >
-            Confirm Delivered
+            {{ t('Confirm Delivered') }}
           </BaseButton>
         </div>
       </div>
@@ -133,7 +134,7 @@ async function advance(
         :page="subOrders.page"
         :total-pages="subOrders.totalPages"
         :total-count="subOrders.totalCount"
-        item-label="sub-orders"
+        :item-label="t('sub-orders')"
         :disabled="isBusy"
         @change="emit('changePage', $event)"
       />

@@ -7,6 +7,7 @@ import BaseInput from '@/core/design-system/BaseInput.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import type { SellerWalletSummary } from '@/features/payouts/domain/entities/payout'
 
 const props = defineProps<{
@@ -26,7 +27,7 @@ const errorMessage = ref<string | null>(null)
 async function handleWithdraw(): Promise<void> {
   const thb = Number.parseFloat(amountThb.value)
   if (!Number.isFinite(thb) || thb <= 0) {
-    errorMessage.value = 'Enter a valid withdrawal amount in THB.'
+    errorMessage.value = t('Enter a valid withdrawal amount in THB.')
     return
   }
   isSubmitting.value = true
@@ -39,10 +40,10 @@ async function handleWithdraw(): Promise<void> {
       bankAccountLabel: bankAccountLabel.value.trim(),
     })
     amountThb.value = ''
-    feedback.value = 'Payout withdrawal request submitted for Admin settlement.'
+    feedback.value = t('Payout withdrawal request submitted for Admin settlement.')
     emit('updated')
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Unable to request payout.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Unable to request payout.')
   } finally {
     isSubmitting.value = false
   }
@@ -55,37 +56,37 @@ async function handleWithdraw(): Promise<void> {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-ink-primary">
-            Seller Escrow Wallet &amp; 5% Commission Ledger
+            {{ t('Seller Escrow Wallet & 5% Commission Ledger') }}
           </h2>
           <p class="text-xs text-ink-secondary">
-            Double-entry ledger credited on DELIVERED shipments (500 bps platform fee).
+            {{ t('Double-entry ledger credited on DELIVERED shipments (500 bps platform fee).') }}
           </p>
         </div>
-        <BaseBadge variant="brand">Available: {{ formatSatangToThb(props.wallet.availableBalanceSatang) }}</BaseBadge>
+        <BaseBadge variant="brand">{{ t('Available: {amount}', { amount: formatSatangToThb(props.wallet.availableBalanceSatang) }) }}</BaseBadge>
       </div>
     </template>
 
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div class="rounded-control border border-line-subtle bg-surface-subtle p-3">
-        <div class="text-xs text-ink-secondary">Gross Earned</div>
+        <div class="text-xs text-ink-secondary">{{ t('Gross Earned') }}</div>
         <div class="mt-1 font-mono text-base font-bold tabular-nums text-ink-primary">
           {{ formatSatangToThb(props.wallet.grossEarnedSatang) }}
         </div>
       </div>
       <div class="rounded-control border border-line-subtle bg-surface-subtle p-3">
-        <div class="text-xs text-ink-secondary">Platform Fee (5%)</div>
+        <div class="text-xs text-ink-secondary">{{ t('Platform Fee (5%)') }}</div>
         <div class="mt-1 font-mono text-base font-bold tabular-nums text-status-danger-fg">
           -{{ formatSatangToThb(props.wallet.platformFeesSatang) }}
         </div>
       </div>
       <div class="rounded-control border border-line-subtle bg-surface-subtle p-3">
-        <div class="text-xs text-ink-secondary">Pending Payouts</div>
+        <div class="text-xs text-ink-secondary">{{ t('Pending Payouts') }}</div>
         <div class="mt-1 font-mono text-base font-bold tabular-nums text-status-warning-fg">
           {{ formatSatangToThb(props.wallet.pendingPayoutSatang) }}
         </div>
       </div>
       <div class="rounded-control border border-line-subtle bg-surface-subtle p-3">
-        <div class="text-xs text-ink-secondary">Paid Out</div>
+        <div class="text-xs text-ink-secondary">{{ t('Paid Out') }}</div>
         <div class="mt-1 font-mono text-base font-bold tabular-nums text-status-success-fg">
           {{ formatSatangToThb(props.wallet.paidOutSatang) }}
         </div>
@@ -99,13 +100,13 @@ async function handleWithdraw(): Promise<void> {
       <BaseInput
         id="wallet-withdraw-thb"
         v-model="amountThb"
-        label="Withdraw Amount (THB)"
+        :label="t('Withdraw Amount (THB)')"
         placeholder="500.00"
       />
       <BaseInput
         id="wallet-bank-label"
         v-model="bankAccountLabel"
-        label="Bank Account Label"
+        :label="t('Bank Account Label')"
         placeholder="KBANK •••• 8842"
         required
       />
@@ -115,7 +116,7 @@ async function handleWithdraw(): Promise<void> {
         :loading="isSubmitting"
         :disabled="props.wallet.availableBalanceSatang <= 0"
       >
-        Request Payout
+        {{ t('Request Payout') }}
       </BaseButton>
     </form>
 
@@ -135,7 +136,7 @@ async function handleWithdraw(): Promise<void> {
 
     <div v-if="props.wallet.entries.length > 0" class="mt-4 border-t border-line-subtle pt-4">
       <h3 class="mb-2 text-xs font-bold uppercase tracking-wide text-ink-secondary">
-        Recent Double-Entry Ledger ({{ props.wallet.entries.length }})
+        {{ t('Recent Double-Entry Ledger ({count})', { count: props.wallet.entries.length }) }}
       </h3>
       <ul class="divide-y divide-line-subtle text-xs">
         <li
@@ -145,7 +146,7 @@ async function handleWithdraw(): Promise<void> {
         >
           <div class="flex items-center gap-2">
             <BaseBadge :variant="entry.signedAmountSatang >= 0 ? 'success' : 'neutral'">
-              {{ entry.entryType }}
+              {{ tLabel(entry.entryType) }}
             </BaseBadge>
             <span class="text-ink-primary">{{ entry.description }}</span>
           </div>

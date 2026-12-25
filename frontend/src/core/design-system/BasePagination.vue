@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/core/i18n'
 import BaseButton from './BaseButton.vue'
 
 defineProps<{
@@ -17,11 +18,11 @@ const emit = defineEmits<{
 <template>
   <nav
     v-if="totalPages > 1"
-    :aria-label="`${itemLabel} pages`"
+    :aria-label="t('{items} pages', { items: itemLabel })"
     class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line-subtle bg-surface-card px-4 py-3 text-sm sm:px-5"
   >
     <span class="text-ink-secondary">
-      Page <span class="font-mono tabular-nums">{{ page }}</span> of
+      {{ t('Page') }} <span class="font-mono tabular-nums">{{ page }}</span> {{ t('of') }}
       <span class="font-mono tabular-nums">{{ totalPages }}</span>
       (<span class="font-mono tabular-nums">{{ totalCount }}</span> {{ itemLabel }})
     </span>
@@ -32,7 +33,7 @@ const emit = defineEmits<{
         :disabled="disabled || page <= 1"
         @click="emit('change', page - 1)"
       >
-        Previous
+        {{ t('Previous') }}
       </BaseButton>
       <BaseButton
         variant="secondary"
@@ -40,7 +41,7 @@ const emit = defineEmits<{
         :disabled="disabled || page >= totalPages"
         @click="emit('change', page + 1)"
       >
-        Next
+        {{ t('Next') }}
       </BaseButton>
     </div>
   </nav>

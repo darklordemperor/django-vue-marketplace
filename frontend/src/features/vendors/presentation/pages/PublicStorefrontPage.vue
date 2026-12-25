@@ -6,6 +6,7 @@ import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
+import { t } from '@/core/i18n'
 import type { PagedProducts } from '@/features/catalog/domain/entities/catalog'
 import ProductCard from '@/features/catalog/presentation/components/ProductCard.vue'
 import type { PublicVendorStore } from '../../domain/entities/vendor'
@@ -21,7 +22,7 @@ const errorMessage = ref<string | null>(null)
 async function loadStorefront(page = 1): Promise<void> {
   const slug = String(route.params.slug ?? '').trim()
   if (!slug) {
-    errorMessage.value = 'Store not found.'
+    errorMessage.value = t('Store not found.')
     isLoading.value = false
     return
   }
@@ -45,8 +46,8 @@ async function loadStorefront(page = 1): Promise<void> {
     paged.value = null
     errorMessage.value =
       err instanceof AppError && err.status === 404
-        ? 'This vendor storefront could not be found or is no longer active.'
-        : 'Unable to load vendor storefront.'
+        ? t('This vendor storefront could not be found or is no longer active.')
+        : t('Unable to load vendor storefront.')
   } finally {
     isLoading.value = false
   }
@@ -68,21 +69,21 @@ onMounted(() => {
   <div class="flex min-w-0 flex-col gap-6">
     <div>
       <RouterLink to="/" class="text-sm font-medium text-brand-600 hover:text-brand-700">
-        &larr; Back to Marketplace
+        {{ t('← Back to Marketplace') }}
       </RouterLink>
     </div>
 
     <div v-if="isLoading" class="py-12 text-center text-sm text-ink-secondary">
-      Loading verified vendor storefront...
+      {{ t('Loading verified vendor storefront...') }}
     </div>
 
     <BaseCard v-else-if="errorMessage">
       <div class="py-8 text-center">
-        <h1 class="text-lg font-bold text-ink-primary">Storefront Unavailable</h1>
+        <h1 class="text-lg font-bold text-ink-primary">{{ t('Storefront Unavailable') }}</h1>
         <p class="mt-1 text-sm text-ink-secondary">{{ errorMessage }}</p>
         <div class="mt-4">
           <RouterLink to="/">
-            <BaseButton variant="secondary">Return to Catalog</BaseButton>
+            <BaseButton variant="secondary">{{ t('Return to Catalog') }}</BaseButton>
           </RouterLink>
         </div>
       </div>
@@ -93,14 +94,14 @@ onMounted(() => {
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <BaseBadge variant="success">Verified Storefront</BaseBadge>
+              <BaseBadge variant="success">{{ t('Verified Storefront') }}</BaseBadge>
               <BaseBadge variant="neutral">
-                {{ store.activeProductCount }} Active Products
+                {{ t('{activeProductCount} Active Products', { activeProductCount: store.activeProductCount }) }}
               </BaseBadge>
             </div>
             <h1 class="mt-2 text-2xl font-bold text-ink-primary">{{ store.storeName }}</h1>
             <p class="mt-1 text-sm text-ink-secondary">
-              {{ store.description || 'Official verified seller on DVM Marketplace.' }}
+              {{ store.description || t('Official verified seller on DVM Marketplace.') }}
             </p>
           </div>
           <span class="font-mono text-xs text-ink-muted">/stores/{{ store.slug }}</span>
@@ -116,7 +117,7 @@ onMounted(() => {
 
       <BaseCard v-else>
         <p class="py-6 text-center text-sm text-ink-secondary">
-          This store has no published products yet.
+          {{ t('This store has no published products yet.') }}
         </p>
       </BaseCard>
 
@@ -125,7 +126,7 @@ onMounted(() => {
         class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line-subtle bg-surface-card px-4 py-3 text-sm"
       >
         <span class="text-ink-secondary">
-          Page <span class="font-mono tabular-nums">{{ paged.page }}</span> of
+          {{ t('Page') }} <span class="font-mono tabular-nums">{{ paged.page }}</span> {{ t('of') }}
           <span class="font-mono tabular-nums">{{ paged.totalPages }}</span>
         </span>
         <div class="flex items-center gap-2">
@@ -135,7 +136,7 @@ onMounted(() => {
             :disabled="paged.page <= 1"
             @click="loadStorefront(paged.page - 1)"
           >
-            Previous
+            {{ t('Previous') }}
           </BaseButton>
           <BaseButton
             variant="secondary"
@@ -143,7 +144,7 @@ onMounted(() => {
             :disabled="paged.page >= paged.totalPages"
             @click="loadStorefront(paged.page + 1)"
           >
-            Next
+            {{ t('Next') }}
           </BaseButton>
         </div>
       </div>

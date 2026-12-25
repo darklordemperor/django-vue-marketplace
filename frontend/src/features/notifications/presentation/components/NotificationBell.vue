@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getContainer } from '@/core/di/container'
+import { t, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import type { NotificationItem } from '../../domain/entities/notification'
 
@@ -87,7 +88,7 @@ onBeforeUnmount(() => {
   <div v-if="authStore.isAuthenticated" ref="rootRef" class="relative shrink-0">
     <button
       type="button"
-      aria-label="Notifications"
+      :aria-label="t('Notifications')"
       :aria-expanded="isOpen"
       class="relative inline-flex size-8 items-center justify-center rounded-control border border-line-strong bg-surface-card text-ink-secondary transition hover:bg-surface-muted hover:text-ink-primary focus:outline-2 focus:outline-brand-600"
       @click="toggleOpen"
@@ -119,19 +120,19 @@ onBeforeUnmount(() => {
       class="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-card border border-line-strong bg-surface-card p-3 shadow-card"
     >
       <div class="flex items-center justify-between border-b border-line-subtle pb-2">
-        <span class="text-xs font-bold text-ink-primary">Notifications</span>
+        <span class="text-xs font-bold text-ink-primary">{{ t('Notifications') }}</span>
         <button
           v-if="unreadCount > 0"
           type="button"
           class="text-xs font-semibold text-brand-600 hover:underline"
           @click="handleMarkAllRead"
         >
-          Mark all as read
+          {{ t('Mark all as read') }}
         </button>
       </div>
 
       <div v-if="items.length === 0" class="py-6 text-center text-xs text-ink-secondary">
-        You are all caught up.
+        {{ t('You are all caught up.') }}
       </div>
 
       <ul v-else class="mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto">
@@ -146,8 +147,8 @@ onBeforeUnmount(() => {
             ]"
             @click="handleOpenItem(item)"
           >
-            <span class="font-semibold text-ink-primary">{{ item.title }}</span>
-            <span class="line-clamp-2 text-ink-secondary">{{ item.body }}</span>
+            <span class="font-semibold text-ink-primary">{{ tMessage(item.title) }}</span>
+            <span class="line-clamp-2 text-ink-secondary">{{ tMessage(item.body) }}</span>
           </button>
         </li>
       </ul>

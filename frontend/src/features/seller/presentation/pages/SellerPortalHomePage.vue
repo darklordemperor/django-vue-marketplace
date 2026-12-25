@@ -5,6 +5,7 @@ import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import { getContainer } from '@/core/di/container'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tLabel } from '@/core/i18n'
 import type {
   Category,
   ProductDetail,
@@ -82,15 +83,14 @@ onMounted(reloadStudio)
   <div class="flex flex-col gap-6">
     <div>
       <h1 class="text-2xl font-bold text-ink-primary">
-        Seller Catalog, Inventory &amp; Fulfillment Studio
+        {{ t('Seller Catalog, Inventory & Fulfillment Studio') }}
       </h1>
       <p class="mt-1 text-sm text-ink-secondary">
-        Tenant-isolated workspace: monitor PostgreSQL 18 aggregated revenue KPIs, manage JSONB SKU
-        products, row-locked stock ledgers, and shipments.
+        {{ t('Tenant-isolated workspace: monitor PostgreSQL 18 aggregated revenue KPIs, manage JSONB SKU products, row-locked stock ledgers, and shipments.') }}
       </p>
     </div>
 
-    <div v-if="isLoading" class="py-8 text-sm text-ink-secondary">Loading Seller Studio...</div>
+    <div v-if="isLoading" class="py-8 text-sm text-ink-secondary">{{ t('Loading Seller Studio...') }}</div>
 
     <template v-else>
       <SellerAnalyticsCards v-if="analytics" :analytics="analytics" />
@@ -113,12 +113,12 @@ onMounted(reloadStudio)
       <BaseCard>
         <template #header>
           <h2 class="text-base font-bold text-ink-primary">
-            Your Store Products ({{ products.length }})
+            {{ t('Your Store Products ({count})', { count: products.length }) }}
           </h2>
         </template>
 
         <div v-if="products.length === 0" class="py-4 text-sm text-ink-secondary">
-          You have not created any products yet.
+          {{ t('You have not created any products yet.') }}
         </div>
 
         <ul v-else class="divide-y divide-line-subtle text-sm">
@@ -131,12 +131,11 @@ onMounted(reloadStudio)
               <div class="flex items-center gap-2">
                 <span class="font-bold text-ink-primary">{{ prod.name }}</span>
                 <BaseBadge :variant="prod.status === 'active' ? 'success' : 'neutral'">
-                  {{ prod.status }}
+                  {{ tLabel(prod.status) }}
                 </BaseBadge>
               </div>
               <span class="text-xs text-ink-muted">
-                {{ prod.categoryName }} • From {{ formatSatangToThb(prod.minPriceSatang) }} •
-                {{ prod.skus.length }} SKUs
+                {{ t('{categoryName} • From {amount} • {count} SKUs', { categoryName: prod.categoryName, amount: formatSatangToThb(prod.minPriceSatang), count: prod.skus.length }) }}
               </span>
             </div>
 
@@ -146,7 +145,7 @@ onMounted(reloadStudio)
                 size="sm"
                 @click="toggleStatus(prod, 'active')"
               >
-                Publish
+                {{ t('Publish') }}
               </BaseButton>
               <BaseButton
                 v-if="prod.status === 'active'"
@@ -154,7 +153,7 @@ onMounted(reloadStudio)
                 size="sm"
                 @click="toggleStatus(prod, 'archived')"
               >
-                Archive
+                {{ t('Archive') }}
               </BaseButton>
             </div>
           </li>

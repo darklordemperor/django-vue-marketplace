@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tMessage } from '@/core/i18n'
 const model = defineModel<string>({ required: true })
 
 withDefaults(
@@ -44,7 +45,7 @@ withDefaults(
       ]"
     />
     <p v-if="error" :id="`${id}-error`" class="text-xs font-medium text-status-danger-fg">
-      {{ error }}
+      {{ tMessage(error) }}
     </p>
   </div>
 </template>

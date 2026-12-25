@@ -7,6 +7,7 @@ import BaseCard from '@/core/design-system/BaseCard.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import { useCartStore } from '@/features/cart/presentation/stores/cart.store'
 import type { ProductDetail, ProductImage, ProductSku } from '../../domain/entities/catalog'
@@ -86,7 +87,7 @@ onMounted(async () => {
     selectedSkuId.value = detail.skus[0]?.id ?? ''
     activeImageId.value = detail.images[0]?.id ?? null
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Product not found.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Product not found.')
   } finally {
     isLoading.value = false
   }
@@ -97,12 +98,12 @@ onMounted(async () => {
   <div class="flex flex-col gap-6">
     <div>
       <RouterLink to="/" class="text-sm font-medium text-brand-600 hover:text-brand-700">
-        &larr; Back to Catalog
+        {{ t('← Back to Catalog') }}
       </RouterLink>
     </div>
 
     <div v-if="isLoading" class="py-12 text-center text-sm text-ink-secondary">
-      Loading product details...
+      {{ t('Loading product details...') }}
     </div>
 
     <BaseCard v-else-if="errorMessage">
@@ -115,7 +116,7 @@ onMounted(async () => {
           <div class="flex flex-wrap items-center gap-2">
             <BaseBadge variant="brand">{{ product.categoryName }}</BaseBadge>
             <span class="text-xs font-medium text-ink-muted">
-              Store:
+              {{ t('Store:') }}
               <RouterLink
                 v-if="product.storeSlug"
                 :to="`/stores/${product.storeSlug}`"
@@ -129,8 +130,8 @@ onMounted(async () => {
           <BaseBadge :variant="selectedSku && selectedSku.availableQty > 0 ? 'success' : 'danger'">
             {{
               selectedSku && selectedSku.availableQty > 0
-                ? `${selectedSku.availableQty} available`
-                : 'Out of stock'
+                ? t('{count} available', { count: selectedSku.availableQty })
+                : t('Out of stock')
             }}
           </BaseBadge>
         </div>
@@ -167,7 +168,7 @@ onMounted(async () => {
         <div>
           <h1 class="text-2xl font-bold text-ink-primary">{{ product.name }}</h1>
           <p class="mt-2 whitespace-pre-line text-sm text-ink-secondary">
-            {{ product.description || 'No additional description provided.' }}
+            {{ product.description || t('No additional description provided.') }}
           </p>
         </div>
 
@@ -175,7 +176,7 @@ onMounted(async () => {
           v-if="selectedSku"
           class="rounded-control border border-line-subtle bg-surface-muted px-5 py-4"
         >
-          <span class="text-xs font-medium text-ink-muted">Selected SKU Price</span>
+          <span class="text-xs font-medium text-ink-muted">{{ t('Selected SKU Price') }}</span>
           <div class="mt-0.5 font-mono text-2xl font-bold tabular-nums text-brand-700">
             {{ formatSatangToThb(selectedSku.priceSatang) }}
           </div>
@@ -188,20 +189,20 @@ onMounted(async () => {
           role="alert"
           class="rounded-control bg-status-danger-bg px-4 py-3 text-sm font-medium text-status-danger-fg"
         >
-          {{ cartStore.errorMessage }}
+          {{ tMessage(cartStore.errorMessage) }}
         </div>
 
         <div
           v-if="addedNotice"
           class="rounded-control bg-status-success-bg px-4 py-3 text-sm font-medium text-status-success-fg"
         >
-          Added to cart!
-          <RouterLink to="/cart" class="ml-2 underline">View Cart</RouterLink>
+          {{ t('Added to cart!') }}
+          <RouterLink to="/cart" class="ml-2 underline">{{ t('View Cart') }}</RouterLink>
         </div>
 
         <div class="flex flex-wrap items-center gap-3 border-t border-line-subtle pt-4">
           <div class="flex items-center gap-2">
-            <label for="buy-qty" class="text-sm font-medium text-ink-secondary">Qty:</label>
+            <label for="buy-qty" class="text-sm font-medium text-ink-secondary">{{ t('Qty:') }}</label>
             <input
               id="buy-qty"
               v-model.number="quantity"
@@ -217,7 +218,7 @@ onMounted(async () => {
             :disabled="!selectedSku || selectedSku.availableQty <= 0"
             @click="handleAddToCart"
           >
-            Add to Cart
+            {{ t('Add to Cart') }}
           </BaseButton>
 
           <BaseButton
@@ -226,7 +227,7 @@ onMounted(async () => {
             :disabled="!selectedSku || selectedSku.availableQty <= 0"
             @click="handleBuyNow"
           >
-            Buy Now
+            {{ t('Buy Now') }}
           </BaseButton>
 
           <BaseButton
@@ -235,7 +236,7 @@ onMounted(async () => {
             size="sm"
             @click="wishlistStore.toggleWishlist(product.id)"
           >
-            {{ wishlistStore.isSaved(product.id) ? 'Saved in Wishlist' : 'Save to Wishlist' }}
+            {{ wishlistStore.isSaved(product.id) ? t('Saved in Wishlist') : t('Save to Wishlist') }}
           </BaseButton>
 
           <BaseButton
@@ -244,7 +245,7 @@ onMounted(async () => {
             size="sm"
             @click="handleRestockAlert"
           >
-            {{ restockAlertNotice ? 'Back-in-Stock Alert Active' : 'Notify Me When Back in Stock' }}
+            {{ restockAlertNotice ? t('Back-in-Stock Alert Active') : t('Notify Me When Back in Stock') }}
           </BaseButton>
         </div>
       </div>

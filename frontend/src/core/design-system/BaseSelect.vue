@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, tMessage } from '@/core/i18n'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 export interface SelectOption {
@@ -23,7 +24,7 @@ const props = withDefaults(
     id: undefined,
     label: '',
     ariaLabel: '',
-    placeholder: 'Select an option',
+    placeholder: undefined,
     disabled: false,
     required: false,
     error: '',
@@ -36,7 +37,7 @@ const activeIndex = ref(0)
 
 const selectedLabel = computed(() => {
   const found = props.options.find((opt) => opt.value === model.value)
-  return found ? found.label : props.placeholder
+  return found ? found.label : (props.placeholder ?? t('Select an option'))
 })
 
 const hasSelectedMatch = computed(() => props.options.some((opt) => opt.value === model.value))
@@ -134,7 +135,7 @@ onBeforeUnmount(() => {
       type="button"
       aria-haspopup="listbox"
       :aria-expanded="isOpen"
-      :aria-label="ariaLabel || label || placeholder"
+      :aria-label="ariaLabel || label || placeholder || t('Select an option')"
       :disabled="disabled"
       :class="[
         'flex w-full min-w-0 items-center justify-between gap-2 rounded-control border bg-surface-card px-3.5 py-2.5 text-left text-sm transition focus:outline-2 focus:outline-offset-0 disabled:cursor-not-allowed disabled:opacity-60',
@@ -177,7 +178,7 @@ onBeforeUnmount(() => {
     <ul
       v-if="isOpen"
       role="listbox"
-      :aria-label="ariaLabel || label || placeholder"
+      :aria-label="ariaLabel || label || placeholder || t('Select an option')"
       class="absolute top-full right-0 left-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-card border border-line-strong bg-surface-card p-1.5 shadow-card"
     >
       <li
@@ -215,7 +216,7 @@ onBeforeUnmount(() => {
     </ul>
 
     <p v-if="error" class="text-xs font-medium text-status-danger-fg">
-      {{ error }}
+      {{ tMessage(error) }}
     </p>
   </div>
 </template>

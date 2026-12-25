@@ -9,6 +9,7 @@ import BaseModal from '@/core/design-system/BaseModal.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import type {
   DisputeTicket,
   MockPaymentOutcome,
@@ -79,7 +80,7 @@ async function submitDispute(): Promise<void> {
     disputeEvidenceUrl.value = ''
     await reloadOrder()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Unable to open dispute.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Unable to open dispute.')
   } finally {
     isActing.value = false
   }
@@ -98,7 +99,7 @@ async function handleMockPayment(outcome: MockPaymentOutcome): Promise<void> {
     })
     await reloadOrder()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Payment simulation failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Payment simulation failed.')
   } finally {
     isActing.value = false
   }
@@ -112,7 +113,7 @@ async function handleGoToCheckout(): Promise<void> {
     window.location.assign(await getContainer().orderRepository.startCheckout(order.value.id))
   } catch (err) {
     errorMessage.value =
-      err instanceof AppError ? err.message : 'Unable to open the payment page.'
+      err instanceof AppError ? tMessage(err.message) : t('Unable to open the payment page.')
     isActing.value = false
   }
 }
@@ -125,14 +126,14 @@ async function confirmReturnFromCheckout(): Promise<void> {
     await getContainer().orderRepository.confirmCheckout(checkoutId)
     await reloadOrder()
     if (order.value?.status === 'pending_payment') {
-      noticeMessage.value = 'Your payment is still being processed. Refresh this page in a moment.'
+      noticeMessage.value = t('Your payment is still being processed. Refresh this page in a moment.')
     }
     await router.replace({ query: {} })
   } catch (err) {
     errorMessage.value =
       err instanceof AppError
-        ? err.message
-        : 'We could not check your payment yet. Refresh this page in a moment.'
+        ? tMessage(err.message)
+        : t('We could not check your payment yet. Refresh this page in a moment.')
   }
 }
 
@@ -144,7 +145,7 @@ async function handleCancelUnpaid(): Promise<void> {
     const { orderRepository } = getContainer()
     order.value = await orderRepository.cancelUnpaidOrder(order.value.id)
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Unable to cancel order.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Unable to cancel order.')
   } finally {
     isActing.value = false
   }
@@ -160,7 +161,7 @@ async function confirmCancelSubOrder(): Promise<void> {
     cancelTargetSub.value = null
     await reloadOrder()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Unable to cancel shipment.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Unable to cancel shipment.')
   } finally {
     isActing.value = false
   }
@@ -175,7 +176,7 @@ async function handleRefund(): Promise<void> {
     await orderRepository.refundOrderPayment(order.value.id)
     await reloadOrder()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Refund failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Refund failed.')
   } finally {
     isActing.value = false
   }
@@ -189,7 +190,7 @@ onMounted(async () => {
       paymentProvider.value = await getContainer().orderRepository.getPaymentProvider()
     }
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Order not found.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Order not found.')
   } finally {
     isLoading.value = false
   }
@@ -201,12 +202,12 @@ onMounted(async () => {
   <div class="flex flex-col gap-6">
     <div>
       <RouterLink to="/orders" class="text-sm font-medium text-brand-600 hover:text-brand-700">
-        &larr; Back to My Orders
+        {{ t('← Back to My Orders') }}
       </RouterLink>
     </div>
 
     <div v-if="isLoading" class="py-10 text-center text-sm text-ink-secondary">
-      Loading order details...
+      {{ t('Loading order details...') }}
     </div>
 
     <div
@@ -242,16 +243,14 @@ onMounted(async () => {
                       : 'neutral'
                 "
               >
-                {{ order.status.replace('_', ' ') }}
+                {{ tLabel(order.status) }}
               </BaseBadge>
               <BaseBadge v-if="order.couponCode" variant="brand">
-                Coupon: {{ order.couponCode }} (-{{ formatSatangToThb(order.discountSatang) }})
+                {{ t('Coupon: {couponCode} (-{amount})', { couponCode: order.couponCode, amount: formatSatangToThb(order.discountSatang) }) }}
               </BaseBadge>
             </div>
             <p class="mt-1 text-xs text-ink-secondary">
-              Ship to: {{ order.shippingAddress.recipientName }} ({{ order.shippingAddress.phone }})
-              — {{ order.shippingAddress.addressLine }}, {{ order.shippingAddress.province }}
-              {{ order.shippingAddress.postalCode }}
+              {{ t('Ship to: {recipientName} ({phone}) — {addressLine}, {province} {postalCode}', { recipientName: order.shippingAddress.recipientName, phone: order.shippingAddress.phone, addressLine: order.shippingAddress.addressLine, province: order.shippingAddress.province, postalCode: order.shippingAddress.postalCode }) }}
             </p>
           </div>
 
@@ -269,22 +268,22 @@ onMounted(async () => {
             :loading="isActing"
             @click="handleGoToCheckout"
           >
-            Pay by Card
+            {{ t('Pay by Card') }}
           </BaseButton>
           <template v-else-if="paymentProvider === 'mock_gateway'">
             <BaseButton :loading="isActing" @click="handleMockPayment('succeed')">
-              Pay Now (Mock Succeed &amp; Commit Stock)
+              {{ t('Pay Now (Mock Succeed & Commit Stock)') }}
             </BaseButton>
             <BaseButton
               variant="secondary"
               :loading="isActing"
               @click="handleMockPayment('fail')"
             >
-              Simulate Card Decline
+              {{ t('Simulate Card Decline') }}
             </BaseButton>
           </template>
           <BaseButton variant="danger" :loading="isActing" @click="handleCancelUnpaid">
-            Cancel Full Order
+            {{ t('Cancel Full Order') }}
           </BaseButton>
         </div>
 
@@ -293,10 +292,10 @@ onMounted(async () => {
           class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-4"
         >
           <span class="text-xs text-ink-secondary">
-            Order is paid and not yet delivered — eligible for full or per-vendor partial refund.
+            {{ t('Order is paid and not yet delivered — eligible for full or per-vendor partial refund.') }}
           </span>
           <BaseButton variant="danger" size="sm" :loading="isActing" @click="handleRefund">
-            Refund Full Order &amp; Restock
+            {{ t('Refund Full Order & Restock') }}
           </BaseButton>
         </div>
       </BaseCard>
@@ -304,21 +303,21 @@ onMounted(async () => {
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div class="flex flex-col gap-4 lg:col-span-2">
           <h2 class="text-base font-bold text-ink-primary">
-            Per-Seller Shipments ({{ order.subOrders.length }})
+            {{ t('Per-Seller Shipments ({count})', { count: order.subOrders.length }) }}
           </h2>
 
           <BaseCard v-for="sub in order.subOrders" :key="sub.id">
             <template #header>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-bold text-ink-primary">Store: {{ sub.storeName }}</span>
+                  <span class="font-bold text-ink-primary">{{ t('Store: {storeName}', { storeName: sub.storeName }) }}</span>
                   <span v-if="sub.discountSatang > 0" class="text-xs font-medium text-status-success-fg">
-                    (-{{ formatSatangToThb(sub.discountSatang) }} discount)
+                    {{ t('(-{amount} discount)', { amount: formatSatangToThb(sub.discountSatang) }) }}
                   </span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <span v-if="sub.trackingNumber" class="font-mono text-xs text-brand-700">
-                    Tracking: {{ sub.trackingNumber }}
+                    {{ t('Tracking: {trackingNumber}', { trackingNumber: sub.trackingNumber }) }}
                   </span>
                   <BaseBadge
                     :variant="
@@ -329,7 +328,7 @@ onMounted(async () => {
                           : 'brand'
                     "
                   >
-                    {{ sub.fulfillmentStatus.replace('_', ' ') }}
+                    {{ tLabel(sub.fulfillmentStatus) }}
                   </BaseBadge>
                   <BaseButton
                     v-if="canCancelSubOrder(sub)"
@@ -338,7 +337,7 @@ onMounted(async () => {
                     :disabled="isActing"
                     @click="cancelTargetSub = sub"
                   >
-                    Cancel Store Items
+                    {{ t('Cancel Store Items') }}
                   </BaseButton>
                   <BaseButton
                     v-if="sub.fulfillmentStatus === 'delivered' && !getDisputeForSubOrder(sub.id)"
@@ -347,13 +346,13 @@ onMounted(async () => {
                     :disabled="isActing"
                     @click="disputeTargetSub = sub"
                   >
-                    Request Return / Dispute
+                    {{ t('Request Return / Dispute') }}
                   </BaseButton>
                   <BaseBadge
                     v-else-if="getDisputeForSubOrder(sub.id)"
                     variant="warning"
                   >
-                    RMA: {{ getDisputeForSubOrder(sub.id)?.status.replace('_', ' ') }}
+                    {{ t('RMA: {status}', { status: tLabel(getDisputeForSubOrder(sub.id)?.status) }) }}
                   </BaseBadge>
                 </div>
               </div>
@@ -383,11 +382,11 @@ onMounted(async () => {
         <div>
           <BaseCard>
             <template #header>
-              <h2 class="text-base font-bold text-ink-primary">Payment Transactions</h2>
+              <h2 class="text-base font-bold text-ink-primary">{{ t('Payment Transactions') }}</h2>
             </template>
 
             <div v-if="payments.length === 0" class="py-4 text-xs text-ink-secondary">
-              No payment attempts recorded yet.
+              {{ t('No payment attempts recorded yet.') }}
             </div>
 
             <ul v-else class="divide-y divide-line-subtle text-xs">
@@ -403,13 +402,13 @@ onMounted(async () => {
                           : 'danger'
                     "
                   >
-                    {{ tx.status }}
+                    {{ tLabel(tx.status) }}
                   </BaseBadge>
                 </div>
                 <div class="text-ink-secondary">
                   {{ formatSatangToThb(tx.amountSatang) }}
                   <span v-if="tx.failureReason" class="text-status-danger-fg">
-                    — {{ tx.failureReason }}
+                    — {{ tMessage(tx.failureReason) }}
                   </span>
                 </div>
               </li>
@@ -421,29 +420,29 @@ onMounted(async () => {
 
     <BaseModal
       :open="cancelTargetSub !== null"
-      title="Cancel Store Shipment?"
+      :title="t('Cancel Store Shipment?')"
       @close="cancelTargetSub = null"
     >
       <div v-if="cancelTargetSub" class="flex flex-col gap-4 text-sm text-ink-secondary">
         <p>
-          Cancel items from <strong class="text-ink-primary">{{ cancelTargetSub.storeName }}</strong>?
+          {{ t('Cancel items from') }} <strong class="text-ink-primary">{{ cancelTargetSub.storeName }}</strong>?
           <template v-if="cancelTargetSub.fulfillmentStatus === 'processing'">
-            Stock will be restocked and an idempotent partial refund of
+            {{ t('Stock will be restocked and an idempotent partial refund of') }}
             <strong class="font-mono text-ink-primary">
               {{ formatSatangToThb(Math.max(1, cancelTargetSub.subtotalSatang - cancelTargetSub.discountSatang)) }}
             </strong>
-            will be recorded while other stores continue shipping.
+            {{ t('will be recorded while other stores continue shipping.') }}
           </template>
           <template v-else>
-            Reserved SKU stock for this store will be released immediately.
+            {{ t('Reserved SKU stock for this store will be released immediately.') }}
           </template>
         </p>
         <div class="flex justify-end gap-2">
           <BaseButton variant="secondary" size="sm" @click="cancelTargetSub = null">
-            Keep Shipment
+            {{ t('Keep Shipment') }}
           </BaseButton>
           <BaseButton variant="danger" size="sm" :loading="isActing" @click="confirmCancelSubOrder">
-            Confirm Cancel
+            {{ t('Confirm Cancel') }}
           </BaseButton>
         </div>
       </div>
@@ -451,32 +450,31 @@ onMounted(async () => {
 
     <BaseModal
       :open="disputeTargetSub !== null"
-      title="Open Post-Delivery RMA / Dispute"
+      :title="t('Open Post-Delivery RMA / Dispute')"
       @close="disputeTargetSub = null"
     >
       <form v-if="disputeTargetSub" class="flex flex-col gap-3" @submit.prevent="submitDispute">
         <p class="text-xs text-ink-secondary">
-          Store: <strong class="text-ink-primary">{{ disputeTargetSub.storeName }}</strong>. Describe
-          the item defect or missing piece for Seller response &amp; Admin mediation.
+          {{ t('Store:') }} <strong class="text-ink-primary">{{ disputeTargetSub.storeName }}</strong>{{ t('. Describe the item defect or missing piece for Seller response & Admin mediation.') }}
         </p>
         <BaseInput
           id="buyer-dispute-reason"
           v-model="disputeReason"
-          label="Dispute Reason"
-          placeholder="Item arrived damaged or missing accessories..."
+          :label="t('Dispute Reason')"
+          :placeholder="t('Item arrived damaged or missing accessories...')"
           required
         />
         <BaseInput
           id="buyer-dispute-evidence"
           v-model="disputeEvidenceUrl"
-          label="Evidence URL (optional)"
+          :label="t('Evidence URL (optional)')"
           placeholder="https://..."
         />
         <div class="flex justify-end gap-2 pt-2">
           <BaseButton variant="secondary" size="sm" @click="disputeTargetSub = null">
-            Cancel
+            {{ t('Cancel') }}
           </BaseButton>
-          <BaseButton type="submit" size="sm" :loading="isActing">Submit RMA Ticket</BaseButton>
+          <BaseButton type="submit" size="sm" :loading="isActing">{{ t('Submit RMA Ticket') }}</BaseButton>
         </div>
       </form>
     </BaseModal>

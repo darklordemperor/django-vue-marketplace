@@ -3,6 +3,7 @@ import { RouterLink } from 'vue-router'
 import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import { formatSatangToThb } from '@/core/format/money'
+import { t } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import type { ProductSummary } from '../../domain/entities/catalog'
 import { useWishlistStore } from '../stores/wishlist.store'
@@ -59,7 +60,7 @@ async function handleToggleWishlist(): Promise<void> {
         <button
           v-if="authStore.isAuthenticated"
           type="button"
-          :aria-label="wishlistStore.isSaved(product.id) ? 'Remove from wishlist' : 'Save to wishlist'"
+          :aria-label="wishlistStore.isSaved(product.id) ? t('Remove from wishlist') : t('Save to wishlist')"
           :class="[
             'absolute top-2 right-2 flex size-8 items-center justify-center rounded-full border border-line-subtle bg-surface-card/90 shadow-xs backdrop-blur-xs transition hover:scale-105',
             wishlistStore.isSaved(product.id)
@@ -89,8 +90,8 @@ async function handleToggleWishlist(): Promise<void> {
         <BaseBadge :variant="product.totalAvailableQty > 0 ? 'success' : 'danger'">
           {{
             product.totalAvailableQty > 0
-              ? `${product.totalAvailableQty} in stock`
-              : 'Out of stock'
+              ? t('{count} in stock', { count: product.totalAvailableQty })
+              : t('Out of stock')
           }}
         </BaseBadge>
       </div>
@@ -104,7 +105,7 @@ async function handleToggleWishlist(): Promise<void> {
           </h3>
         </RouterLink>
         <p class="mt-0.5 truncate text-xs font-medium text-ink-muted">
-          Sold by
+          {{ t('Sold by') }}
           <RouterLink
             v-if="product.storeSlug"
             :to="`/stores/${product.storeSlug}`"
@@ -120,7 +121,7 @@ async function handleToggleWishlist(): Promise<void> {
         class="mt-auto flex flex-wrap items-baseline justify-between gap-2 border-t border-line-subtle pt-3"
       >
         <div class="whitespace-nowrap">
-          <span class="text-xs text-ink-muted">From </span>
+          <span class="text-xs text-ink-muted">{{ t('From') }} </span>
           <span class="font-mono text-lg font-bold tabular-nums text-brand-700">
             {{ formatSatangToThb(product.minPriceSatang) }}
           </span>

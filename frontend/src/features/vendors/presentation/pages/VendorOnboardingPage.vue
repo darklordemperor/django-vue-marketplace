@@ -7,6 +7,7 @@ import BaseCard from '@/core/design-system/BaseCard.vue'
 import BaseInput from '@/core/design-system/BaseInput.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import type { VendorStore } from '../../domain/entities/vendor'
 
@@ -42,7 +43,7 @@ async function handleSubmit(): Promise<void> {
       description: description.value,
     })
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Unable to submit application.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Unable to submit application.')
   } finally {
     isSubmitting.value = false
   }
@@ -61,14 +62,14 @@ onMounted(loadMyStore)
   <div class="mx-auto max-w-2xl py-6">
     <BaseCard>
       <template #header>
-        <h1 class="text-xl font-bold text-ink-primary">Seller Storefront Onboarding</h1>
+        <h1 class="text-xl font-bold text-ink-primary">{{ t('Seller Storefront Onboarding') }}</h1>
         <p class="mt-1 text-sm text-ink-secondary">
-          Apply to publish multi-variant JSONB SKU products and manage stock ledgers.
+          {{ t('Apply to publish multi-variant JSONB SKU products and manage stock ledgers.') }}
         </p>
       </template>
 
       <div v-if="isLoading" class="py-8 text-center text-sm text-ink-secondary">
-        Checking vendor store status...
+        {{ t('Checking vendor store status...') }}
       </div>
 
       <div v-else-if="myStore" class="flex flex-col gap-4">
@@ -83,12 +84,12 @@ onMounted(loadMyStore)
                   : 'danger'
             "
           >
-            {{ myStore.status }}
+            {{ tLabel(myStore.status) }}
           </BaseBadge>
         </div>
 
         <p class="text-sm text-ink-secondary">
-          Store slug: <code>{{ myStore.slug }}</code>
+          {{ t('Store slug:') }} <code>{{ myStore.slug }}</code>
         </p>
         <p v-if="myStore.description" class="text-sm text-ink-secondary">
           {{ myStore.description }}
@@ -98,19 +99,18 @@ onMounted(loadMyStore)
           v-if="myStore.status === 'pending'"
           class="rounded-control bg-status-warning-bg p-4 text-sm text-status-warning-fg"
         >
-          Your store application is awaiting Platform Admin review. Once approved, your role
-          upgrades to <strong>seller</strong> automatically.
+          {{ t('Your store application is awaiting Platform Admin review. Once approved, your role upgrades to') }} <strong>{{ t('seller') }}</strong> {{ t('automatically.') }}
         </div>
 
         <div
           v-else-if="myStore.status === 'suspended'"
           class="rounded-control bg-status-danger-bg p-4 text-sm text-status-danger-fg"
         >
-          Store suspended: {{ myStore.rejectionReason || 'Contact platform support.' }}
+          {{ t('Store suspended: {reason}', { reason: myStore.rejectionReason || t('Contact platform support.') }) }}
         </div>
 
         <div v-else class="pt-2">
-          <BaseButton @click="refreshAccountAndEnterStudio">Open Seller Studio</BaseButton>
+          <BaseButton @click="refreshAccountAndEnterStudio">{{ t('Open Seller Studio') }}</BaseButton>
         </div>
       </div>
 
@@ -126,7 +126,7 @@ onMounted(loadMyStore)
         <BaseInput
           id="vendor-store-name"
           v-model="storeName"
-          label="Store display name"
+          :label="t('Store display name')"
           placeholder="Bangkok Audio Lab"
           required
         />
@@ -134,24 +134,24 @@ onMounted(loadMyStore)
         <BaseInput
           id="vendor-store-slug"
           v-model="slug"
-          label="Custom URL slug (optional)"
+          :label="t('Custom URL slug (optional)')"
           placeholder="bangkok-audio-lab"
         />
 
         <div class="flex flex-col gap-1.5">
           <label for="vendor-store-desc" class="text-sm font-medium text-ink-primary">
-            Store description
+            {{ t('Store description') }}
           </label>
           <textarea
             id="vendor-store-desc"
             v-model="description"
             rows="3"
-            placeholder="Describe what your store specializes in..."
+            :placeholder="t('Describe what your store specializes in...')"
             class="rounded-control border border-line-strong bg-surface-card px-3.5 py-2.5 text-sm text-ink-primary"
           />
         </div>
 
-        <BaseButton type="submit" :loading="isSubmitting">Submit Seller Application</BaseButton>
+        <BaseButton type="submit" :loading="isSubmitting">{{ t('Submit Seller Application') }}</BaseButton>
       </form>
     </BaseCard>
   </div>

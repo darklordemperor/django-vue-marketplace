@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
+import { t, tMessage } from '@/core/i18n'
 import { useAuthStore } from '../stores/auth.store'
 
 const authStore = useAuthStore()
@@ -13,9 +14,9 @@ async function resend(): Promise<void> {
   isSending.value = true
   try {
     await getContainer().accountRecoveryRepository.resendVerificationEmail()
-    message.value = 'Sent. Check your inbox.'
+    message.value = t('Sent. Check your inbox.')
   } catch (err) {
-    message.value = err instanceof AppError ? err.message : 'Could not send the email.'
+    message.value = err instanceof AppError ? tMessage(err.message) : t('Could not send the email.')
   } finally {
     isSending.value = false
   }
@@ -32,11 +33,11 @@ async function resend(): Promise<void> {
       class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm sm:px-6"
     >
       <span>
-        Please confirm your email address, <strong>{{ authStore.currentUser.email }}</strong>.
+        {{ t('Please confirm your email address,') }} <strong>{{ authStore.currentUser.email }}</strong>.
       </span>
       <span v-if="message">{{ message }}</span>
       <BaseButton v-else variant="ghost" size="sm" :loading="isSending" @click="resend">
-        Send the email again
+        {{ t('Send the email again') }}
       </BaseButton>
     </div>
   </div>

@@ -8,6 +8,7 @@ import BaseSelect from '@/core/design-system/BaseSelect.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import type { Category } from '@/features/catalog/domain/entities/catalog'
 import type {
@@ -86,7 +87,7 @@ async function handleCreateCoupon(): Promise<void> {
     couponCode.value = ''
     await refreshData()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Failed to create coupon.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Failed to create coupon.')
   } finally {
     isWorking.value = false
   }
@@ -100,7 +101,7 @@ async function handleSweepExpired(): Promise<void> {
     lastSweep.value = await orderRepository.sweepExpiredOrders()
     await refreshData()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Expiry sweep failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Expiry sweep failed.')
   } finally {
     isSweeping.value = false
   }
@@ -120,7 +121,7 @@ async function handleCreateCategory(): Promise<void> {
     categoryDesc.value = ''
     await refreshData()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Failed to create category.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Failed to create category.')
   } finally {
     isWorking.value = false
   }
@@ -134,7 +135,7 @@ async function handleApprove(storeId: string): Promise<void> {
     await reviewVendorStoreUseCase.execute(storeId, 'approve')
     await refreshData()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Approval failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Approval failed.')
   } finally {
     isWorking.value = false
   }
@@ -148,7 +149,7 @@ async function handleSuspend(storeId: string): Promise<void> {
     await reviewVendorStoreUseCase.execute(storeId, 'suspend', 'Suspended by platform moderator')
     await refreshData()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Suspension failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Suspension failed.')
   } finally {
     isWorking.value = false
   }
@@ -160,10 +161,9 @@ onMounted(refreshData)
 <template>
   <div class="flex flex-col gap-6">
     <div>
-      <h1 class="text-2xl font-bold text-ink-primary">Platform Control Center</h1>
+      <h1 class="text-2xl font-bold text-ink-primary">{{ t('Platform Control Center') }}</h1>
       <p class="mt-1 text-sm text-ink-secondary">
-        Monitor PostgreSQL 18 GMV analytics, sweep expired unpaid reservations, approve seller
-        stores, and manage catalog categories.
+        {{ t('Monitor PostgreSQL 18 GMV analytics, sweep expired unpaid reservations, approve seller stores, and manage catalog categories.') }}
       </p>
     </div>
 
@@ -195,7 +195,7 @@ onMounted(refreshData)
       <BaseCard>
         <template #header>
           <h2 class="text-base font-bold text-ink-primary">
-            Marketplace Categories (Redis Cached)
+            {{ t('Marketplace Categories (Redis Cached)') }}
           </h2>
         </template>
 
@@ -207,17 +207,17 @@ onMounted(refreshData)
           <BaseInput
             id="admin-cat-name"
             v-model="categoryName"
-            label="New category name"
-            placeholder="Audio & Electronics"
+            :label="t('New category name')"
+            :placeholder="t('Audio & Electronics')"
             required
           />
           <BaseInput
             id="admin-cat-desc"
             v-model="categoryDesc"
-            label="Description"
-            placeholder="Headphones, speakers, DACs..."
+            :label="t('Description')"
+            :placeholder="t('Headphones, speakers, DACs...')"
           />
-          <BaseButton type="submit" size="sm" :loading="isWorking">Add Category</BaseButton>
+          <BaseButton type="submit" size="sm" :loading="isWorking">{{ t('Add Category') }}</BaseButton>
         </form>
 
         <ul class="mt-5 divide-y divide-line-subtle text-sm">
@@ -234,11 +234,11 @@ onMounted(refreshData)
 
       <BaseCard>
         <template #header>
-          <h2 class="text-base font-bold text-ink-primary">Vendor Store Applications</h2>
+          <h2 class="text-base font-bold text-ink-primary">{{ t('Vendor Store Applications') }}</h2>
         </template>
 
         <div v-if="stores.length === 0" class="py-6 text-sm text-ink-secondary">
-          No vendor applications submitted yet.
+          {{ t('No vendor applications submitted yet.') }}
         </div>
 
         <ul v-else class="divide-y divide-line-subtle">
@@ -259,10 +259,10 @@ onMounted(refreshData)
                         : 'danger'
                   "
                 >
-                  {{ store.status }}
+                  {{ tLabel(store.status) }}
                 </BaseBadge>
               </div>
-              <span class="text-xs text-ink-muted">slug: {{ store.slug }}</span>
+              <span class="text-xs text-ink-muted">{{ t('slug: {slug}', { slug: store.slug }) }}</span>
             </div>
 
             <div v-if="authStore.userRole === 'admin'" class="flex gap-2">
@@ -272,7 +272,7 @@ onMounted(refreshData)
                 :loading="isWorking"
                 @click="handleApprove(store.id)"
               >
-                Approve
+                {{ t('Approve') }}
               </BaseButton>
               <BaseButton
                 v-if="store.status === 'approved'"
@@ -281,7 +281,7 @@ onMounted(refreshData)
                 :loading="isWorking"
                 @click="handleSuspend(store.id)"
               >
-                Suspend
+                {{ t('Suspend') }}
               </BaseButton>
             </div>
           </li>
@@ -292,7 +292,7 @@ onMounted(refreshData)
     <BaseCard v-if="authStore.userRole === 'admin'">
       <template #header>
         <h2 class="text-base font-bold text-ink-primary">
-          Multi-Vendor Promo Codes (Exact Satang Allocation)
+          {{ t('Multi-Vendor Promo Codes (Exact Satang Allocation)') }}
         </h2>
       </template>
 
@@ -300,27 +300,27 @@ onMounted(refreshData)
         <BaseInput
           id="admin-coupon-code"
           v-model="couponCode"
-          label="Coupon Code"
+          :label="t('Coupon Code')"
           placeholder="WELCOME10"
           required
         />
         <BaseSelect
           id="admin-coupon-type"
           v-model="couponType"
-          label="Discount Type"
+          :label="t('Discount Type')"
           :options="[
-            { value: 'percentage', label: 'Percentage (%)' },
-            { value: 'fixed_satang', label: 'Fixed Amount (THB)' },
+            { value: 'percentage', label: t('Percentage (%)') },
+            { value: 'fixed_satang', label: t('Fixed Amount (THB)') },
           ]"
         />
         <BaseInput
           id="admin-coupon-val"
           v-model="couponValue"
-          label="Value (% or THB)"
+          :label="t('Value (% or THB)')"
           placeholder="10"
           required
         />
-        <BaseButton type="submit" size="sm" :loading="isWorking">Create Coupon</BaseButton>
+        <BaseButton type="submit" size="sm" :loading="isWorking">{{ t('Create Coupon') }}</BaseButton>
       </form>
 
       <ul v-if="coupons.length > 0" class="mt-4 divide-y divide-line-subtle text-sm">
@@ -334,13 +334,13 @@ onMounted(refreshData)
             <BaseBadge variant="neutral">
               {{
                 c.discountType === 'percentage'
-                  ? `${c.discountValue}% OFF`
-                  : `${formatSatangToThb(c.discountValue)} OFF`
+                  ? t('{discount} OFF', { discount: `${c.discountValue}%` })
+                  : t('{discount} OFF', { discount: formatSatangToThb(c.discountValue) })
               }}
             </BaseBadge>
           </div>
           <span class="font-mono text-xs text-ink-secondary">
-            Used {{ c.usedCount }} / {{ c.maxUses }}
+            {{ t('Used {usedCount} / {maxUses}', { usedCount: c.usedCount, maxUses: c.maxUses }) }}
           </span>
         </li>
       </ul>

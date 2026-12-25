@@ -6,6 +6,7 @@ import BaseCard from '@/core/design-system/BaseCard.vue'
 import BaseInput from '@/core/design-system/BaseInput.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import type { DisputeTicket } from '@/features/orders/domain/entities/order'
 
 const props = defineProps<{
@@ -23,7 +24,7 @@ const errorMessage = ref<string | null>(null)
 async function handleRespond(disputeId: string): Promise<void> {
   const text = (draftResponses[disputeId] ?? '').trim()
   if (text.length < 5) {
-    errorMessage.value = 'Response must be at least 5 characters.'
+    errorMessage.value = t('Response must be at least 5 characters.')
     return
   }
   busyId.value = disputeId
@@ -34,7 +35,7 @@ async function handleRespond(disputeId: string): Promise<void> {
     draftResponses[disputeId] = ''
     emit('updated')
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Failed to submit response.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Failed to submit response.')
   } finally {
     busyId.value = null
   }
@@ -45,7 +46,7 @@ async function handleRespond(disputeId: string): Promise<void> {
   <BaseCard>
     <template #header>
       <h2 class="text-base font-bold text-ink-primary">
-        Post-Delivery RMA Disputes ({{ props.disputes.length }})
+        {{ t('Post-Delivery RMA Disputes ({count})', { count: props.disputes.length }) }}
       </h2>
     </template>
 
@@ -58,7 +59,7 @@ async function handleRespond(disputeId: string): Promise<void> {
     </div>
 
     <div v-if="props.disputes.length === 0" class="py-3 text-sm text-ink-secondary">
-      No RMA dispute tickets for your store.
+      {{ t('No RMA dispute tickets for your store.') }}
     </div>
 
     <ul v-else class="divide-y divide-line-subtle text-sm">
@@ -74,12 +75,12 @@ async function handleRespond(disputeId: string): Promise<void> {
                   : 'warning'
             "
           >
-            {{ d.status.replace('_', ' ') }}
+            {{ tLabel(d.status) }}
           </BaseBadge>
         </div>
-        <p class="text-xs text-ink-secondary">Buyer reason: {{ d.reason }}</p>
+        <p class="text-xs text-ink-secondary">{{ t('Buyer reason: {reason}', { reason: d.reason }) }}</p>
         <p v-if="d.sellerResponse" class="text-xs text-ink-primary">
-          Your response: {{ d.sellerResponse }}
+          {{ t('Your response: {sellerResponse}', { sellerResponse: d.sellerResponse }) }}
         </p>
 
         <form
@@ -91,13 +92,13 @@ async function handleRespond(disputeId: string): Promise<void> {
             <BaseInput
               :id="`seller-dispute-${d.id}`"
               :model-value="draftResponses[d.id] ?? ''"
-              label="Seller Response"
-              placeholder="Explain packaging proof or approve return..."
+              :label="t('Seller Response')"
+              :placeholder="t('Explain packaging proof or approve return...')"
               @update:model-value="(val: string) => (draftResponses[d.id] = val)"
             />
           </div>
           <BaseButton type="submit" size="sm" :loading="busyId === d.id">
-            Submit Response
+            {{ t('Submit Response') }}
           </BaseButton>
         </form>
       </li>

@@ -7,6 +7,7 @@ import BasePagination from '@/core/design-system/BasePagination.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import type { OrderDetail, OrderStatus, Page } from '../../domain/entities/order'
 
 const route = useRoute()
@@ -44,7 +45,7 @@ async function loadPage(page: number): Promise<void> {
     if (requestId === latestRequestId) ordersPage.value = loaded
   } catch (err) {
     if (requestId === latestRequestId) {
-      errorMessage.value = err instanceof AppError ? err.message : 'Could not load your orders.'
+      errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Could not load your orders.')
     }
   } finally {
     if (requestId === latestRequestId) isLoading.value = false
@@ -61,14 +62,14 @@ watch(requestedPage, loadPage, { immediate: true })
 <template>
   <div class="flex flex-col gap-6">
     <div>
-      <h1 class="text-2xl font-bold text-ink-primary">My Orders</h1>
+      <h1 class="text-2xl font-bold text-ink-primary">{{ t('My Orders') }}</h1>
       <p class="mt-1 text-sm text-ink-secondary">
-        Track payments, refunds, and per-seller shipment sub-orders.
+        {{ t('Track payments, refunds, and per-seller shipment sub-orders.') }}
       </p>
     </div>
 
     <div v-if="isLoading" class="py-10 text-center text-sm text-ink-secondary">
-      Loading your orders...
+      {{ t('Loading your orders...') }}
     </div>
 
     <div
@@ -81,7 +82,7 @@ watch(requestedPage, loadPage, { immediate: true })
 
     <BaseCard v-else-if="ordersPage?.totalCount === 0">
       <p class="py-6 text-center text-sm text-ink-secondary">
-        You have not placed any orders yet.
+        {{ t('You have not placed any orders yet.') }}
       </p>
     </BaseCard>
 
@@ -100,12 +101,11 @@ watch(requestedPage, loadPage, { immediate: true })
                   {{ ord.orderNumber }}
                 </span>
                 <BaseBadge :variant="badgeForStatus(ord.status)">
-                  {{ ord.status.replace('_', ' ') }}
+                  {{ tLabel(ord.status) }}
                 </BaseBadge>
               </div>
               <p class="mt-1 text-xs text-ink-muted">
-                Split across {{ ord.subOrders.length }}
-                {{ ord.subOrders.length === 1 ? 'seller shipment' : 'seller shipments' }}
+                {{ ord.subOrders.length === 1 ? t('Split across 1 seller shipment') : t('Split across {count} seller shipments', { count: ord.subOrders.length }) }}
               </p>
             </div>
 
@@ -113,7 +113,7 @@ watch(requestedPage, loadPage, { immediate: true })
               <div class="text-lg font-bold text-brand-700">
                 {{ formatSatangToThb(ord.totalSatang) }}
               </div>
-              <span class="text-xs font-medium text-brand-600">View Details &rarr;</span>
+              <span class="text-xs font-medium text-brand-600">{{ t('View Details →') }}</span>
             </div>
           </div>
         </BaseCard>
@@ -124,7 +124,7 @@ watch(requestedPage, loadPage, { immediate: true })
         :page="ordersPage.page"
         :total-pages="ordersPage.totalPages"
         :total-count="ordersPage.totalCount"
-        item-label="orders"
+        :item-label="t('orders')"
         @change="goToPage"
       />
     </div>

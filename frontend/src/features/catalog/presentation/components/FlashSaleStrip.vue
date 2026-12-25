@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import { formatSatangToThb } from '@/core/format/money'
+import { t } from '@/core/i18n'
 import type { FlashSaleItem } from '../../domain/entities/catalog'
 import { useCountdown } from '../composables/useCountdown'
 
@@ -20,13 +21,13 @@ const { formatted: countdownLabel } = useCountdown(primaryEndsAt)
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
-          <BaseBadge variant="danger">FLASH SALE</BaseBadge>
+          <BaseBadge variant="danger">{{ t('FLASH SALE') }}</BaseBadge>
           <h2 class="text-base font-bold text-ink-primary">
-            {{ items[0]?.campaignName ?? 'Limited-Time Studio Drops' }}
+            {{ items[0]?.campaignName ?? t('Limited-Time Studio Drops') }}
           </h2>
         </div>
         <div class="flex items-center gap-2 text-xs font-medium text-ink-secondary">
-          <span>Ends in</span>
+          <span>{{ t('Ends in') }}</span>
           <span
             class="rounded-control bg-status-danger-bg px-2.5 py-1 font-mono text-sm font-bold tabular-nums text-status-danger-fg"
           >
@@ -45,7 +46,7 @@ const { formatted: countdownLabel } = useCountdown(primaryEndsAt)
       >
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2">
-            <BaseBadge variant="danger">-{{ deal.discountPercent }}% OFF</BaseBadge>
+            <BaseBadge variant="danger">{{ t('-{discountPercent}% OFF', { discountPercent: deal.discountPercent }) }}</BaseBadge>
             <code class="text-[11px] text-ink-muted">{{ deal.skuCode }}</code>
           </div>
           <h3 class="line-clamp-2 text-sm font-bold text-ink-primary group-hover:text-brand-600">
@@ -65,9 +66,9 @@ const { formatted: countdownLabel } = useCountdown(primaryEndsAt)
 
           <div class="flex flex-col gap-1">
             <div class="flex items-center justify-between text-[11px] text-ink-secondary">
-              <span>Redis Quota</span>
+              <span>{{ t('Redis Quota') }}</span>
               <span class="font-mono font-semibold tabular-nums">
-                {{ deal.remainingQuota }} / {{ deal.quotaLimit }} left
+                {{ t('{remainingQuota} / {quotaLimit} left', { remainingQuota: deal.remainingQuota, quotaLimit: deal.quotaLimit }) }}
               </span>
             </div>
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">

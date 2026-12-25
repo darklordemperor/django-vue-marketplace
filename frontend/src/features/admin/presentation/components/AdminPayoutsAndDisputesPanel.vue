@@ -6,6 +6,7 @@ import BaseCard from '@/core/design-system/BaseCard.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import type { DisputeTicket } from '@/features/orders/domain/entities/order'
 import type { PayoutRequest } from '@/features/payouts/domain/entities/payout'
 
@@ -34,7 +35,7 @@ async function reviewPayout(id: string, action: 'approve' | 'reject'): Promise<v
     )
     emit('updated')
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Payout review failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Payout review failed.')
   } finally {
     busyId.value = null
   }
@@ -49,12 +50,12 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
       id,
       decision,
       decision === 'approve_refund'
-        ? 'Approved RMA refund, restocked SKU, and clawed back seller ledger.'
-        : 'Dispute closed in favor of seller.',
+        ? t('Approved RMA refund, restocked SKU, and clawed back seller ledger.')
+        : t('Dispute closed in favor of seller.'),
     )
     emit('updated')
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Dispute resolution failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Dispute resolution failed.')
   } finally {
     busyId.value = null
   }
@@ -66,7 +67,7 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
     <BaseCard>
       <template #header>
         <h2 class="text-base font-bold text-ink-primary">
-          Seller Payout Approvals ({{ props.payoutRequests.length }})
+          {{ t('Seller Payout Approvals ({count})', { count: props.payoutRequests.length }) }}
         </h2>
       </template>
 
@@ -79,7 +80,7 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
       </div>
 
       <div v-if="props.payoutRequests.length === 0" class="py-4 text-sm text-ink-secondary">
-        No seller payout requests yet.
+        {{ t('No seller payout requests yet.') }}
       </div>
 
       <ul v-else class="divide-y divide-line-subtle text-sm">
@@ -100,7 +101,7 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
                       : 'danger'
                 "
               >
-                {{ req.status }}
+                {{ tLabel(req.status) }}
               </BaseBadge>
             </div>
             <div class="text-xs text-ink-secondary">
@@ -117,7 +118,7 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
               :loading="busyId === req.id"
               @click="reviewPayout(req.id, 'approve')"
             >
-              Approve &amp; Settle
+              {{ t('Approve & Settle') }}
             </BaseButton>
             <BaseButton
               variant="danger"
@@ -125,7 +126,7 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
               :loading="busyId === req.id"
               @click="reviewPayout(req.id, 'reject')"
             >
-              Reject
+              {{ t('Reject') }}
             </BaseButton>
           </div>
         </li>
@@ -135,12 +136,12 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
     <BaseCard>
       <template #header>
         <h2 class="text-base font-bold text-ink-primary">
-          RMA Dispute Mediation Queue ({{ props.disputes.length }})
+          {{ t('RMA Dispute Mediation Queue ({count})', { count: props.disputes.length }) }}
         </h2>
       </template>
 
       <div v-if="props.disputes.length === 0" class="py-4 text-sm text-ink-secondary">
-        No post-delivery RMA disputes awaiting review.
+        {{ t('No post-delivery RMA disputes awaiting review.') }}
       </div>
 
       <ul v-else class="divide-y divide-line-subtle text-sm">
@@ -158,12 +159,12 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
                     : 'warning'
               "
             >
-              {{ d.status.replace('_', ' ') }}
+              {{ tLabel(d.status) }}
             </BaseBadge>
           </div>
-          <p class="text-xs text-ink-secondary">Buyer: {{ d.reason }}</p>
+          <p class="text-xs text-ink-secondary">{{ t('Buyer: {reason}', { reason: d.reason }) }}</p>
           <p v-if="d.sellerResponse" class="text-xs text-ink-primary">
-            Seller: {{ d.sellerResponse }}
+            {{ t('Seller: {sellerResponse}', { sellerResponse: d.sellerResponse }) }}
           </p>
 
           <div
@@ -176,7 +177,7 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
               :loading="busyId === d.id"
               @click="resolveDispute(d.id, 'approve_refund')"
             >
-              Approve Refund &amp; Clawback
+              {{ t('Approve Refund & Clawback') }}
             </BaseButton>
             <BaseButton
               variant="secondary"
@@ -184,7 +185,7 @@ async function resolveDispute(id: string, decision: 'approve_refund' | 'reject')
               :loading="busyId === d.id"
               @click="resolveDispute(d.id, 'reject')"
             >
-              Reject Dispute
+              {{ t('Reject Dispute') }}
             </BaseButton>
           </div>
         </li>

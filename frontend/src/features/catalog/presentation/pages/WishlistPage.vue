@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
+import { t } from '@/core/i18n'
 import ProductCard from '../components/ProductCard.vue'
 import { useWishlistStore } from '../stores/wishlist.store'
 
@@ -18,26 +19,25 @@ onMounted(() => {
   <div class="flex min-w-0 flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold text-ink-primary">Saved Wishlist</h1>
+        <h1 class="text-2xl font-bold text-ink-primary">{{ t('Saved Wishlist') }}</h1>
         <p class="mt-1 text-sm text-ink-secondary">
-          Bookmark favorite products and receive automatic Outbox alerts when out-of-stock SKUs
-          restock.
+          {{ t('Bookmark favorite products and receive automatic Outbox alerts when out-of-stock SKUs restock.') }}
         </p>
       </div>
       <RouterLink to="/">
-        <BaseButton variant="secondary" size="sm">Browse Catalog</BaseButton>
+        <BaseButton variant="secondary" size="sm">{{ t('Browse Catalog') }}</BaseButton>
       </RouterLink>
     </div>
 
     <div v-if="wishlistStore.isLoading" class="py-10 text-center text-sm text-ink-secondary">
-      Loading saved items...
+      {{ t('Loading saved items...') }}
     </div>
 
     <BaseCard v-else-if="wishlistStore.entries.length === 0">
       <div class="py-8 text-center">
-        <h2 class="text-base font-bold text-ink-primary">Your wishlist is empty</h2>
+        <h2 class="text-base font-bold text-ink-primary">{{ t('Your wishlist is empty') }}</h2>
         <p class="mt-1 text-sm text-ink-secondary">
-          Click the heart icon on any product card to save it here.
+          {{ t('Click the heart icon on any product card to save it here.') }}
         </p>
       </div>
     </BaseCard>
@@ -46,7 +46,7 @@ onMounted(() => {
       <div v-for="entry in wishlistStore.entries" :key="entry.id" class="flex flex-col gap-2">
         <ProductCard :product="entry.product" />
         <div v-if="entry.notifyBackInStock" class="flex justify-end">
-          <BaseBadge variant="warning">Back-in-stock alert active</BaseBadge>
+          <BaseBadge variant="warning">{{ t('Back-in-stock alert active') }}</BaseBadge>
         </div>
       </div>
     </div>

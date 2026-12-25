@@ -5,6 +5,7 @@ import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import type { ProductImportJob } from '@/features/catalog/domain/entities/catalog'
 
 const props = defineProps<{
@@ -53,7 +54,7 @@ onMounted(async () => {
   try {
     await followJob(lastJob.value)
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Could not check the import.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Could not check the import.')
   } finally {
     isImporting.value = false
   }
@@ -75,7 +76,7 @@ async function handleImportPaste(): Promise<void> {
     })
     await followJob(job)
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'CSV import failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('CSV import failed.')
   } finally {
     isImporting.value = false
   }
@@ -91,7 +92,7 @@ async function handleFileChange(event: Event): Promise<void> {
     const { catalogRepository } = getContainer()
     await followJob(await catalogRepository.importSellerCsv({ file }))
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'CSV file import failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('CSV file import failed.')
   } finally {
     isImporting.value = false
     input.value = ''
@@ -108,7 +109,7 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
     const res = await fetch(`${baseUrl}${path}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
-    if (!res.ok) throw new Error(`Export failed (${res.status})`)
+    if (!res.ok) throw new Error(t('Export failed ({status})', { status: res.status }))
     const blob = await res.blob()
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -117,7 +118,7 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
     a.click()
     URL.revokeObjectURL(url)
   } catch (err) {
-    errorMessage.value = err instanceof Error ? err.message : 'Export failed.'
+    errorMessage.value = err instanceof Error ? tMessage(err.message) : t('Export failed.')
   } finally {
     isExporting.value = false
   }
@@ -130,11 +131,10 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-ink-primary">
-            Bulk CSV Catalog Import &amp; Streaming Exports
+            {{ t('Bulk CSV Catalog Import & Streaming Exports') }}
           </h2>
           <p class="text-xs text-ink-secondary">
-            Validate &amp; import up to 200 SKUs per CSV batch with row-level error reports, or
-            stream CSV exports.
+            {{ t('Validate & import up to 200 SKUs per CSV batch with row-level error reports, or stream CSV exports.') }}
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -144,7 +144,7 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
             :loading="isExporting"
             @click="downloadCsv('/catalog/seller/exports/products.csv', 'seller-products.csv')"
           >
-            Export Products CSV
+            {{ t('Export Products CSV') }}
           </BaseButton>
           <BaseButton
             variant="secondary"
@@ -152,7 +152,7 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
             :loading="isExporting"
             @click="downloadCsv('/orders/seller/exports/sub-orders.csv', 'seller-sub-orders.csv')"
           >
-            Export Shipments CSV
+            {{ t('Export Shipments CSV') }}
           </BaseButton>
         </div>
       </div>
@@ -161,7 +161,7 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
     <div class="flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <label for="seller-csv-paste" class="text-xs font-semibold text-ink-primary">
-          Paste CSV Rows or Upload .csv File
+          {{ t('Paste CSV Rows or Upload .csv File') }}
         </label>
         <input
           type="file"
@@ -180,10 +180,10 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
 
       <div class="flex items-center justify-between">
         <span class="text-[11px] text-ink-muted">
-          Columns: name, category_slug, sku_code, price_thb, initial_stock, description, attributes
+          {{ t('Columns: name, category_slug, sku_code, price_thb, initial_stock, description, attributes') }}
         </span>
         <BaseButton size="sm" :loading="isImporting" @click="handleImportPaste">
-          Run CSV Import
+          {{ t('Run CSV Import') }}
         </BaseButton>
       </div>
 
@@ -200,24 +200,24 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
         class="rounded-control border border-line-subtle bg-surface-subtle p-3 text-xs"
       >
         <div class="flex items-center justify-between">
-          <span class="font-bold text-ink-primary">Last Job: {{ lastJob.filename }}</span>
+          <span class="font-bold text-ink-primary">{{ t('Last Job: {filename}', { filename: lastJob.filename }) }}</span>
           <BaseBadge v-if="isRunning(lastJob)" variant="neutral">
-            Importing {{ lastJob.importedCount + lastJob.failedCount }} of {{ lastJob.totalRows }}
+            {{ t('Importing {doneCount} of {totalRows}', { doneCount: lastJob.importedCount + lastJob.failedCount, totalRows: lastJob.totalRows }) }}
           </BaseBadge>
           <BaseBadge v-else :variant="lastJob.failedCount === 0 ? 'success' : 'warning'">
-            {{ lastJob.importedCount }} imported / {{ lastJob.failedCount }} failed
+            {{ t('{importedCount} imported / {failedCount} failed', { importedCount: lastJob.importedCount, failedCount: lastJob.failedCount }) }}
           </BaseBadge>
         </div>
         <ul v-if="lastJob.rowErrors.length > 0" class="mt-2 list-disc pl-4 text-status-danger-fg">
           <li v-for="e in lastJob.rowErrors" :key="`${e.rowNumber}-${e.skuCode}`">
-            Row {{ e.rowNumber }} ({{ e.skuCode || 'no SKU' }}): {{ e.error }}
+            {{ t('Row {rowNumber} ({skuCode}): {error}', { rowNumber: e.rowNumber, skuCode: e.skuCode || t('no SKU'), error: tMessage(e.error) }) }}
           </li>
         </ul>
       </div>
 
       <div v-if="props.jobs.length > 0" class="border-t border-line-subtle pt-3">
         <h3 class="mb-2 text-xs font-bold uppercase tracking-wide text-ink-secondary">
-          Recent Import Jobs ({{ props.jobs.length }})
+          {{ t('Recent Import Jobs ({count})', { count: props.jobs.length }) }}
         </h3>
         <ul class="divide-y divide-line-subtle text-xs">
           <li
@@ -227,7 +227,7 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
           >
             <span class="font-mono text-ink-primary">{{ j.filename }}</span>
             <span class="text-ink-secondary">
-              {{ j.importedCount }}/{{ j.totalRows }} ok ({{ j.status }})
+              {{ t('{importedCount}/{totalRows} ok ({status})', { importedCount: j.importedCount, totalRows: j.totalRows, status: tLabel(j.status) }) }}
             </span>
           </li>
         </ul>

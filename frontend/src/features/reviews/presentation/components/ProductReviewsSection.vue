@@ -7,6 +7,7 @@ import BaseInput from '@/core/design-system/BaseInput.vue'
 import StarRating from '@/core/design-system/StarRating.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
+import { formatDate, t, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import type { ProductReviewsOverview } from '../../domain/entities/review'
 
@@ -48,10 +49,10 @@ async function handleSubmitReview(): Promise<void> {
     title.value = ''
     comment.value = ''
     rating.value = 5
-    successMessage.value = 'Thank you! Your verified buyer review has been published.'
+    successMessage.value = t('Thank you! Your verified buyer review has been published.')
     await loadReviews()
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Unable to submit review.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Unable to submit review.')
   } finally {
     isSubmitting.value = false
   }
@@ -66,7 +67,7 @@ onMounted(loadReviews)
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-3">
-          <h2 class="text-base font-bold text-ink-primary">Verified Buyer Reviews</h2>
+          <h2 class="text-base font-bold text-ink-primary">{{ t('Verified Buyer Reviews') }}</h2>
           <BaseBadge v-if="overview && overview.reviewCount > 0" variant="brand">
             {{ overview.averageRating.toFixed(1) }} / 5 ({{ overview.reviewCount }})
           </BaseBadge>
@@ -86,8 +87,8 @@ onMounted(loadReviews)
         @submit.prevent="handleSubmitReview"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-sm font-semibold text-ink-primary">Write a Verified Review</span>
-          <StarRating v-model="rating" label="Your star rating" />
+          <span class="text-sm font-semibold text-ink-primary">{{ t('Write a Verified Review') }}</span>
+          <StarRating v-model="rating" :label="t('Your star rating')" />
         </div>
 
         <div
@@ -107,34 +108,34 @@ onMounted(loadReviews)
         <BaseInput
           id="review-title"
           v-model="title"
-          label="Headline"
-          placeholder="Solid build quality & fast delivery"
+          :label="t('Headline')"
+          :placeholder="t('Solid build quality & fast delivery')"
           required
         />
 
         <div class="flex flex-col gap-1">
           <label for="review-comment" class="text-sm font-medium text-ink-primary">
-            Review details
+            {{ t('Review details') }}
           </label>
           <textarea
             id="review-comment"
             v-model="comment"
             rows="2"
             required
-            placeholder="Share your experience with this product (requires a delivered order)..."
+            :placeholder="t('Share your experience with this product (requires a delivered order)...')"
             class="rounded-control border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink-primary"
           />
         </div>
 
         <div>
           <BaseButton type="submit" size="sm" :loading="isSubmitting">
-            Publish Verified Review
+            {{ t('Publish Verified Review') }}
           </BaseButton>
         </div>
       </form>
 
       <div v-if="!overview || overview.reviews.length === 0" class="py-4 text-sm text-ink-secondary">
-        No verified reviews yet. Buyers with a delivered shipment can leave the first review.
+        {{ t('No verified reviews yet. Buyers with a delivered shipment can leave the first review.') }}
       </div>
 
       <ul v-else class="divide-y divide-line-subtle">
@@ -142,13 +143,13 @@ onMounted(loadReviews)
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-sm font-bold text-ink-primary">{{ rev.title }}</span>
-              <BaseBadge variant="success">Verified Purchase</BaseBadge>
+              <BaseBadge variant="success">{{ t('Verified Purchase') }}</BaseBadge>
             </div>
             <StarRating :model-value="rev.rating" readonly />
           </div>
           <p class="text-sm text-ink-secondary">{{ rev.comment }}</p>
           <span class="text-xs text-ink-muted">
-            By {{ rev.buyerName }} &middot; {{ new Date(rev.createdAt).toLocaleDateString() }}
+            {{ t('By {buyerName} · {date}', { buyerName: rev.buyerName, date: formatDate(rev.createdAt) }) }}
           </span>
         </li>
       </ul>

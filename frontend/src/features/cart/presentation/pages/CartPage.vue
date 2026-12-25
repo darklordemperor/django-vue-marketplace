@@ -5,6 +5,7 @@ import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import { useCartStore } from '../stores/cart.store'
 
@@ -29,13 +30,13 @@ function goToCheckout(): void {
   <div class="flex flex-col gap-6">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-ink-primary">Shopping Cart</h1>
+        <h1 class="text-2xl font-bold text-ink-primary">{{ t('Shopping Cart') }}</h1>
         <p class="mt-1 text-sm text-ink-secondary">
-          Items are grouped by vendor store so each seller ships independently.
+          {{ t('Items are grouped by vendor store so each seller ships independently.') }}
         </p>
       </div>
       <BaseBadge :variant="authStore.isAuthenticated ? 'success' : 'warning'">
-        {{ authStore.isAuthenticated ? 'Synced Server Cart' : 'Guest Browser Cart' }}
+        {{ authStore.isAuthenticated ? t('Synced Server Cart') : t('Guest Browser Cart') }}
       </BaseBadge>
     </div>
 
@@ -44,18 +45,18 @@ function goToCheckout(): void {
       role="alert"
       class="rounded-control bg-status-danger-bg px-4 py-3 text-sm font-medium text-status-danger-fg"
     >
-      {{ cartStore.errorMessage }}
+      {{ tMessage(cartStore.errorMessage) }}
     </div>
 
     <BaseCard v-if="cartStore.totalItems === 0">
       <div class="py-10 text-center">
-        <h2 class="text-base font-bold text-ink-primary">Your cart is empty</h2>
+        <h2 class="text-base font-bold text-ink-primary">{{ t('Your cart is empty') }}</h2>
         <p class="mt-1 text-sm text-ink-secondary">
-          Browse verified vendor storefronts and add SKU variants to get started.
+          {{ t('Browse verified vendor storefronts and add SKU variants to get started.') }}
         </p>
         <div class="mt-5">
           <RouterLink to="/">
-            <BaseButton>Explore Storefront</BaseButton>
+            <BaseButton>{{ t('Explore Storefront') }}</BaseButton>
           </RouterLink>
         </div>
       </div>
@@ -67,10 +68,10 @@ function goToCheckout(): void {
           <template #header>
             <div class="flex items-center justify-between">
               <span class="text-sm font-bold text-ink-primary">
-                Store: {{ group.storeName }}
+                {{ t('Store: {storeName}', { storeName: group.storeName }) }}
               </span>
               <span class="text-xs font-semibold text-ink-secondary">
-                Shipment Subtotal: {{ formatSatangToThb(group.subtotalSatang) }}
+                {{ t('Shipment Subtotal: {amount}', { amount: formatSatangToThb(group.subtotalSatang) }) }}
               </span>
             </div>
           </template>
@@ -100,13 +101,13 @@ function goToCheckout(): void {
                   </span>
                 </div>
                 <div class="mt-1 text-sm font-semibold text-brand-700">
-                  {{ formatSatangToThb(item.unitPriceSatang) }} each
+                  {{ t('{amount} each', { amount: formatSatangToThb(item.unitPriceSatang) }) }}
                 </div>
                 <BaseBadge
                   v-if="!item.isStockSufficient"
                   variant="danger"
                 >
-                  Only {{ item.availableQty }} left in stock
+                  {{ t('Only {availableQty} left in stock', { availableQty: item.availableQty }) }}
                 </BaseBadge>
               </div>
 
@@ -134,7 +135,7 @@ function goToCheckout(): void {
                   :disabled="cartStore.isLoading"
                   @click="cartStore.removeItem(item.skuId)"
                 >
-                  Remove
+                  {{ t('Remove') }}
                 </BaseButton>
               </div>
             </li>
@@ -145,16 +146,16 @@ function goToCheckout(): void {
       <div>
         <BaseCard>
           <template #header>
-            <h2 class="text-base font-bold text-ink-primary">Order Split Summary</h2>
+            <h2 class="text-base font-bold text-ink-primary">{{ t('Order Split Summary') }}</h2>
           </template>
 
           <div class="flex flex-col gap-3 text-sm">
             <div class="flex justify-between text-ink-secondary">
-              <span>Total Items</span>
+              <span>{{ t('Total Items') }}</span>
               <span class="font-semibold text-ink-primary">{{ cartStore.totalItems }}</span>
             </div>
             <div class="flex justify-between text-ink-secondary">
-              <span>Seller Shipments</span>
+              <span>{{ t('Seller Shipments') }}</span>
               <span class="font-semibold text-ink-primary">
                 {{ cartStore.vendorGroups.length }}
               </span>
@@ -162,7 +163,7 @@ function goToCheckout(): void {
             <div
               class="flex justify-between border-t border-line-subtle pt-3 text-base font-bold text-ink-primary"
             >
-              <span>Grand Total</span>
+              <span>{{ t('Grand Total') }}</span>
               <span class="text-brand-700">
                 {{ formatSatangToThb(cartStore.subtotalSatang) }}
               </span>
@@ -172,8 +173,8 @@ function goToCheckout(): void {
               <BaseButton full-width @click="goToCheckout">
                 {{
                   authStore.isAuthenticated
-                    ? 'Proceed to Checkout'
-                    : 'Sign in & Merge Cart to Checkout'
+                    ? t('Proceed to Checkout')
+                    : t('Sign in & Merge Cart to Checkout')
                 }}
               </BaseButton>
             </div>

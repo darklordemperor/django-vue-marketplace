@@ -8,6 +8,7 @@ import BaseInput from '@/core/design-system/BaseInput.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tMessage } from '@/core/i18n'
 import type { SavedShippingAddress } from '@/features/auth/domain/entities/address'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import { useCartStore } from '@/features/cart/presentation/stores/cart.store'
@@ -64,7 +65,7 @@ async function handleApplyCoupon(): Promise<void> {
     appliedPreview.value = await orderRepository.previewCoupon(couponInput.value.trim())
   } catch (err) {
     appliedPreview.value = null
-    couponError.value = err instanceof AppError ? err.message : 'Invalid coupon code.'
+    couponError.value = err instanceof AppError ? tMessage(err.message) : t('Invalid coupon code.')
   } finally {
     isCheckingCoupon.value = false
   }
@@ -126,7 +127,7 @@ async function handlePlaceOrder(): Promise<void> {
     cartStore.resetLocalState()
     await router.push(`/orders/${created.id}`)
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Checkout failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Checkout failed.')
   } finally {
     isSubmitting.value = false
   }
@@ -139,14 +140,14 @@ async function handlePlaceOrder(): Promise<void> {
       <BaseCard>
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h1 class="text-xl font-bold text-ink-primary">Checkout &amp; Stock Reservation</h1>
-            <BaseBadge variant="brand">Idempotent Atomic Transaction</BaseBadge>
+            <h1 class="text-xl font-bold text-ink-primary">{{ t('Checkout & Stock Reservation') }}</h1>
+            <BaseBadge variant="brand">{{ t('Idempotent Atomic Transaction') }}</BaseBadge>
           </div>
         </template>
 
         <div v-if="savedAddresses.length > 0" class="mb-5 flex flex-col gap-2">
           <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
-            Saved Shipping Addresses
+            {{ t('Saved Shipping Addresses') }}
           </span>
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
@@ -163,7 +164,7 @@ async function handlePlaceOrder(): Promise<void> {
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="font-bold text-ink-primary">{{ addr.label }}</span>
-                <BaseBadge v-if="addr.isDefault" variant="success">Default</BaseBadge>
+                <BaseBadge v-if="addr.isDefault" variant="success">{{ t('Default') }}</BaseBadge>
               </div>
               <span class="text-ink-secondary">{{ addr.recipientName }} ({{ addr.phone }})</span>
               <span class="truncate text-ink-muted">
@@ -186,14 +187,14 @@ async function handlePlaceOrder(): Promise<void> {
             <BaseInput
               id="chk-recipient"
               v-model="recipientName"
-              label="Recipient name"
+              :label="t('Recipient name')"
               required
               @update:model-value="selectedAddressId = null"
             />
             <BaseInput
               id="chk-phone"
               v-model="phone"
-              label="Phone number"
+              :label="t('Phone number')"
               required
               @update:model-value="selectedAddressId = null"
             />
@@ -202,7 +203,7 @@ async function handlePlaceOrder(): Promise<void> {
           <BaseInput
             id="chk-address"
             v-model="addressLine"
-            label="Street address"
+            :label="t('Street address')"
             placeholder="99/1 Sukhumvit Road, Khlong Toei"
             required
             @update:model-value="selectedAddressId = null"
@@ -212,14 +213,14 @@ async function handlePlaceOrder(): Promise<void> {
             <BaseInput
               id="chk-province"
               v-model="province"
-              label="Province"
+              :label="t('Province')"
               required
               @update:model-value="selectedAddressId = null"
             />
             <BaseInput
               id="chk-postal"
               v-model="postalCode"
-              label="Postal code"
+              :label="t('Postal code')"
               required
               @update:model-value="selectedAddressId = null"
             />
@@ -230,7 +231,7 @@ async function handlePlaceOrder(): Promise<void> {
             class="flex flex-wrap items-center gap-2 text-xs text-ink-secondary"
           >
             <input v-model="saveAddressToBook" type="checkbox" class="size-4" />
-            Save to my address book as
+            {{ t('Save to my address book as') }}
             <input
               v-model="addressLabel"
               type="text"
@@ -239,12 +240,12 @@ async function handlePlaceOrder(): Promise<void> {
           </label>
 
           <p class="text-xs text-ink-muted">
-            Placing this order locks SKU inventory for 15 minutes and splits items into
-            <strong>{{ cartStore.vendorGroups.length }}</strong> independent seller sub-orders.
+            {{ t('Placing this order locks SKU inventory for 15 minutes and splits items into') }}
+            <strong>{{ cartStore.vendorGroups.length }}</strong> {{ t('independent seller sub-orders.') }}
           </p>
 
           <BaseButton type="submit" :loading="isSubmitting" full-width>
-            Reserve Stock &amp; Place Order ({{ formatSatangToThb(payableTotalSatang) }})
+            {{ t('Reserve Stock & Place Order ({amount})', { amount: formatSatangToThb(payableTotalSatang) }) }}
           </BaseButton>
         </form>
       </BaseCard>
@@ -253,14 +254,14 @@ async function handlePlaceOrder(): Promise<void> {
     <div class="flex flex-col gap-4">
       <BaseCard>
         <template #header>
-          <h2 class="text-base font-bold text-ink-primary">Promo Code</h2>
+          <h2 class="text-base font-bold text-ink-primary">{{ t('Promo Code') }}</h2>
         </template>
         <div class="flex flex-col gap-2">
           <div class="flex gap-2">
             <input
               v-model="couponInput"
               type="text"
-              aria-label="Promo code"
+              :aria-label="t('Promo code')"
               placeholder="e.g. WELCOME10"
               class="w-full min-w-0 rounded-control border border-line-strong bg-surface-card px-3 py-2 font-mono text-xs text-ink-primary uppercase"
             />
@@ -270,7 +271,7 @@ async function handlePlaceOrder(): Promise<void> {
               :loading="isCheckingCoupon"
               @click="handleApplyCoupon"
             >
-              Apply
+              {{ t('Apply') }}
             </BaseButton>
           </div>
           <p v-if="couponError" class="text-xs font-medium text-status-danger-fg">
@@ -283,14 +284,14 @@ async function handlePlaceOrder(): Promise<void> {
             <span>
               {{ appliedPreview.couponCode }} (-{{ formatSatangToThb(appliedPreview.discountSatang) }})
             </span>
-            <button type="button" class="underline" @click="clearCoupon">Remove</button>
+            <button type="button" class="underline" @click="clearCoupon">{{ t('Remove') }}</button>
           </div>
         </div>
       </BaseCard>
 
       <BaseCard>
         <template #header>
-          <h2 class="text-base font-bold text-ink-primary">Vendor Shipments Preview</h2>
+          <h2 class="text-base font-bold text-ink-primary">{{ t('Vendor Shipments Preview') }}</h2>
         </template>
 
         <div class="flex flex-col gap-4 text-sm">
@@ -310,20 +311,20 @@ async function handlePlaceOrder(): Promise<void> {
 
           <div class="flex flex-col gap-1.5 border-t border-line-subtle pt-3">
             <div class="flex justify-between text-xs text-ink-secondary">
-              <span>Subtotal</span>
+              <span>{{ t('Subtotal') }}</span>
               <span class="font-mono tabular-nums">{{ formatSatangToThb(cartStore.subtotalSatang) }}</span>
             </div>
             <div
               v-if="appliedPreview"
               class="flex justify-between text-xs font-semibold text-status-success-fg"
             >
-              <span>Coupon ({{ appliedPreview.couponCode }})</span>
+              <span>{{ t('Coupon ({couponCode})', { couponCode: appliedPreview.couponCode }) }}</span>
               <span class="font-mono tabular-nums">
                 -{{ formatSatangToThb(appliedPreview.discountSatang) }}
               </span>
             </div>
             <div class="flex justify-between font-bold">
-              <span>Total</span>
+              <span>{{ t('Total') }}</span>
               <span class="font-mono tabular-nums text-brand-700">
                 {{ formatSatangToThb(payableTotalSatang) }}
               </span>

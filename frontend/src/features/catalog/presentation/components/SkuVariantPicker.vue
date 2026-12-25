@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import { formatSatangToThb } from '@/core/format/money'
+import { t } from '@/core/i18n'
 import type { ProductSku } from '../../domain/entities/catalog'
 
 const selectedSkuId = defineModel<string>({ required: true })
@@ -12,7 +13,7 @@ defineProps<{
 function formatAttributes(attrs: Readonly<Record<string, string>>): string {
   const entries = Object.entries(attrs)
   if (entries.length === 0) {
-    return 'Standard Edition'
+    return t('Standard Edition')
   }
   return entries.map(([k, v]) => `${k}: ${v}`).join(' • ')
 }
@@ -20,7 +21,7 @@ function formatAttributes(attrs: Readonly<Record<string, string>>): string {
 
 <template>
   <div class="flex flex-col gap-2.5">
-    <span class="text-sm font-semibold text-ink-primary">Select SKU Variant</span>
+    <span class="text-sm font-semibold text-ink-primary">{{ t('Select SKU Variant') }}</span>
     <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
       <button
         v-for="sku in skus"
@@ -39,7 +40,7 @@ function formatAttributes(attrs: Readonly<Record<string, string>>): string {
             {{ sku.skuCode }}
           </span>
           <BaseBadge :variant="sku.availableQty > 0 ? 'success' : 'danger'">
-            {{ sku.availableQty > 0 ? `${sku.availableQty} left` : 'Sold out' }}
+            {{ sku.availableQty > 0 ? t('{count} left', { count: sku.availableQty }) : t('Sold out') }}
           </BaseBadge>
         </div>
         <span class="text-sm font-medium text-ink-primary">

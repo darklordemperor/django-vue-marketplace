@@ -7,6 +7,7 @@ import BaseSelect, { type SelectOption } from '@/core/design-system/BaseSelect.v
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { parseThbToSatang } from '@/core/format/money'
+import { t, tMessage } from '@/core/i18n'
 import type { Category, ProductDetail } from '@/features/catalog/domain/entities/catalog'
 
 const props = defineProps<{
@@ -115,7 +116,7 @@ async function handleCreate(): Promise<void> {
     })
     emit('created', created)
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Unable to create product.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Unable to create product.')
   } finally {
     isSubmitting.value = false
   }
@@ -125,7 +126,7 @@ async function handleCreate(): Promise<void> {
 <template>
   <BaseCard>
     <template #header>
-      <h2 class="text-base font-bold text-ink-primary">Create Product + JSONB SKU Variants</h2>
+      <h2 class="text-base font-bold text-ink-primary">{{ t('Create Product + JSONB SKU Variants') }}</h2>
     </template>
 
     <form class="flex flex-col gap-4" @submit.prevent="handleCreate">
@@ -141,7 +142,7 @@ async function handleCreate(): Promise<void> {
         <BaseInput
           id="seller-prod-name"
           v-model="name"
-          label="Product title"
+          :label="t('Product title')"
           placeholder="Studio Planar Headphones X1"
           required
         />
@@ -149,8 +150,8 @@ async function handleCreate(): Promise<void> {
         <BaseSelect
           id="seller-prod-cat"
           v-model="categoryId"
-          label="Category"
-          placeholder="Select category"
+          :label="t('Category')"
+          :placeholder="t('Select category')"
           :options="categoryOptions"
           required
         />
@@ -158,7 +159,7 @@ async function handleCreate(): Promise<void> {
 
       <div class="flex flex-col gap-1.5">
         <label for="seller-prod-desc" class="text-sm font-medium text-ink-primary">
-          Description
+          {{ t('Description') }}
         </label>
         <textarea
           id="seller-prod-desc"
@@ -170,7 +171,7 @@ async function handleCreate(): Promise<void> {
 
       <div class="flex flex-col gap-2 rounded-control border border-dashed border-line-strong bg-surface-muted p-4">
         <label for="seller-prod-image" class="text-sm font-medium text-ink-primary">
-          Product Cover Image (PNG / JPEG / WebP, max 5 MB)
+          {{ t('Product Cover Image (PNG / JPEG / WebP, max 5 MB)') }}
         </label>
         <div class="flex flex-wrap items-center gap-4">
           <input
@@ -183,7 +184,7 @@ async function handleCreate(): Promise<void> {
           <img
             v-if="imagePreviewUrl"
             :src="imagePreviewUrl"
-            alt="Selected product cover preview"
+            :alt="t('Selected product cover preview')"
             class="h-14 w-24 rounded-control border border-line-subtle object-cover"
           />
         </div>
@@ -191,8 +192,8 @@ async function handleCreate(): Promise<void> {
 
       <div class="flex flex-col gap-3 rounded-control border border-line-subtle bg-surface-muted p-4">
         <div class="flex items-center justify-between">
-          <span class="text-sm font-bold text-ink-primary">SKU Variants (PostgreSQL JSONB)</span>
-          <BaseButton variant="secondary" size="sm" @click="addSkuRow">+ Add Variant</BaseButton>
+          <span class="text-sm font-bold text-ink-primary">{{ t('SKU Variants (PostgreSQL JSONB)') }}</span>
+          <BaseButton variant="secondary" size="sm" @click="addSkuRow">{{ t('+ Add Variant') }}</BaseButton>
         </div>
 
         <div
@@ -203,28 +204,28 @@ async function handleCreate(): Promise<void> {
           <BaseInput
             :id="`sku-code-${idx}`"
             v-model="row.skuCode"
-            label="SKU Code"
+            :label="t('SKU Code')"
             placeholder="PLANAR-BLK-01"
             required
           />
           <BaseInput
             :id="`sku-price-${idx}`"
             v-model="row.priceThb"
-            label="Price (THB)"
+            :label="t('Price (THB)')"
             placeholder="12900"
             required
           />
           <BaseInput
             :id="`sku-stock-${idx}`"
             v-model="row.initialStock"
-            label="Initial Stock"
+            :label="t('Initial Stock')"
             placeholder="10"
             required
           />
           <BaseInput
             :id="`sku-attrs-${idx}`"
             v-model="row.attrText"
-            label="JSONB key=value"
+            :label="t('JSONB key=value')"
             placeholder="color=Black, cable=4.4mm"
           />
           <BaseButton
@@ -233,18 +234,18 @@ async function handleCreate(): Promise<void> {
             :disabled="skuRows.length <= 1"
             @click="removeSkuRow(idx)"
           >
-            Remove
+            {{ t('Remove') }}
           </BaseButton>
         </div>
       </div>
 
       <label class="flex items-center gap-2 text-sm text-ink-primary">
         <input v-model="publishImmediately" type="checkbox" class="size-4" />
-        Publish immediately to storefront
+        {{ t('Publish immediately to storefront') }}
       </label>
 
       <div>
-        <BaseButton type="submit" :loading="isSubmitting">Save Product & Provision Stock</BaseButton>
+        <BaseButton type="submit" :loading="isSubmitting">{{ t('Save Product & Provision Stock') }}</BaseButton>
       </div>
     </form>
   </BaseCard>

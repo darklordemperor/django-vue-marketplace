@@ -2,6 +2,7 @@
 import { onMounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import BaseCard from '@/core/design-system/BaseCard.vue'
+import { t } from '@/core/i18n'
 import { useCartStore } from '@/features/cart/presentation/stores/cart.store'
 import LoginForm from '../components/LoginForm.vue'
 import { useAuthStore } from '../stores/auth.store'
@@ -30,9 +31,9 @@ async function handleLogin(payload: { email: string; password: string }): Promis
   <div class="mx-auto max-w-md py-10">
     <BaseCard>
       <template #header>
-        <h1 class="text-xl font-bold text-ink-primary">Sign in to Marketplace</h1>
+        <h1 class="text-xl font-bold text-ink-primary">{{ t('Sign in to Marketplace') }}</h1>
         <p class="mt-1 text-sm text-ink-secondary">
-          Access your orders, seller portal, or platform dashboard.
+          {{ t('Access your orders, seller portal, or platform dashboard.') }}
         </p>
       </template>
 
@@ -45,9 +46,9 @@ async function handleLogin(payload: { email: string; password: string }): Promis
 
       <template #footer>
         <p class="text-center text-sm text-ink-secondary">
-          New to the marketplace?
+          {{ t('New to the marketplace?') }}
           <RouterLink to="/auth/register" class="font-semibold text-brand-600 hover:text-brand-700">
-            Create an account
+            {{ t('Create an account') }}
           </RouterLink>
         </p>
       </template>

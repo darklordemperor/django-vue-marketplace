@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseInput from '@/core/design-system/BaseInput.vue'
+import { t, tMessage } from '@/core/i18n'
 
 defineProps<{
   loading: boolean
@@ -33,13 +34,13 @@ function onSubmit(): void {
       role="alert"
       class="rounded-control border border-status-danger-fg/30 bg-status-danger-bg px-4 py-3 text-sm font-medium text-status-danger-fg"
     >
-      {{ errorMessage }}
+      {{ tMessage(errorMessage) }}
     </div>
 
     <BaseInput
       id="register-full-name"
       v-model="fullName"
-      label="Full name"
+      :label="t('Full name')"
       autocomplete="name"
       placeholder="Somchai Jaidee"
       :error="fieldErrors.full_name?.[0]"
@@ -49,7 +50,7 @@ function onSubmit(): void {
     <BaseInput
       id="register-email"
       v-model="email"
-      label="Email address"
+      :label="t('Email address')"
       type="email"
       autocomplete="email"
       placeholder="you@example.com"
@@ -60,14 +61,14 @@ function onSubmit(): void {
     <BaseInput
       id="register-password"
       v-model="password"
-      label="Password"
+      :label="t('Password')"
       type="password"
       autocomplete="new-password"
-      placeholder="At least 8 characters"
+      :placeholder="t('At least 8 characters')"
       :error="fieldErrors.password?.[0]"
       required
     />
 
-    <BaseButton type="submit" :loading="loading" full-width> Create customer account </BaseButton>
+    <BaseButton type="submit" :loading="loading" full-width> {{ t('Create customer account') }} </BaseButton>
   </form>
 </template>

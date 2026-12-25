@@ -6,6 +6,7 @@ import BaseCard from '@/core/design-system/BaseCard.vue'
 import BaseInput from '@/core/design-system/BaseInput.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
+import { t, tLabel, tMessage } from '@/core/i18n'
 import type { StockItem, StockMovement } from '@/features/inventory/domain/entities/inventory'
 
 defineProps<{
@@ -41,7 +42,7 @@ async function submitAdjustment(): Promise<void> {
     movements.value = await inventoryRepository.listSkuMovements(activeSkuId.value)
     emit('adjusted')
   } catch (err) {
-    errorMessage.value = err instanceof AppError ? err.message : 'Stock adjustment failed.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Stock adjustment failed.')
   } finally {
     isBusy.value = false
   }
@@ -52,23 +53,23 @@ async function submitAdjustment(): Promise<void> {
   <BaseCard>
     <template #header>
       <h2 class="text-base font-bold text-ink-primary">
-        Inventory Balances & Immutable Movement Ledger
+        {{ t('Inventory Balances & Immutable Movement Ledger') }}
       </h2>
     </template>
 
     <div v-if="items.length === 0" class="py-4 text-sm text-ink-secondary">
-      No SKU stock items provisioned yet. Create a product above to initialize stock.
+      {{ t('No SKU stock items provisioned yet. Create a product above to initialize stock.') }}
     </div>
 
     <div v-else class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="border-b border-line-subtle text-xs text-ink-muted uppercase">
           <tr>
-            <th class="py-2.5 pr-4">SKU Code</th>
-            <th class="py-2.5 pr-4">Product</th>
-            <th class="py-2.5 pr-4">Available</th>
-            <th class="py-2.5 pr-4">Reserved</th>
-            <th class="py-2.5">Actions</th>
+            <th class="py-2.5 pr-4">{{ t('SKU Code') }}</th>
+            <th class="py-2.5 pr-4">{{ t('Product') }}</th>
+            <th class="py-2.5 pr-4">{{ t('Available') }}</th>
+            <th class="py-2.5 pr-4">{{ t('Reserved') }}</th>
+            <th class="py-2.5">{{ t('Actions') }}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-line-subtle">
@@ -83,7 +84,7 @@ async function submitAdjustment(): Promise<void> {
             <td class="py-3 pr-4 text-ink-secondary">{{ item.reservedQty }}</td>
             <td class="py-3">
               <BaseButton variant="secondary" size="sm" @click="openLedger(item.skuId)">
-                Adjust / Ledger
+                {{ t('Adjust / Ledger') }}
               </BaseButton>
             </td>
           </tr>
@@ -95,7 +96,7 @@ async function submitAdjustment(): Promise<void> {
       v-if="activeSkuId"
       class="mt-6 rounded-control border border-line-subtle bg-surface-muted p-4"
     >
-      <h3 class="text-sm font-bold text-ink-primary">Row-Locked Stock Adjustment & Audit Log</h3>
+      <h3 class="text-sm font-bold text-ink-primary">{{ t('Row-Locked Stock Adjustment & Audit Log') }}</h3>
 
       <div
         v-if="errorMessage"
@@ -112,11 +113,11 @@ async function submitAdjustment(): Promise<void> {
         <BaseInput
           id="adj-delta"
           v-model="deltaInput"
-          label="Delta Qty (+restock / -deduct)"
+          :label="t('Delta Qty (+restock / -deduct)')"
           required
         />
-        <BaseInput id="adj-reason" v-model="reasonInput" label="Audit Reason" required />
-        <BaseButton type="submit" size="sm" :loading="isBusy">Apply Atomic Adjustment</BaseButton>
+        <BaseInput id="adj-reason" v-model="reasonInput" :label="t('Audit Reason')" required />
+        <BaseButton type="submit" size="sm" :loading="isBusy">{{ t('Apply Atomic Adjustment') }}</BaseButton>
       </form>
 
       <ul class="mt-4 divide-y divide-line-subtle text-xs">
@@ -126,12 +127,11 @@ async function submitAdjustment(): Promise<void> {
           class="flex items-center justify-between py-2"
         >
           <div>
-            <BaseBadge variant="neutral">{{ mv.movementType }}</BaseBadge>
-            <span class="ml-2 text-ink-primary">{{ mv.reason }}</span>
+            <BaseBadge variant="neutral">{{ tLabel(mv.movementType) }}</BaseBadge>
+            <span class="ml-2 text-ink-primary">{{ tMessage(mv.reason) }}</span>
           </div>
           <span class="font-mono font-semibold">
-            {{ mv.deltaQty > 0 ? `+${mv.deltaQty}` : mv.deltaQty }} &rarr; bal
-            {{ mv.balanceAfter }}
+            {{ t('{deltaQty} → bal {balanceAfter}', { deltaQty: mv.deltaQty > 0 ? `+${mv.deltaQty}` : mv.deltaQty, balanceAfter: mv.balanceAfter }) }}
           </span>
         </li>
       </ul>

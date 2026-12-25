@@ -8,6 +8,7 @@ import BaseSelect, { type SelectOption } from '@/core/design-system/BaseSelect.v
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
+import { t, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import type {
   AutocompleteSuggestion,
@@ -23,12 +24,12 @@ import ProductCard from '../components/ProductCard.vue'
 import { useDebouncedRef } from '../composables/useDebounce'
 import { useIntersectionObserver } from '../composables/useIntersectionObserver'
 
-const ORDERING_OPTIONS: readonly SelectOption[] = [
-  { value: 'newest', label: 'Newest arrivals' },
-  { value: 'price_asc', label: 'Price: Low to High' },
-  { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'name_asc', label: 'Name: A – Z' },
-]
+const orderingOptions = computed<readonly SelectOption[]>(() => [
+  { value: 'newest', label: t('Newest arrivals') },
+  { value: 'price_asc', label: t('Price: Low to High') },
+  { value: 'price_desc', label: t('Price: High to Low') },
+  { value: 'name_asc', label: t('Name: A – Z') },
+])
 
 const route = useRoute()
 const router = useRouter()
@@ -95,7 +96,7 @@ const showAdvancedFilters = ref(
 const currentPage = ref(Number(route.query.page) > 0 ? Number(route.query.page) : 1)
 
 const categoryOptions = computed<readonly SelectOption[]>(() => [
-  { value: '', label: 'All Categories' },
+  { value: '', label: t('All Categories') },
   ...categories.value.map((cat) => ({ value: cat.slug, label: cat.name })),
 ])
 
@@ -106,7 +107,7 @@ const activeFilterChips = computed(() => {
   if (minPriceThb.value.trim()) {
     chips.push({
       id: 'min_price',
-      label: `Min ฿${minPriceThb.value.trim()}`,
+      label: t('Min ฿{price}', { price: minPriceThb.value.trim() }),
       remove: () => {
         minPriceThb.value = ''
         debouncedMinPrice.value = ''
@@ -116,7 +117,7 @@ const activeFilterChips = computed(() => {
   if (maxPriceThb.value.trim()) {
     chips.push({
       id: 'max_price',
-      label: `Max ฿${maxPriceThb.value.trim()}`,
+      label: t('Max ฿{price}', { price: maxPriceThb.value.trim() }),
       remove: () => {
         maxPriceThb.value = ''
         debouncedMaxPrice.value = ''
@@ -206,7 +207,7 @@ async function loadCatalog(): Promise<void> {
     }
   } catch (err) {
     if (requestId !== latestRequestId) return
-    errorMessage.value = err instanceof AppError ? err.message : 'Failed to load marketplace items.'
+    errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Failed to load marketplace items.')
   } finally {
     if (requestId === latestRequestId) {
       isLoading.value = false
@@ -367,19 +368,19 @@ onMounted(async () => {
       <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
-            <BaseBadge variant="brand">Multi-Vendor Catalog</BaseBadge>
-            <BaseBadge variant="success">PostgreSQL 18 JSONB + GIN</BaseBadge>
+            <BaseBadge variant="brand">{{ t('Multi-Vendor Catalog') }}</BaseBadge>
+            <BaseBadge variant="success">{{ t('PostgreSQL 18 JSONB + GIN') }}</BaseBadge>
           </div>
           <h1 class="mt-2 text-xl font-bold text-ink-primary sm:text-2xl">
-            Discover Verified Stores
+            {{ t('Discover Verified Stores') }}
           </h1>
           <p class="mt-1 text-sm text-ink-secondary">
-            Filter products by category, search terms, price bounds, and live JSONB SKU specs.
+            {{ t('Filter products by category, search terms, price bounds, and live JSONB SKU specs.') }}
           </p>
         </div>
 
         <RouterLink v-if="authStore.userRole === 'customer'" to="/seller/apply" class="shrink-0">
-          <BaseButton variant="secondary">Become a Seller</BaseButton>
+          <BaseButton variant="secondary">{{ t('Become a Seller') }}</BaseButton>
         </RouterLink>
       </div>
 
@@ -405,8 +406,8 @@ onMounted(async () => {
             ref="searchInputRef"
             v-model="searchInput"
             type="search"
-            aria-label="Search products"
-            placeholder="Search products or descriptions (typo-tolerant)..."
+            :aria-label="t('Search products')"
+            :placeholder="t('Search products or descriptions (typo-tolerant)...')"
             :class="[
               'w-full min-w-0 rounded-control border border-line-strong bg-surface-card py-2.5 pl-9 text-sm text-ink-primary transition placeholder:text-ink-muted focus:border-brand-600 focus:outline-2 focus:outline-brand-600',
               isRefreshing && searchInput ? 'pr-30' : isRefreshing ? 'pr-24' : searchInput ? 'pr-10' : 'pr-3.5',
@@ -419,7 +420,7 @@ onMounted(async () => {
           <ul
             v-if="showAutocomplete && autocompleteItems.length > 0"
             role="listbox"
-            aria-label="Search suggestions"
+            :aria-label="t('Search suggestions')"
             class="absolute top-full right-0 left-0 z-40 mt-1.5 overflow-hidden rounded-card border border-line-strong bg-surface-card p-1 shadow-card"
           >
             <li
@@ -455,14 +456,14 @@ onMounted(async () => {
               aria-live="polite"
               class="pointer-events-none rounded-pill bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-secondary"
             >
-              Updating…
+              {{ t('Updating…') }}
             </span>
 
             <button
               v-if="searchInput.length > 0"
               type="button"
-              aria-label="Clear search"
-              title="Clear search"
+              :aria-label="t('Clear search')"
+              :title="t('Clear search')"
               class="flex size-6 shrink-0 items-center justify-center rounded-control text-ink-muted transition hover:bg-surface-muted hover:text-ink-primary focus:outline-2 focus:outline-brand-600"
               @click="clearSearch"
             >
@@ -484,15 +485,15 @@ onMounted(async () => {
         <BaseSelect
           id="catalog-category-filter"
           v-model="selectedCategory"
-          aria-label="Filter by category"
+          :aria-label="t('Filter by category')"
           :options="categoryOptions"
         />
 
         <BaseSelect
           id="catalog-ordering-filter"
           v-model="selectedOrdering"
-          aria-label="Sort products"
-          :options="ORDERING_OPTIONS"
+          :aria-label="t('Sort products')"
+          :options="orderingOptions"
         />
       </div>
 
@@ -503,7 +504,7 @@ onMounted(async () => {
             class="text-xs font-semibold text-brand-600 transition hover:text-brand-700"
             @click="showAdvancedFilters = !showAdvancedFilters"
           >
-            {{ showAdvancedFilters ? 'Hide' : 'Show' }} Price &amp; JSONB Spec Filters
+            {{ showAdvancedFilters ? t('Hide Price & JSONB Spec Filters') : t('Show Price & JSONB Spec Filters') }}
           </button>
 
           <div
@@ -519,7 +520,7 @@ onMounted(async () => {
               ]"
               @click="paginationMode = 'offset'"
             >
-              Pages
+              {{ t('Pages') }}
             </button>
             <button
               type="button"
@@ -531,7 +532,7 @@ onMounted(async () => {
               ]"
               @click="paginationMode = 'cursor'"
             >
-              UUIDv7 Infinite Scroll
+              {{ t('UUIDv7 Infinite Scroll') }}
             </button>
           </div>
         </div>
@@ -552,7 +553,7 @@ onMounted(async () => {
             class="text-xs font-medium text-ink-muted underline hover:text-ink-primary"
             @click="clearAllAdvancedFilters"
           >
-            Reset filters
+            {{ t('Reset filters') }}
           </button>
         </div>
       </div>
@@ -563,28 +564,28 @@ onMounted(async () => {
       >
         <div class="flex flex-col gap-1">
           <label for="filter-min-price" class="text-xs font-semibold text-ink-secondary">
-            Min Price (THB)
+            {{ t('Min Price (THB)') }}
           </label>
           <input
             id="filter-min-price"
             v-model="minPriceThb"
             type="number"
             min="0"
-            placeholder="e.g. 1000"
+            :placeholder="t('e.g. {example}', { example: 1000 })"
             class="rounded-control border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink-primary"
           />
         </div>
 
         <div class="flex flex-col gap-1">
           <label for="filter-max-price" class="text-xs font-semibold text-ink-secondary">
-            Max Price (THB)
+            {{ t('Max Price (THB)') }}
           </label>
           <input
             id="filter-max-price"
             v-model="maxPriceThb"
             type="number"
             min="0"
-            placeholder="e.g. 20000"
+            :placeholder="t('e.g. {example}', { example: 20000 })"
             class="rounded-control border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink-primary"
           />
         </div>
@@ -594,9 +595,9 @@ onMounted(async () => {
           :id="`facet-${facet.key}`"
           :key="facet.key"
           :model-value="selectedAttributes[facet.key] ?? ''"
-          :label="`Spec: ${facet.key}`"
+          :label="t('Spec: {name}', { name: facet.key })"
           :options="[
-            { value: '', label: `Any ${facet.key}` },
+            { value: '', label: t('Any {name}', { name: facet.key }) },
             ...facet.values.map((v) => ({ value: v, label: v })),
           ]"
           @update:model-value="(val) => setAttributeFilter(facet.key, val)"
@@ -613,7 +614,7 @@ onMounted(async () => {
     </div>
 
     <div v-else-if="isInitialLoading" class="py-12 text-center text-sm text-ink-secondary">
-      Loading marketplace catalog...
+      {{ t('Loading marketplace catalog...') }}
     </div>
 
     <template v-else-if="displayedItems.length > 0">
@@ -632,9 +633,9 @@ onMounted(async () => {
         class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line-subtle bg-surface-card px-4 py-3 text-sm sm:px-5"
       >
         <span class="text-ink-secondary">
-          Page <span class="font-mono tabular-nums">{{ paged.page }}</span> of
+          {{ t('Page') }} <span class="font-mono tabular-nums">{{ paged.page }}</span> {{ t('of') }}
           <span class="font-mono tabular-nums">{{ paged.totalPages }}</span>
-          (<span class="font-mono tabular-nums">{{ paged.totalCount }}</span> products)
+          (<span class="font-mono tabular-nums">{{ paged.totalCount }}</span> {{ t('products') }})
         </span>
         <div class="flex items-center gap-2">
           <BaseButton
@@ -643,7 +644,7 @@ onMounted(async () => {
             :disabled="paged.page <= 1"
             @click="goToPage(paged.page - 1)"
           >
-            Previous
+            {{ t('Previous') }}
           </BaseButton>
           <BaseButton
             variant="secondary"
@@ -651,7 +652,7 @@ onMounted(async () => {
             :disabled="paged.page >= paged.totalPages"
             @click="goToPage(paged.page + 1)"
           >
-            Next
+            {{ t('Next') }}
           </BaseButton>
         </div>
       </div>
@@ -668,19 +669,19 @@ onMounted(async () => {
           :loading="isLoadingMoreCursor"
           @click="loadMoreCursor"
         >
-          Load More (UUIDv7 Cursor)
+          {{ t('Load More (UUIDv7 Cursor)') }}
         </BaseButton>
         <span v-else class="text-xs text-ink-muted">
-          Reached end of cursor stream ({{ cursorItems.length }} loaded)
+          {{ t('Reached end of cursor stream ({count} loaded)', { count: cursorItems.length }) }}
         </span>
       </div>
     </template>
 
     <BaseCard v-else>
       <div class="py-8 text-center">
-        <h2 class="text-base font-bold text-ink-primary">No active products match your filter</h2>
+        <h2 class="text-base font-bold text-ink-primary">{{ t('No active products match your filter') }}</h2>
         <p class="mt-1 text-sm text-ink-secondary">
-          Try clearing your search or JSONB spec filters to browse all verified products.
+          {{ t('Try clearing your search or JSONB spec filters to browse all verified products.') }}
         </p>
       </div>
     </BaseCard>

@@ -29,6 +29,8 @@ test.describe('DVM Marketplace Full-Stack E2E Journey', () => {
     // 4. Open first product detail, verify Reviews section, and add item to cart
     await page.locator('a[href^="/products/"]').first().click()
     await expect(page.getByText('Verified Buyer Reviews')).toBeVisible()
+    // The first variant of a seeded product can be sold out
+    await page.getByRole('button', { name: /\d+ left/ }).first().click()
     await page.getByRole('button', { name: 'Add to Cart' }).click()
     await expect(page.getByText('Added to cart!')).toBeVisible()
 
