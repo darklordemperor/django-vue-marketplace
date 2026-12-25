@@ -1,6 +1,49 @@
-# Clean Architecture
+# Clean architecture
 
-[← Docs index](../README.md)
+[README](../../README.md#learning-guides) · [Walkthrough](../concepts.md#guide-index) · Architecture
+
+## Can a stock rule run without starting Django?
+
+A maintainer changing the checkout deadline needs to know which code can be tested alone. The dependency rule keeps business decisions independent of frameworks.
+
+[backend/tests/architecture/test_clean_arch_boundaries.py · L29–37](../../backend/tests/architecture/test_clean_arch_boundaries.py#L29-L37)
+
+```python
+def test_domain_layers_have_zero_framework_or_outer_layer_imports() -> None:
+    """Domain layer must stay pure Python (no Django, DRF, infrastructure, or presentation)."""
+    forbidden_prefixes = (
+        "django",
+        "rest_framework",
+        "rest_framework_simplejwt",
+        "drf_spectacular",
+        "psycopg",
+    )
+```
+
+The backend suite reads imports from source. A framework import in domain code violates the direction of dependency.
+
+[frontend/scripts/check-architecture.mjs · L55–64](../../frontend/scripts/check-architecture.mjs#L55-L64)
+
+```js
+const forbiddenFramework =
+  imp === 'vue' ||
+  imp.startsWith('vue/') ||
+  imp === 'pinia' ||
+  imp === 'vue-router' ||
+  imp.includes('/core/http') ||
+  imp.includes('/data/') ||
+  imp.includes('/presentation/') ||
+  imp.startsWith('../data') ||
+  imp.startsWith('../presentation')
+```
+
+The frontend checker looks for dependencies such as Vue inside feature domains. Both checks examine syntax.
+
+## Failure and recovery
+
+Passing import checks cannot prove dynamic calls, raw queries or business behavior. Review wiring and execute the affected workflow too.
+
+## Reference
 
 Both the backend and the frontend follow the same idea: **business rules sit in the middle and know nothing about frameworks**. Frameworks (Django, DRF, Vue, Pinia, HTTP) are plugged in from the outside.
 
@@ -26,7 +69,7 @@ flowchart LR
 ### Why it matters here
 
 - **Testability**: use cases are tested with in-memory fakes; no database needed for domain tests.
-- **Replaceability**: swapping the mock payment provider or the cache backend touches only `infrastructure/`.
+- **Replaceability**: the cache backend is configurable. Replacing the mock payment logic would also require application and contract changes.
 - **Module isolation**: a module can later be extracted into its own service because other modules only depend on its ports.
 
 ## Backend layers in detail
@@ -66,7 +109,7 @@ Pages get dependencies from `getContainer()` (`src/core/di/container.ts`), never
 
 ## Automatic enforcement
 
-The rules are not just conventions; the build fails when they are broken.
+Run the import checks separately. The Vite build does not invoke the architecture script.
 
 ### Backend — `backend/tests/architecture/test_clean_arch_boundaries.py`
 
@@ -83,3 +126,13 @@ Parses every Python file with `ast` and asserts:
 2. `features/*/presentation/` never imports `data/`.
 
 See [testing-and-quality-gates.md](../development/testing-and-quality-gates.md).
+
+## How to check
+
+From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/architecture`. Expect the suite to pass. All four import checks should pass. From `frontend/` also run `npm run check:architecture` and expect zero violations.
+
+Related · [Adding a feature](../development/adding-a-feature.md)
+
+---
+
+Previous · [Domain overview](../concept/domain-overview.md) · Next · [Backend structure](../architecture/backend-structure.md)

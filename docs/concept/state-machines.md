@@ -1,6 +1,55 @@
-# Lifecycles and State Machines
+# Order and shipment states
 
-[← Docs index](../README.md) · Previous: [domain-overview.md](domain-overview.md)
+[README](../../README.md#learning-guides) · [Walkthrough](../concepts.md#guide-index) · Marketplace
+
+## Why is an order paid while shoes are still in transit?
+
+Payment and shipping have different states. A state machine lists which change is allowed next. One shop can deliver while another is still packing.
+
+[backend/apps/orders/domain/entities.py · L158–170](../../backend/apps/orders/domain/entities.py#L158-L170)
+
+```python
+"""Validate and apply seller fulfillment transition."""
+expected_next = _ALLOWED_SELLER_TRANSITIONS.get(self.fulfillment_status)
+if expected_next != target_status:
+    raise InvalidOrderStateTransitionError(
+        f"Cannot transition sub-order from '{self.fulfillment_status.value}' "
+        f"to '{target_status.value}'."
+    )
+
+cleaned_tracking = tracking_number.strip()
+if target_status == FulfillmentStatus.SHIPPED and len(cleaned_tracking) < 3:
+    raise InvalidOrderStateTransitionError(
+        "A shipping tracking number (at least 3 characters) is required when shipping."
+    )
+```
+
+The domain compares the requested step with the allowed successor. Shipping requires at least three trimmed tracking characters.
+
+[backend/apps/orders/application/use_cases/order_lifecycle.py · L176–187](../../backend/apps/orders/application/use_cases/order_lifecycle.py#L176-L187)
+
+```python
+saved = self._order_repo.save_sub_order_fulfillment(transitioned)
+if (
+    saved.fulfillment_status == FulfillmentStatus.DELIVERED
+    and self._payout_port is not None
+):
+    net_sale_satang = max(1, saved.subtotal_satang - saved.discount_satang)
+    self._payout_port.record_delivered_sale(
+        store_id=saved.store_id,
+        sub_order_id=saved.id,
+        net_sale_satang=net_sale_satang,
+        order_number=saved.order_number,
+    )
+```
+
+Delivery records the discounted sale through the payout port. The parent remains paid while shipments advance independently.
+
+## Failure and recovery
+
+Reload before retrying a stale transition. A second click can be invalid after the first succeeds. A delivered item requires the dispute workflow for a refund.
+
+## Reference
 
 Transitions are enforced in the **domain layer** (pure Python). An invalid transition raises a domain error, which the shared exception handler turns into a `409` or `400` response.
 
@@ -25,7 +74,6 @@ stateDiagram-v2
   [*] --> awaiting_payment: checkout
   awaiting_payment --> processing: order paid
   awaiting_payment --> cancelled: buyer cancels store items (stock released)
-  processing --> cancelled: buyer cancels before packing
   processing --> refunded: partial refund + restock
   processing --> packed: seller
   packed --> shipped: seller adds tracking
@@ -39,6 +87,7 @@ Side effects:
 | :--- | :--- |
 | `awaiting_payment → processing` | Inventory commits reservations, outbox notification `order.paid` |
 | `processing → refunded` (buyer partial cancel) | Restock, idempotent partial refund in `payments` |
+| `awaiting_payment → cancelled` (buyer or expiry) | Stock, flash-sale quota and, when no discounted store remains, the coupon use are returned |
 | `* → delivered` | `payouts` records `sale_credit` and `platform_fee` (5%) |
 | `delivered → refunded` (RMA) | Restock, partial refund, `refund_clawback` ledger entry, outbox `dispute.resolved` |
 | Every seller transition | Outbox notification `sub_order.fulfillment_updated` to the buyer |
@@ -47,16 +96,16 @@ Side effects:
 
 ```mermaid
 stateDiagram-v2
-  [*] --> reserved: checkout locks stock_items (sorted order)
-  reserved --> committed: payment succeeded
-  reserved --> released: cancel or expiry sweep
+  [*] --> active: checkout locks stock_items (sorted order)
+  active --> committed: payment succeeded
+  active --> released: cancel or expiry sweep
 ```
 
-The reservation TTL is 15 minutes (`RESERVATION_TTL_MINUTES` in `place_order.py`). Celery Beat runs `orders.expire_overdue_orders` every 60 seconds.
+The reservation TTL is 15 minutes (`RESERVATION_TTL_MINUTES` in `place_order.py`). Celery Beat schedules `orders.expire_overdue_orders` every 60 seconds.
 
 ## Payment transaction (`payment_transactions.status`)
 
-Enum: `PaymentStatusEnum` = `succeeded | failed | refunded`. The mock provider lets the buyer simulate `succeed` or `fail`. The same `idempotency_key` returns the existing transaction.
+Enum: `PaymentStatusEnum` = `succeeded | failed | refunded`. With Stripe the buyer pays on [its page](payments.md#card-payments-with-stripe-test-mode). The mock provider lets the buyer simulate `succeed` or `fail`. For that buyer a completed retry using the same `idempotency_key` returns the existing transaction.
 
 ## RMA dispute (`dispute_tickets.status`)
 
@@ -77,11 +126,11 @@ Only one dispute is allowed per sub-order (one-to-one constraint).
 ```mermaid
 stateDiagram-v2
   [*] --> pending: seller requests (balance checked under row lock)
-  pending --> paid: admin approves, payout_debit written
+  pending --> paid: admin approves, payout_settlement written
   pending --> rejected: admin rejects
 ```
 
-Ledger entry types: `sale_credit` (+), `platform_fee` (−), `payout_debit` (−), `refund_clawback` (−). The available balance is the sum of entries minus pending requests.
+Ledger entry types: `sale_credit` (+), `platform_fee` (−), `payout_settlement` (−), `refund_clawback` (−). The available balance is the sum of entries minus pending requests.
 
 ## Vendor store (`vendor_stores.status`)
 
@@ -94,3 +143,13 @@ Enum: `ProductStatusEnum` = `draft | active | archived`. Only `active` products 
 ## Flash sale item
 
 A flash-sale item is active when `starts_at ≤ now < ends_at` and `sold_count < quota_limit`. While active, its `sale_price_satang` replaces the SKU price at cart and checkout. When the quota is exhausted, checkout returns `409 Conflict`. See [redis-and-celery.md](../infrastructure/redis-and-celery.md#flash-sale-quota-gate).
+
+## How to check
+
+From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/phase3`. Expect the suite to pass. Trace the multi-vendor fixture through reservation, payment and refund.
+
+Related · [Domain overview](../concept/domain-overview.md)
+
+---
+
+Previous · [Mock payment attempts](../concept/payments.md) · Next · [Unpaid order expiry](../concept/expiry.md)

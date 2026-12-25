@@ -1,141 +1,91 @@
-# Django + Vue 3 Multi-Vendor Marketplace
+# Django + Vue 3 multi-vendor marketplace
 
-A **Multi-Vendor E-Commerce Modular Monolith** built with strict **Clean Architecture** across **Django 6.1 + DRF + PostgreSQL 18 + Redis 8 / Celery 5.7** (`backend/`) and **Vue 3.5 + TypeScript + Tailwind CSS v4** (`frontend/`), styled with the **Anodized Studio** light/dark design system.
+A buyer checks out once. Each shop packs its own shipment, earns a credit on delivery and can respond to a return. This learning project simulates payments, or uses Stripe in test mode, and records seller settlements internally.
 
----
+[![A cart with a kettle and shoes splits into two shop orders](docs/concept/split-order.png)](docs/concepts.md)
 
-## Documentation Hub (`docs/`)
+[Follow one purchase](docs/concepts.md) · [Quick start](#quick-start) · [Learning guides](#learning-guides) · [REST API](docs/api/api-reference.md) · [Task log](docs/TASK_LOG.md)
 
-Detailed reference guides are organized by topic inside [`docs/`](docs/README.md):
+## Project concept
 
-| Topic | Documents | Summary |
-| :--- | :--- | :--- |
-| **Concept & Domain** | [Domain Overview](docs/concept/domain-overview.md) · [Lifecycles & State Machines](docs/concept/state-machines.md) | Business domain, 4 RBAC roles, 10 bounded contexts, multi-vendor checkout, RMA disputes, payouts, and flash sales |
-| **Architecture** | [Clean Architecture](docs/architecture/clean-architecture.md) · [Backend Structure](docs/architecture/backend-structure.md) · [Frontend Structure](docs/architecture/frontend-structure.md) · [Cross-Module Communication](docs/architecture/cross-module-communication.md) | Layering & AST boundary tests, Django module layout, Vue feature-first layout, DI containers, ports/adapters, and transactional outbox |
-| **Infrastructure** | [Infrastructure Overview](docs/infrastructure/infra-overview.md) · [PostgreSQL 18](docs/infrastructure/postgresql.md) · [Redis 8 & Celery 5.7](docs/infrastructure/redis-and-celery.md) · [Local Environment](docs/infrastructure/local-environment.md) | Modular monolith topology, UUIDv7/JSONB+GIN/`pg_trgm`/`SELECT FOR UPDATE`, cache keys, flash-sale quota gate, Celery Beat, Docker Compose |
-| **API Reference** | [REST API Reference](docs/api/api-reference.md) | All `/api/v1/*` endpoints grouped by module, JWT auth, error envelope, and OpenAPI → TypeScript sync |
-| **Development** | [Testing & Quality Gates](docs/development/testing-and-quality-gates.md) · [Adding a Feature](docs/development/adding-a-feature.md) | `ruff`, `mypy`, `pytest`, `check:architecture`, `vue-tsc`, Vitest, Playwright, and end-to-end feature recipe |
-| **History & Roadmap** | [Task Log](docs/TASK_LOG.md) | Chronological log of Phases 1–4, UI/UX fixes, Waves 1–5 (Tasks 1–16), verification outputs, and upcoming Tasks 17–20 |
+| Question | Where to look |
+| --- | --- |
+| Who gets the last item? | [Stock locks](docs/concept/stock.md) and [15-minute holds](docs/concept/expiry.md) |
+| Can I retry after a timeout? | [Checkout keys](docs/concept/retries.md) and [payment attempts](docs/concept/payments.md) |
+| Why does a shop earn less than the price? | [Discounts](docs/concept/coupons.md), [commission](docs/concept/payouts.md) and [returns](docs/concept/disputes.md) |
 
----
+Customers browse, order and review. Approved sellers manage listings and fulfillment in Seller Studio. Staff can inspect selected administrative views. Platform admins also approve stores, resolve disputes and settle withdrawals.
 
-## Project Concept
+## Infrastructure topology
 
-The platform models a **multi-vendor marketplace** where independent sellers run approved storefronts, buyers check out a single cart containing items from multiple stores, and the platform mediates fulfillment, commissions, payouts, and disputes:
+[![Host browser and Vite proxy connected to Django, PostgreSQL and Redis with optional Celery processes](docs/architecture/system-overview.svg)](docs/architecture/system-overview.svg)
 
-- **4 Roles (`RBAC`)**: `customer` (Storefront, Cart, Checkout, Orders, Wishlist, Reviews, RMA Disputes), `seller` (Tenant-isolated Seller Studio: Products/SKUs, Bulk CSV Import/Export, Stock Ledger, Shipments, Escrow Wallet & Payouts), `staff` (Read-only moderation & analytics), and `admin` (Platform Control Center: GMV analytics, Store approvals, Categories, Coupons, Payout settlements, RMA mediation, Flash Sales).
-- **Exact Money & Concurrency**: All currency values use integer satang (`1 THB = 100 satang`) in `BigIntegerField`, stock reservations lock rows in deterministic sorted order (`SELECT ... FOR UPDATE`), flash sales enforce atomic Redis + PostgreSQL quota caps, and seller payouts use a double-entry ledger (`500 bps` = 5% platform fee).
+## Repository structure
 
-See [Domain Overview](docs/concept/domain-overview.md) and [Lifecycles & State Machines](docs/concept/state-machines.md) for full details.
+| Location | Responsibility |
+| --- | --- |
+| [frontend/src](frontend/src) | Vue 3.5, Pinia, Vue Router, TypeScript 5.8 and Tailwind 4. Vite 6 serves the local app. |
+| [backend/apps](backend/apps) | Ten Django 6.1 modules in one application. DRF views call use cases through containers. |
+| [backend/shared_kernel](backend/shared_kernel) | Shared errors, identifiers, health endpoint and database transaction adapter |
+| [backend/config](backend/config) | Settings, routes and Celery configuration |
+| [compose.yaml](compose.yaml) | PostgreSQL 18 and Redis 8 with named local volumes |
+| [compose.prod.yaml](compose.prod.yaml) | The whole app on a server: web, API, worker, Beat and both data stores |
+| [docs](docs/README.md) | Guides, diagrams, reference material and backlog |
 
----
+Checkout shares a PostgreSQL transaction across modules. Redis cache and quota changes are separate. Celery 5.7 sends emails and refunds, imports CSV files, delivers notifications and expires unpaid orders. Local settings run these tasks inside the web process.
 
-## Architecture & Repository Structure
+## Quick start
 
-```text
-django-vue-marketplace/
-├── compose.yaml                  # PostgreSQL 18 (127.0.0.1:5434) + Redis 8 (127.0.0.1:6380)
-├── backend/                      # Django 6.1 + DRF + Celery 5.7 (Python 3.14 / uv)
-│   ├── config/                   # Settings (base/local/test), root URLs, Celery bootstrap
-│   ├── shared_kernel/            # DomainError hierarchy, AbstractUnitOfWork, UUIDv7 model base
-│   ├── apps/                     # 10 isolated bounded contexts (Clean Architecture layers)
-│   │   ├── accounts/             # JWT auth, RBAC permissions, shipping addresses
-│   │   ├── vendors/              # Store onboarding, admin approval, cached public store
-│   │   ├── catalog/              # Products, JSONB SKUs, pg_trgm search, wishlist, CSV, flash sales
-│   │   ├── inventory/            # Row-locked stock, movement ledger, TTL reservations
-│   │   ├── cart/                 # Server cart & guest cart merge
-│   │   ├── orders/               # Atomic split checkout, fulfillment, coupons, RMA disputes, analytics
-│   │   ├── payments/             # Idempotent mock payments & full/partial refunds
-│   │   ├── payouts/              # 5% commission double-entry ledger & seller payout settlements
-│   │   ├── reviews/              # Verified-purchase product reviews
-│   │   └── notifications/        # Transactional outbox & in-app notification feed
-│   ├── tests/                    # AST boundary tests + Phases 1–4 & Waves 1–5 integration suites
-│   └── openapi.yaml              # Validated OpenAPI 3 schema
-├── frontend/                     # Vue 3.5 + TypeScript 5.8 + Vite 6 + Tailwind CSS v4
-│   ├── src/core/                 # Design system, DI container, HTTP JWT client, router guards, layouts
-│   ├── src/features/             # Feature-first modules (domain / data / presentation)
-│   ├── scripts/check-architecture.mjs  # Automated Clean Architecture import checker
-│   └── e2e/                      # Playwright end-to-end specs
-└── docs/                         # Topic-organized architecture, infra, API, and task logs
-```
-
-### Enforced Clean Architecture Rules
-- **Backend** (`backend/tests/architecture/test_clean_arch_boundaries.py`): `domain/` has zero Django/DRF/infrastructure imports; `application/` has zero Django/DRF/infrastructure imports; `presentation/` never imports `infrastructure` or ORM `models`; zero cross-module `.infrastructure` imports (modules communicate strictly via `Protocol` ports and `Container` facades).
-- **Frontend** (`frontend/scripts/check-architecture.mjs`): `features/*/domain/` has zero Vue/Pinia/Router/HTTP/`data`/`presentation` imports; `features/*/presentation/` never imports `data/`.
-
----
-
-## Infrastructure Topology
-
-```mermaid
-flowchart LR
-  Browser["Browser"] -->|http://127.0.0.1:5173| Vite["Vite Dev Server (Vue 3 SPA)"]
-  Vite -->|proxy /api, /media| Django["Django 6.1 + DRF (127.0.0.1:8000)"]
-  Django -->|psycopg 3| PG[("PostgreSQL 18 (127.0.0.1:5434)")]
-  Django -->|cache + flash quota| Redis[("Redis 8 (127.0.0.1:6380)")]
-  Worker["Celery Worker + Beat"] --> Redis
-  Worker --> PG
-```
-
-- **Style**: **Modular Monolith** — single deployable with strict module boundaries, enabling single-transaction atomic checkouts across modules while preserving clean extraction seams.
-- **Database**: PostgreSQL 18 (`uuidv7()`, `timestamptz`, `JSONB` + `GIN`, `pg_trgm` typo tolerance, `tsvector` full-text search, `SELECT ... FOR UPDATE`, check & composite unique constraints).
-- **Cache & Async**: Redis 8 (read-through caching with explicit invalidation, atomic flash-sale quota gate, Celery broker/result backend) + Celery 5.7 (60s unpaid reservation expiry sweep, outbox delivery, CSV import jobs).
-
-Deep dives: [Infrastructure Overview](docs/infrastructure/infra-overview.md) · [PostgreSQL 18](docs/infrastructure/postgresql.md) · [Redis 8 & Celery 5.7](docs/infrastructure/redis-and-celery.md)
-
----
-
-## Quick Start
+Use Docker Compose v2, Python 3.14 with uv, and Node with npm (reviewed with Node 24). Start in a fresh checkout with unused local ports and isolated data volumes. Follow [environment settings](docs/infrastructure/local-environment.md) before starting. Set private local values for `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD`. Keep development auto-login limited to demo accounts.
 
 ```powershell
-# 1. Start PostgreSQL 18 (127.0.0.1:5434) and Redis 8 (127.0.0.1:6380)
-Set-Location C:\projects\django-vue-marketplace
+# Repository root, PowerShell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+# Configure .env before continuing
+docker compose config -q
 docker compose up -d --wait
-
-# 2. Migrate, seed 1,000 products + 120 orders, and start Django API (Swagger: http://127.0.0.1:8000/api/docs/)
-Set-Location C:\projects\django-vue-marketplace\backend
+Set-Location backend
+uv sync --frozen
 uv run python manage.py migrate
-uv run python manage.py seed_demo_marketplace --products 1000 --orders 120 --reset
 uv run python manage.py runserver 8000
-
-# 3. (Optional) Celery worker + Beat for 60s overdue reservation expiry sweeps
-uv run celery -A config worker -l info --pool=solo
-uv run celery -A config beat -l info
-
-# 4. Start Vue 3 frontend (http://127.0.0.1:5173/)
-Set-Location C:\projects\django-vue-marketplace\frontend
-npm run dev
 ```
-
-### Seeded Demo Accounts (Password: `Password123!`)
-
-| Role | Email(s) | Portal |
-| :--- | :--- | :--- |
-| **Platform Admin** | `admin@marketplace.local` | `/admin` |
-| **Support Staff** | `staff@marketplace.local` | `/admin` (read-only) |
-| **Approved Sellers (10)** | `seller1@marketplace.local` … `seller10@marketplace.local` | `/seller` |
-| **Pending Applicants (2)** | `pending1@marketplace.local`, `pending2@marketplace.local` | `/seller/apply` |
-| **Customer Buyers (4)** | `buyer1@marketplace.local` … `buyer4@marketplace.local` | `/`, `/orders`, `/wishlist` |
-
----
-
-## Verification Suite
 
 ```powershell
-# Backend: Lint + Strict Types + OpenAPI Validation + AST Boundaries & Integration Tests
-Set-Location C:\projects\django-vue-marketplace\backend
-uv run ruff check .
-uv run mypy .
-uv run python manage.py spectacular --validate --file openapi.yaml
-uv run pytest
-
-# Frontend: Architecture Check + OpenAPI TS Codegen + Type-Check + Vitest + Build
-Set-Location C:\projects\django-vue-marketplace\frontend
-npm run check:architecture
-npm run generate:api-types
-npm run type-check
-npm run test:unit
-npm run build
+# Second terminal from repository root
+Set-Location frontend
+npm ci
+npm run dev -- --host 127.0.0.1
 ```
 
-See [Testing & Quality Gates](docs/development/testing-and-quality-gates.md) for the full test matrix and Playwright E2E instructions.
+Open [the store](http://127.0.0.1:5173/), [database health](http://127.0.0.1:8000/health/) or [Swagger UI](http://127.0.0.1:8000/api/docs/). The [schema](backend/openapi.yaml) covers the versioned API. The frontend admin portal uses port 5173. Django admin uses 8000.
+
+**Demo data can erase existing records.** The [seeder](backend/apps/catalog/management/commands/seed_demo_marketplace.py#L127-L139) can flush a partially populated database and clear the cache even without a reset flag. Only use the [demo setup](docs/infrastructure/local-environment.md#first-time-setup) on disposable services. Start a [worker and Beat](docs/infrastructure/redis-and-celery.md#running) in separate terminals for scheduled cleanup.
+
+## Verification suite
+
+Use disposable services. In `backend/` run `uv run ruff check .`, `uv run mypy .` and `uv run pytest`. In `frontend/` run `npm run check:architecture`, `npm run type-check`, `npm run test:unit` and `npm run build`. See [browser prerequisites](docs/development/testing-and-quality-gates.md) and [observed results](docs/TASK_LOG.md). [GitHub Actions](.github/workflows/ci.yml) runs the same checks on every push.
+
+## Learning guides
+
+Start with the [business walkthrough](docs/concepts.md) or open a specific implementation question below.
+
+| Area | Guides |
+| --- | --- |
+| Marketplace | [Domain overview](docs/concept/domain-overview.md) · [Account credentials](docs/concept/credentials.md) · [Sign-in and token renewal](docs/concept/session.md) · [Store approval and ownership](docs/concept/vendor-approval.md) |
+| Marketplace | [Search and suggestions](docs/concept/search.md) · [Variant filters](docs/concept/filters.md) · [Pages and cursor loading](docs/concept/pagination.md) · [Product images](docs/concept/images.md) |
+| Marketplace | [Seller CSV imports](docs/concept/csv-import.md) · [Wishlist restock alerts](docs/concept/wishlist.md) · [Guest cart and sign-in](docs/concept/cart.md) · [Saved addresses](docs/concept/addresses.md) |
+| Marketplace | [Atomic checkout](docs/concept/checkout.md) · [Duplicate checkout requests](docs/concept/retries.md) · [Stock reservations and locks](docs/concept/stock.md) · [Coupon allocation](docs/concept/coupons.md) |
+| Marketplace | [Flash sale quotas](docs/concept/flash-sales.md) · [Mock payment attempts](docs/concept/payments.md) · [Order and shipment states](docs/concept/state-machines.md) · [Unpaid order expiry](docs/concept/expiry.md) |
+| Marketplace | [Cancellation and refunds](docs/concept/refunds.md) · [Verified purchase reviews](docs/concept/reviews.md) · [Returns and disputes](docs/concept/disputes.md) · [Commission and payouts](docs/concept/payouts.md) |
+| Marketplace | [Notification delivery](docs/concept/inbox.md) · [Unread messages](docs/concept/notification-bell.md) · [Marketplace analytics](docs/concept/analytics.md) |
+| Architecture | [Clean architecture](docs/architecture/clean-architecture.md) · [Backend structure](docs/architecture/backend-structure.md) · [Cross-module communication](docs/architecture/cross-module-communication.md) · [Frontend structure](docs/architecture/frontend-structure.md) |
+| Architecture | [Route loading and guards](docs/architecture/navigation.md) · [Display and accessibility](docs/architecture/display.md) · [Keyboard selection](docs/architecture/keyboard.md) · [Infinite scroll](docs/architecture/infinite-scroll.md) |
+| Architecture | [Shared cart state](docs/architecture/cart-state.md) |
+| API | [REST API reference](docs/api/api-reference.md) · [Schema and TypeScript drift](docs/api/contracts.md) · [HTTP errors and recovery](docs/api/errors.md) |
+| Infrastructure | [Local infrastructure](docs/infrastructure/infra-overview.md) · [Health checks and diagnosis](docs/infrastructure/health.md) · [Local environment](docs/infrastructure/local-environment.md) · [Production](docs/infrastructure/production.md) · [PostgreSQL schema](docs/infrastructure/postgresql.md) |
+| Infrastructure | [Catalog query cost](docs/infrastructure/query-cost.md) · [Redis and Celery](docs/infrastructure/redis-and-celery.md) · [Category and facet caching](docs/infrastructure/cache.md) |
+| Development | [Testing and quality gates](docs/development/testing-and-quality-gates.md) · [Adding a feature](docs/development/adding-a-feature.md) |
+
+## Known limitations
+
+Live push and an unchangeable admin audit log remain [backlog items](docs/README.md). Only test card payments are possible. Backups are manual, and a restore has not been tested. The [review findings](docs/concepts.md#operational-checks) distinguish observed failures from risks inferred from source.

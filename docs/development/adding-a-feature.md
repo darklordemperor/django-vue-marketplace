@@ -1,6 +1,54 @@
-# Adding a Feature (Recipe)
+# Adding a feature
 
-[← Docs index](../README.md)
+[README](../../README.md#learning-guides) · [Walkthrough](../concepts.md#guide-index) · Development
+
+## Which files would a new seller action need?
+
+Imagine adding an store announcement. This is a design exercise. Follow an existing vertical slice from permissions through persistence before choosing a schema.
+
+```mermaid
+flowchart TD
+    A["Permission and DTO"] --> B["Use case and port"] --> C["Adapter"] --> D["Contract and UI"]
+```
+
+[backend/apps/orders/presentation/views.py · L245–255](../../backend/apps/orders/presentation/views.py#L245-L255)
+
+```python
+class SellerAdvanceFulfillmentAPIView(APIView):
+    """POST /api/v1/orders/seller/sub-orders/<sub_order_id>/fulfillment/."""
+
+    permission_classes = [IsAuthenticated, IsSeller]
+
+    @extend_schema(
+        tags=["Orders"],
+        summary="Advance seller shipment state (processing -> packed -> shipped -> delivered)",
+        request=AdvanceFulfillmentRequestSerializer,
+        responses={200: SellerSubOrderResponseSerializer},
+    )
+```
+
+The existing fulfillment endpoint restricts the role and describes its request. A new action also needs record-level ownership tests.
+
+[backend/apps/orders/container.py · L115–122](../../backend/apps/orders/container.py#L115-L122)
+
+```python
+def advance_sub_order_fulfillment_use_case() -> AdvanceSubOrderFulfillmentUseCase:
+    return AdvanceSubOrderFulfillmentUseCase(
+        uow=DjangoUnitOfWork(),
+        order_repo=DjangoOrderRepository(),
+        vendor_port=OrderVendorAdapter(),
+        notification_port=OrderNotificationAdapter(),
+        payout_port=OrderPayoutAdapter(),
+    )
+```
+
+The module container connects the use case to persistence and neighboring modules. Keep concrete imports here or in adapters.
+
+## Failure and recovery
+
+A type-safe UI can still expose another store’s data if the ownership check is missing. Test denial, invalid input and repeat submissions before regenerating a changed API contract.
+
+## Reference
 
 This walks through adding a feature from the inside out, using a hypothetical "seller store announcement" in the `vendors` module as the example. Follow the same order for any feature.
 
@@ -91,3 +139,13 @@ Then check it in the browser for each relevant role, and update the docs and [TA
 - [ ] OpenAPI regenerated and frontend types synced
 - [ ] All quality gates pass
 - [ ] Docs and TASK_LOG updated
+
+## How to check
+
+From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/architecture`. Expect the suite to pass. All four import checks should pass. From `frontend/` also run `npm run check:architecture` and expect zero violations.
+
+Related · [Clean architecture](../architecture/clean-architecture.md)
+
+---
+
+Previous · [Testing and quality gates](../development/testing-and-quality-gates.md) · Next · [Journey index](../concepts.md)

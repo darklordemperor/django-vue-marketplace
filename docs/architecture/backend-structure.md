@@ -1,6 +1,46 @@
-# Backend Structure
+# Backend structure
 
-[← Docs index](../README.md)
+[README](../../README.md#learning-guides) · [Walkthrough](../concepts.md#guide-index) · Architecture
+
+## Where does the API turn a form into an order?
+
+A buyer submits an incomplete address. Django selects the view, then Django REST Framework (DRF) validates the request before starting checkout.
+
+[backend/apps/orders/presentation/views.py · L63–68](../../backend/apps/orders/presentation/views.py#L63-L68)
+
+```python
+serializer = PlaceOrderRequestSerializer(data=request.data)
+serializer.is_valid(raise_exception=True)
+cmd = PlaceOrderCommand(
+    buyer_user_id=UUID(str(request.user.pk)),
+    **serializer.validated_data,
+)
+```
+
+The view reads the authenticated identity and validated data. Invalid input can stop here without reserving anything.
+
+[backend/apps/orders/container.py · L68–77](../../backend/apps/orders/container.py#L68-L77)
+
+```python
+def place_order_use_case() -> PlaceOrderUseCase:
+    return PlaceOrderUseCase(
+        uow=DjangoUnitOfWork(),
+        order_repo=DjangoOrderRepository(),
+        cart_port=OrderCartAdapter(),
+        catalog_port=OrderCatalogAdapter(),
+        inventory_port=OrderInventoryAdapter(),
+        coupon_repo=DjangoCouponRepository(),
+        flash_sale_port=OrderFlashSaleAdapter(),
+    )
+```
+
+The container supplies concrete collaborators. The use case can request stock without knowing the ORM model.
+
+## Failure and recovery
+
+A valid form can still lose the last item. Distinguish field feedback from a later stock conflict using the error code.
+
+## Reference
 
 Stack: Python 3.14 (`uv`), Django 6.1, Django REST Framework, `djangorestframework-simplejwt`, `drf-spectacular`, `django-filter`, `psycopg` 3, Celery 5.7, Redis 8 client.
 
@@ -73,6 +113,8 @@ Every module follows this shape. Smaller modules (for example `payouts`) keep `u
 
 ## Request flow
 
+[Open the backend sequence](backend-architecture.svg)
+
 ```mermaid
 sequenceDiagram
   participant C as Client
@@ -104,7 +146,7 @@ A view never touches the ORM. If a domain error is raised, `custom_exception_han
 
 | Command | Module | Purpose |
 | :--- | :--- | :--- |
-| `seed_demo_marketplace --products 1000 --orders 120 --reset` | `catalog` | Seeds users, stores, 1,000 products and sample orders |
+| `seed_demo_marketplace --products 1000 --orders 120` | `catalog` | Seeds users, stores, 1,000 products and sample orders |
 | `expire_overdue_orders` | `orders` | One-shot version of the Celery expiry sweep |
 
 ## Settings highlights (`config/settings/base.py`)
@@ -113,10 +155,20 @@ A view never touches the ORM. If a domain error is raised, `custom_exception_han
 | :--- | :--- |
 | Default authentication | `JWTAuthentication` |
 | Default permission | `IsAuthenticated` (public views opt out with `AllowAny`) |
-| Pagination | `PageNumberPagination`, `PAGE_SIZE = 20` |
+| Pagination | `PageNumberPagination`, `PAGE_SIZE = 20` by default. The public catalog view explicitly defaults to 12 |
 | JWT lifetimes | Access 30 min, refresh 7 days, rotation + blacklist after rotation |
 | Cache | `RedisCache` at `REDIS_URL` |
 | Celery broker/result | `REDIS_URL` |
+| Rate limits | `ScopedRateThrottle` on sign-in, registration, account emails, coupon preview and payment |
+| Request id | `ObservabilityMiddleware` returns `X-Request-ID`. See [logs and metrics](../infrastructure/production.md#logs) |
 | Time zone | `UTC` |
 
-Next: [frontend-structure.md](frontend-structure.md)
+## How to check
+
+From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/phase3`. Expect the suite to pass. Trace the multi-vendor fixture through reservation, payment and refund.
+
+Related · [Domain overview](../concept/domain-overview.md)
+
+---
+
+Previous · [Clean architecture](../architecture/clean-architecture.md) · Next · [Cross-module communication](../architecture/cross-module-communication.md)

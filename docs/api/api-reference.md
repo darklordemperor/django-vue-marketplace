@@ -1,8 +1,52 @@
-# API Reference
+# REST API reference
 
-[← Docs index](../README.md)
+[README](../../README.md#learning-guides) · [Walkthrough](../concepts.md#guide-index) · API
 
-Base path: `/api/v1`. Interactive docs: http://127.0.0.1:8000/api/docs/ (Swagger UI). Machine-readable schema: `/api/schema/` and `backend/openapi.yaml`.
+## Which contract describes the checkout button?
+
+A client author needs the request fields and response type for placing an order. The URL configuration routes calls and the generated schema records their public shape.
+
+```mermaid
+flowchart TD
+    A["Client"] --> B["Versioned route"] --> C["DRF response"]
+```
+
+[backend/config/urls.py · L24–30](../../backend/config/urls.py#L24-L30)
+
+```python
+path("api/v1/auth/", include("apps.accounts.presentation.urls")),
+path("api/v1/vendors/", include("apps.vendors.presentation.urls")),
+path("api/v1/catalog/", include("apps.catalog.presentation.urls")),
+path("api/v1/inventory/", include("apps.inventory.presentation.urls")),
+path("api/v1/cart/", include("apps.cart.presentation.urls")),
+path("api/v1/orders/", include("apps.orders.presentation.urls")),
+path("api/v1/payments/", include("apps.payments.presentation.urls")),
+```
+
+Django prefixes each included URL group. Append the module route once when using the frontend base URL.
+
+[backend/tests/wave3/test_wave3_cursor_notifications_openapi.py · L128–133](../../backend/tests/wave3/test_wave3_cursor_notifications_openapi.py#L128-L133)
+
+```python
+"""Task 10: Ensure backend/openapi.yaml stays strictly in sync with drf-spectacular."""
+schema_path = Path(__file__).resolve().parent.parent.parent / "openapi.yaml"
+assert schema_path.is_file(), "Run `manage.py spectacular --file openapi.yaml` first."
+buf = StringIO()
+call_command("spectacular", stdout=buf)
+assert schema_path.read_text(encoding="utf-8").strip() == buf.getvalue().strip()
+```
+
+The contract test compares generated schema text with the tracked snapshot. A stale file fails even if a manual request succeeds.
+
+## Failure and recovery
+
+An unchanged schema cannot establish runtime permissions or prove every mapping. Use a role-specific test for behavior and compare generated TypeScript separately.
+
+## Reference
+
+Base path: `/api/v1`. Interactive docs: http://127.0.0.1:8000/api/docs/ (Swagger UI). Machine-readable schema at `/api/schema/` and [backend/openapi.yaml](../../backend/openapi.yaml).
+
+The tracked schema has 75 versioned paths with 84 operations, plus `GET /health/` outside the versioned API. The tables use shorter parameter names for readability. In particular, `/auth/access/admin/` requires a platform admin even though staff can open the administrative portal.
 
 ## Conventions
 
@@ -14,7 +58,22 @@ Base path: `/api/v1`. Interactive docs: http://127.0.0.1:8000/api/docs/ (Swagger
 | IDs | UUIDv7 strings |
 | Field naming | `snake_case` on the wire; the frontend maps to `camelCase` |
 | Idempotency | Checkout and payment take an `idempotency_key` |
-| Errors | `{ "error": { "code", "message", "details" } }` with 400/401/403/404/409 |
+| Errors | `{ "error": { "code", "message", "details" } }` with 400/401/403/404/409/429/502 |
+| Order lists | `?page=` and `?page_size=` (default 10, max 50) return `{ items, total_count, page, page_size, total_pages }` |
+| Request id | Every response has `X-Request-ID` |
+
+### Rate limits
+
+Counted per address, or per user when signed in. Over the limit the answer is 429. Change one with its `THROTTLE_*` variable.
+
+| Action | Limit |
+| :--- | :--- |
+| Sign in (also Django admin) | 20 a minute |
+| Register | 20 an hour |
+| Refresh tokens | 120 a minute |
+| Ask for a password reset | 10 an hour |
+| Other account email actions | 60 an hour |
+| Coupon preview, payment | 30 a minute each |
 
 ## accounts — `/auth/`
 
@@ -24,6 +83,10 @@ Base path: `/api/v1`. Interactive docs: http://127.0.0.1:8000/api/docs/ (Swagger
 | POST | `/auth/login/` | Public | Login, returns `user` and `tokens.access_token` / `tokens.refresh_token` |
 | POST | `/auth/refresh/` | Public | Rotate tokens |
 | POST | `/auth/logout/` | Auth | Blacklist the refresh token |
+| POST | `/auth/password-reset/` | Public | Email a reset link. Always 202, so it doesn’t reveal who has an account |
+| POST | `/auth/password-reset/confirm/` | Public | Set a new password with the link’s token |
+| POST | `/auth/email/verify/` | Public | Confirm an email with the link’s token |
+| POST | `/auth/email/resend/` | Auth | Send the confirmation link again |
 | GET | `/auth/me/` | Auth | Current user |
 | GET, POST | `/auth/addresses/` | Auth | List or create shipping addresses |
 | PATCH, DELETE | `/auth/addresses/<id>/` | Auth | Update or delete an address |
@@ -58,7 +121,7 @@ Base path: `/api/v1`. Interactive docs: http://127.0.0.1:8000/api/docs/ (Swagger
 | PATCH | `/catalog/seller/products/<id>/status/` | Seller | Publish / archive |
 | POST | `/catalog/seller/products/<id>/images/` | Seller | Upload image (multipart) |
 | DELETE | `/catalog/seller/products/<id>/images/<image_id>/` | Seller | Delete image |
-| GET, POST | `/catalog/seller/imports/` | Seller | CSV import jobs (multipart `file` or JSON `csv_text`) |
+| GET, POST | `/catalog/seller/imports/` | Seller | CSV import jobs (multipart `file` or JSON `csv_text`). A new job can still be `pending`, so read the list again for its result |
 | GET | `/catalog/seller/exports/products.csv` | Seller | Streaming CSV export |
 
 ## inventory — `/inventory/`
@@ -85,13 +148,13 @@ Base path: `/api/v1`. Interactive docs: http://127.0.0.1:8000/api/docs/ (Swagger
 | :--- | :--- | :--- | :--- |
 | POST | `/orders/checkout/` | Customer | Place order (reserve stock, split by store) |
 | POST | `/orders/coupons/preview/` | Customer | Preview coupon discount |
-| GET | `/orders/` | Customer | My orders |
+| GET | `/orders/` | Customer | My orders, in pages |
 | GET | `/orders/<id>/` | Customer | Order detail |
 | POST | `/orders/<id>/cancel/` | Customer | Cancel unpaid order |
 | POST | `/orders/<id>/sub-orders/<sub_id>/cancel/` | Customer | Cancel one store's items |
 | POST | `/orders/<id>/sub-orders/<sub_id>/dispute/` | Customer | Open RMA dispute (delivered only) |
 | GET | `/orders/disputes/` | Customer | My disputes |
-| GET | `/orders/seller/sub-orders/` | Seller | Shipment queue |
+| GET | `/orders/seller/sub-orders/` | Seller | Shipment queue, in pages |
 | POST | `/orders/seller/sub-orders/<id>/fulfillment/` | Seller | `packed` / `shipped` / `delivered` |
 | GET | `/orders/seller/analytics/` | Seller | Store KPIs |
 | GET | `/orders/seller/exports/sub-orders.csv` | Seller | Streaming CSV export |
@@ -107,9 +170,13 @@ Base path: `/api/v1`. Interactive docs: http://127.0.0.1:8000/api/docs/ (Swagger
 
 | Method | Path | Access | Purpose |
 | :--- | :--- | :--- | :--- |
-| POST | `/payments/checkout/` | Customer | Mock payment (`simulate_outcome`: `succeed` / `fail`, idempotent) |
+| GET | `/payments/config/` | Public | Which provider is on |
+| POST | `/payments/checkout/` | Customer | Mock payment (`simulate_outcome`: `succeed` / `fail`, idempotent). 403 when Stripe is on |
+| POST | `/payments/checkout-sessions/` | Customer | Open a card payment page, returns `redirect_url` |
+| POST | `/payments/checkout-sessions/confirm/` | Customer | Check a payment after returning (`checkout_id`) |
+| POST | `/payments/webhooks/stripe/` | Stripe signature | Payment events |
 | GET | `/payments/orders/<order_id>/` | Customer | Payment history |
-| POST | `/payments/orders/<order_id>/refund/` | Customer | Full refund + restock (before delivery) |
+| POST | `/payments/orders/<order_id>/refund/` | Customer | Refund what is left and restock. 409 once a shipment has shipped |
 
 ## payouts — `/payouts/`
 
@@ -144,4 +211,14 @@ npm run generate:api-types   # writes src/core/api/openapi.generated.ts
 npm run type-check
 ```
 
-`src/core/api/openapi-contract.spec.ts` checks that the generated types still match what the frontend DTOs expect.
+The [contract checks](contracts.md) cover selected DTOs and have limits. Compare generated files independently.
+
+## How to check
+
+From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/wave3`. Expect the suite to pass. Inspect the distinct checks for cursor continuation, rollback and schema equality.
+
+Related · [Schema and TypeScript drift](../api/contracts.md)
+
+---
+
+Previous · [Keyboard selection](../architecture/keyboard.md) · Next · [Schema and TypeScript drift](../api/contracts.md)

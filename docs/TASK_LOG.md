@@ -205,7 +205,7 @@
 
 ---
 
-## Upcoming Backlog (Tasks 17–20 — Pending Selection)
+## Backlog (Tasks 11–20)
 
 - [x] **Task 11**: PostgreSQL 18 Full-Text Search (`tsvector`) + Trigram Typo Tolerance (`pg_trgm`) & Autocomplete
 - [x] **Task 12**: Buyer Wishlist / Favorites & Back-in-Stock Outbox Alerts
@@ -214,6 +214,41 @@
 - [x] **Task 15**: Post-Delivery Return / Dispute Ticket Workflow (RMA)
 - [x] **Task 16**: Flash Sale Time-Windowed Pricing & Redis Atomic Quota Gate
 - [ ] **Task 17**: Real-Time Push via Server-Sent Events (SSE) + Redis Pub/Sub & Toast Notifications
-- [ ] **Task 18**: Redis API Rate Limiting (`ScopedRateThrottle`), Security Hardening & Immutable Admin Audit Log
-- [ ] **Task 19**: Bilingual Thai / English (`i18n`) Switcher (`TH` / `EN`)
-- [ ] **Task 20**: Structured Observability (`X-Request-ID` JSON Logs + Metrics) & Production Docker Deployment (`compose.prod.yaml`)
+- [ ] **Task 18**: Redis API Rate Limiting (`ScopedRateThrottle`), Security Hardening & Immutable Admin Audit Log (only the audit log is left)
+- [x] **Task 19**: Bilingual Thai / English (`i18n`) Switcher (`TH` / `EN`)
+- [x] **Task 20**: Structured Observability (`X-Request-ID` JSON Logs + Metrics) & Production Docker Deployment (`compose.prod.yaml`)
+
+## Documentation review
+
+Reviewed the 504 tracked paths at `51e46e7` on `develop`. The documentation pass covered the 43 reference categories against this repository. The [walkthrough](concepts.md) and [project index](../README.md) link 48 guides, including 13 revised references and 35 additions. The 96 paired excerpts connect implementation, configuration and tests. Five SVG exports accompany 54 inline Mermaid diagrams and one original marketplace illustration.
+
+| Check | Observed result |
+| --- | --- |
+| Environment | Compose configuration validated. Disposable PostgreSQL 18 and Redis 8 ran on separate loopback ports. Django checks passed, no migration changes detected, fresh migrations and the 1,000-product demo seed completed. |
+| Backend | Ruff passed. mypy reported no issues in 321 files. Schema validation passed. The first pytest attempt reached PostgreSQL before startup completed. After readiness, 29 tests passed, including the schema comparison. |
+| Frontend | Architecture check, type check and production build passed. All 22 Vitest tests in 12 files passed with router warnings about the wishlist route in a test setup. Temporary generated API types matched the tracked declarations after line-ending normalization. |
+| Browser | The checked-in Playwright journey failed at line 50. Both the paid badge and refund help matched. A separate in-memory run requiring an exact match passed through opening the bell and finding payment confirmation. The test file was left unchanged. |
+| Documentation | Checked 621 local references, all 77 versioned method and path combinations, anchors, both directions of navigation, excerpt text, tables, fences and whitespace. Rendered Mermaid with Chromium, parsed SVG and inspected the exports. |
+
+The browser run used Vite on 5173 with an isolated Django target on 58091 because port 8000 was occupied. The review did not exercise a live worker and Beat, production deployment, distributed contention or restore. Historical task titles describe earlier intent. The current CSV endpoint invokes its use case synchronously and the seller ledger records signed amounts. Push notifications, hardening, bilingual UI and monitoring remain on the backlog above.
+
+Proposed follow-up work includes narrowing the Playwright selector, testing quota drift on checkout rollback and checking payment after cancellation of just one unpaid shipment. See [operational checks](concepts.md#operational-checks).
+
+## Ten follow-up tasks (`2026-12-25`)
+
+| Task | Result |
+| --- | --- |
+| Checks on GitHub | `.github/workflows/ci.yml` runs lint, types, tests, builds, browser journeys and the production images |
+| Order pages | `/orders/` and `/orders/seller/sub-orders/` now return pages. **The response shape changed** from a list to an object with `items` |
+| Refunds after a partial cancel | Closed shipments are no longer revived or restocked, and only the remaining money is refunded. A full refund is refused once a shipment has shipped. One phase 3 test expected the old behaviour and was changed |
+| Promotions | Cancelled and expired orders return flash-sale quota and coupon uses. The Redis counter corrects itself |
+| Login and settings | Rate limits, password rules, `config/settings/production.py` |
+| Account recovery | Password reset and email confirmation. A password change signs out every device. **Everyone signs in once more after this update** |
+| Background jobs | Emails, imports, notifications and refunds run in a worker and survive a crash |
+| Card payments | Stripe test mode with webhook and automatic refunds. Tested against a local stand-in, not the real service |
+| Thai / English | Language switch for the interface and server messages |
+| Production | Docker images, HTTPS through Caddy, JSON logs with request ids, metrics. Celery’s Redis support needed `celery[redis]`: outside a development install the worker didn’t start |
+
+New migrations: accounts `0003`, catalog `0005`, orders `0004` and `0005`, payments `0002`. Run `uv run python manage.py migrate`.
+
+Results: Ruff, mypy (354 files), migration check and API schema passed. 94 backend tests, 34 Vitest tests and the type-checked build passed. Five browser journeys passed with a real Celery worker, one of them against the Stripe stand-in. The production stack was started over HTTP and HTTPS with throwaway values, and all four scheduled sweeps ran in its worker. The GitHub workflow itself has not run yet.

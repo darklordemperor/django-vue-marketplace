@@ -1,6 +1,43 @@
-# Frontend Structure
+# Frontend structure
 
-[← Docs index](../README.md)
+[README](../../README.md#learning-guides) · [Walkthrough](../concepts.md#guide-index) · Architecture
+
+## How does the browser decide which portal to open?
+
+A seller follows a bookmark to the dashboard. Vue mounts the app and the router waits for account state before choosing a screen.
+
+[frontend/src/main.ts · L12–17](../../frontend/src/main.ts#L12-L17)
+
+```ts
+const app = createApp(App)
+const pinia = createPinia()
+
+app.use(pinia)
+app.use(createAppRouter())
+app.mount('#app')
+```
+
+Pinia provides shared state before navigation begins. A route can load a feature only when visited.
+
+[frontend/src/core/router/guards.ts · L27–33](../../frontend/src/core/router/guards.ts#L27-L33)
+
+```ts
+if (!authStore.isInitialized) {
+  await authStore.initializeSession()
+}
+
+if (to.meta.guestOnly && authStore.isAuthenticated) {
+  return { path: '/', replace: true }
+}
+```
+
+Session restoration runs before the guest-only decision. The guard also checks required roles on restricted routes.
+
+## Failure and recovery
+
+An old bookmark can redirect home during history navigation. A route alone cannot grant API permissions. Check the response as well as the URL.
+
+## Reference
 
 Stack: Vue 3.5 (`<script setup lang="ts">`), TypeScript 5.8, Vite 6, Tailwind CSS v4 (`@tailwindcss/vite`), Pinia 3, Vue Router 4, Vitest, Playwright, `openapi-typescript`.
 
@@ -53,9 +90,11 @@ features/catalog/
 
 ## Data flow
 
+[Open the Vue data flow](frontend-architecture.svg)
+
 ```mermaid
-flowchart LR
-  Page["Page / Component"] -->|getContainer()| Repo["Repository interface"]
+flowchart TD
+  Page["Page / Component"] -->|dependency injection| Repo["Repository interface"]
   Repo -.implemented by.-> Impl["RepositoryImpl"]
   Impl --> DS["ApiDataSource"]
   DS --> HTTP["HttpClient (fetch + JWT)"]
@@ -72,7 +111,7 @@ flowchart LR
 `src/core/http/http-client.ts`:
 
 - Adds `Authorization: Bearer <access>` unless `skipAuth` is set.
-- On `401`, performs **one shared refresh** (`POST /auth/refresh/`) even if many requests fail at once, then retries the original request.
+- On an eligible 401 within one client instance, performs **one shared refresh** (`POST /auth/refresh/`) even if many requests fail at once, then retries the original request.
 - Converts the backend error envelope into `AppError`.
 
 ## Routing and guards
@@ -87,7 +126,7 @@ flowchart LR
 | `/admin` | Admin | `staff`, `admin` |
 | `/forbidden` | Storefront | Shown on role mismatch |
 
-`src/core/router/guards.ts` reads `meta.requiresAuth`, `meta.guestOnly`, and `meta.roles`. Unauthenticated users are redirected to login with `?redirect=`; wrong roles go to `/forbidden`.
+`src/core/router/guards.ts` reads `meta.requiresAuth`, `meta.guestOnly`, and `meta.roles`. Unauthenticated users are redirected to login with `?redirect=`; direct role mismatches go to `/forbidden`.
 
 ## Design system — Anodized Studio
 
@@ -100,10 +139,18 @@ Defined in `src/assets/main.css` with Tailwind v4 `@theme` semantic tokens (`ink
 | Sans font | Plus Jakarta Sans + IBM Plex Sans Thai |
 | Mono font | JetBrains Mono (prices, codes) |
 
-Components use only semantic tokens, so light and dark modes switch without changing component code.
+Shared components use semantic tokens, so light and dark modes switch without changing component code.
 
 ## Dev quick switch
 
 `DevQuickSwitchBar.vue` (development only) signs in as Guest, Buyer 1, Seller 1, or Admin with one click, using the seeded demo accounts.
 
-Next: [cross-module-communication.md](cross-module-communication.md)
+## How to check
+
+From `frontend/`, run `npm run test:unit -- guards`. Expect the selected component or composable tests to pass.
+
+Related · [Route loading and guards](../architecture/navigation.md)
+
+---
+
+Previous · [Cross-module communication](../architecture/cross-module-communication.md) · Next · [Route loading and guards](../architecture/navigation.md)

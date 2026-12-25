@@ -1,8 +1,52 @@
-# Testing and Quality Gates
+# Testing and quality gates
 
-[← Docs index](../README.md)
+[README](../../README.md#learning-guides) · [Walkthrough](../concepts.md#guide-index) · Development
 
-Every change must pass all gates below before it is considered done. Results for each task are recorded in [TASK_LOG.md](../TASK_LOG.md).
+## What does a passing suite establish?
+
+A reviewer wants to know whether a green test proves that Redis processed a flash sale. Start by separating substitutes from live dependencies.
+
+```mermaid
+flowchart TD
+    A["Isolated services"] --> B["Backend and UI checks"] --> C["Browser journey"]
+```
+
+[backend/config/settings/test.py · L14–24](../../backend/config/settings/test.py#L14-L24)
+
+```python
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.MD5PasswordHasher",
+]
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "dvm-test-cache",
+    }
+}
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True
+```
+
+The fast password hasher and local cache are test substitutions. Eager Celery runs work in the caller. PostgreSQL is still required.
+
+[backend/tests/phase4/test_phase4_expiry_cache_and_analytics.py · L19–22](../../backend/tests/phase4/test_phase4_expiry_cache_and_analytics.py#L19-L22)
+
+```python
+def test_live_redis8_container_ping() -> None:
+    """Verify the configured Redis 8 broker/cache container responds to PING."""
+    client = redis.Redis.from_url(settings.REDIS_URL)
+    assert client.ping() is True
+```
+
+The Redis connectivity test builds a client directly. A successful ping says nothing about competing reservations or background delivery.
+
+## Failure and recovery
+
+Run the browser test against an isolated seeded store. The [CI workflow](../../.github/workflows/ci.yml) runs all of these on every push to `develop` or `main` and on every pull request. It also builds and starts the [production images](../infrastructure/production.md).
+
+## Reference
+
+These are local checks. Schema generation writes tracked files and is only needed when updating the contract. Results for each task are recorded in [TASK_LOG.md](../TASK_LOG.md).
 
 ## Backend
 
@@ -34,8 +78,9 @@ uv run pytest                                                    # all suites
 | `wave3/` | Cursor pagination, outbox notifications, OpenAPI |
 | `wave4/` | Trigram autocomplete, wishlist back-in-stock alerts |
 | `wave5/` | CSV import/export, payout ledger, RMA disputes, flash-sale quota |
+| `wave6/` | Order pages, refunds after partial cancel, returned promotions, login hardening, account recovery, background jobs, Stripe against a local stand-in, logs and metrics |
 
-Tests run against the real PostgreSQL 18 and Redis 8 containers, so start Docker first.
+Use a separate PostgreSQL 18 instance with database creation privileges and a dedicated Redis 8 instance. For Playwright, first migrate and seed an isolated development stack, enable the demo buyer shortcut and start Django and Vite on their documented ports. The browser test creates an order and pays it.
 
 ## Frontend
 
@@ -53,15 +98,26 @@ npm run test:e2e              # Playwright (first time: npx playwright install c
 
 | File | Covers |
 | :--- | :--- |
-| `core/api/openapi-contract.spec.ts` | Generated API types match DTOs |
+| `core/api/openapi-contract.spec.ts` | Selected DTO type assertions with [limited runtime coverage](../api/contracts.md) |
 | `core/router/guards.spec.ts` | Auth/role redirects, back-button after role switch |
 | `core/layouts/StorefrontLayout.spec.ts` | Cart badge and role-based header |
 | `core/design-system/BaseSelect.spec.ts` | Custom select behaviour |
 | `core/theme/useTheme.spec.ts` | Light/dark toggle |
+| `core/i18n/i18n.spec.ts` | Thai/English switch, server messages, values kept in every translation |
 | `features/auth/...` | Auth mapper and store |
 | `features/cart/...` | Cart store |
 | `features/catalog/...` | Mappers, live-search race handling, `useCountdown` |
 | `features/orders/...` | Order mapper |
+
+### Browser tests (`frontend/e2e/`)
+
+| File | Journey |
+| :--- | :--- |
+| `marketplace.spec.ts` | Browse, cart, checkout, pay, notification |
+| `account-recovery.spec.ts` | Sign up, confirm email, reset password. Needs `EMAIL_FILE_PATH` and the same folder in `E2E_MAIL_DIR` |
+| `seller-csv-import.spec.ts` | Import a CSV in the background |
+| `language.spec.ts` | Use the shop in Thai |
+| `card-payment.spec.ts` | Pay on the provider page and get a refund. Only runs with `E2E_PAYMENT_PROVIDER=stripe` and the stand-in, as in the CI file |
 
 ## Recommended order
 
@@ -76,3 +132,13 @@ npm run test:e2e              # Playwright (first time: npx playwright install c
 - New behaviour has a test (use case test with fakes, or API integration test).
 - Docs in this folder are updated if structure, endpoints, or infrastructure changed.
 - An entry is appended to [TASK_LOG.md](../TASK_LOG.md).
+
+## How to check
+
+From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/phase4`. Expect the suite to pass. Compare the cache, expiry, analytics and scale assertions with the relevant branch above.
+
+Related · [Unpaid order expiry](../concept/expiry.md)
+
+---
+
+Previous · [Category and facet caching](../infrastructure/cache.md) · Next · [Adding a feature](../development/adding-a-feature.md)
