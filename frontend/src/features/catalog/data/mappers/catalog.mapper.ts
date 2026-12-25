@@ -44,6 +44,7 @@ export const CatalogMapper = {
     return {
       id: dto.id,
       url: dto.url,
+      thumbnailUrl: dto.thumbnail_url,
       altText: dto.alt_text,
       sortOrder: dto.sort_order,
       isPrimary: dto.is_primary,

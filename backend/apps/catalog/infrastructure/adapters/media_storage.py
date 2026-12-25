@@ -9,6 +9,7 @@ from apps.catalog.application.ports import StoredMediaFile
 from shared_kernel.domain.exceptions import ValidationDomainError
 
 MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_THUMBNAIL_BYTES = 300 * 1024
 
 
 def _detect_image_format(raw_bytes: bytes) -> tuple[str, str]:
@@ -41,16 +42,28 @@ class LocalMediaStorageAdapter:
         if len(raw_bytes) > MAX_PRODUCT_IMAGE_BYTES:
             raise ValidationDomainError("Uploaded image exceeds the 5 MB size limit.")
 
-        content_type, ext = _detect_image_format(raw_bytes)
-        rel_path = f"products/{product_id}/{uuid4().hex}{ext}"
-        full_path = Path(settings.MEDIA_ROOT) / rel_path
-        full_path.parent.mkdir(parents=True, exist_ok=True)
-        full_path.write_bytes(raw_bytes)
+        content_type, rel_path = self._write(product_id, raw_bytes)
         return StoredMediaFile(
             file_path=rel_path,
             content_type=content_type,
             byte_size=len(raw_bytes),
         )
+
+    def save_product_thumbnail(self, *, product_id: UUID, raw_bytes: bytes) -> str:
+        if len(raw_bytes) > MAX_THUMBNAIL_BYTES:
+            raise ValidationDomainError("The small copy of the image exceeds the 300 KB limit.")
+        _, rel_path = self._write(product_id, raw_bytes)
+        return rel_path
+
+    @staticmethod
+    def _write(product_id: UUID, raw_bytes: bytes) -> tuple[str, str]:
+        """Returns the content type and the path below MEDIA_ROOT."""
+        content_type, ext = _detect_image_format(raw_bytes)
+        rel_path = f"products/{product_id}/{uuid4().hex}{ext}"
+        full_path = Path(settings.MEDIA_ROOT) / rel_path
+        full_path.parent.mkdir(parents=True, exist_ok=True)
+        full_path.write_bytes(raw_bytes)
+        return content_type, rel_path
 
     def delete_file(self, file_path: str) -> None:
         if not file_path:

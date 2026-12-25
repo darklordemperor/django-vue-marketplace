@@ -21,6 +21,7 @@ export interface ProductSkuResponseDto {
 export interface ProductImageResponseDto {
   id: string
   url: string
+  thumbnail_url: string
   alt_text: string
   sort_order: number
   is_primary: boolean

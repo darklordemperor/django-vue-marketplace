@@ -2309,6 +2309,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly url: string;
+            readonly thumbnail_url: string;
             readonly alt_text: string;
             readonly sort_order: number;
             readonly is_primary: boolean;
@@ -2319,6 +2320,11 @@ export interface components {
         ProductImageUploadRequestRequest: {
             /** Format: binary */
             image: string;
+            /**
+             * Format: binary
+             * @description A smaller copy (at most 300 KB) for product lists.
+             */
+            thumbnail?: string;
             /** @default  */
             alt_text: string;
             /** @default false */

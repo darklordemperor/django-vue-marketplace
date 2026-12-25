@@ -160,7 +160,7 @@ onMounted(async () => {
               ]"
               @click="activeImageId = img.id"
             >
-              <img :src="img.url" :alt="img.altText" class="h-full w-full object-cover" />
+              <img :src="img.thumbnailUrl" :alt="img.altText" class="h-full w-full object-cover" />
             </button>
           </div>
         </div>

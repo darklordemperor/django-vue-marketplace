@@ -192,6 +192,7 @@ class CatalogRepository(Protocol):
         is_primary: bool,
         content_type: str,
         byte_size: int,
+        thumbnail_path: str,
     ) -> ProductImage: ...
 
     def delete_product_image(
@@ -199,7 +200,9 @@ class CatalogRepository(Protocol):
         *,
         product_id: UUID,
         image_id: UUID,
-    ) -> str | None: ...
+    ) -> ProductImage | None:
+        """Returns the deleted image, or None when the product has no such image."""
+        ...
 
     def get_catalog_facets(self, *, category_slug: str = "") -> CatalogFacets: ...
 

@@ -428,6 +428,7 @@ class DjangoCatalogRepository:
         is_primary: bool,
         content_type: str,
         byte_size: int,
+        thumbnail_path: str,
     ) -> ProductImage:
         if is_primary:
             ProductImageModel.objects.filter(product_id=product_id, is_primary=True).update(
@@ -441,6 +442,7 @@ class DjangoCatalogRepository:
             is_primary=is_primary,
             content_type=content_type,
             byte_size=byte_size,
+            thumbnail_path=thumbnail_path,
         )
         return CatalogMapper.image_to_domain(record)
 
@@ -449,11 +451,11 @@ class DjangoCatalogRepository:
         *,
         product_id: UUID,
         image_id: UUID,
-    ) -> str | None:
+    ) -> ProductImage | None:
         record = ProductImageModel.objects.filter(id=image_id, product_id=product_id).first()
         if record is None:
             return None
-        file_path = str(record.file_path)
+        image = CatalogMapper.image_to_domain(record)
         was_primary = bool(record.is_primary)
         record.delete()
         if was_primary:
@@ -465,7 +467,7 @@ class DjangoCatalogRepository:
             if replacement is not None:
                 replacement.is_primary = True
                 replacement.save(update_fields=["is_primary", "updated_at"])
-        return file_path
+        return image
 
     def get_catalog_facets(self, *, category_slug: str = "") -> CatalogFacets:
         slug_norm = category_slug.strip()

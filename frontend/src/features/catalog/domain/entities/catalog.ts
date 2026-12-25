@@ -22,6 +22,8 @@ export interface ProductSku {
 export interface ProductImage {
   readonly id: string
   readonly url: string
+  /** A smaller copy, or the same address as `url` when there is none. */
+  readonly thumbnailUrl: string
   readonly altText: string
   readonly sortOrder: number
   readonly isPrimary: boolean

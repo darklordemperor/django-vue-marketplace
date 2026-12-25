@@ -48,6 +48,7 @@ class CatalogMapper:
             content_type=record.content_type,
             byte_size=int(record.byte_size),
             created_at=record.created_at,
+            thumbnail_path=record.thumbnail_path,
         )
 
     @staticmethod

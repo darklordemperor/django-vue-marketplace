@@ -92,6 +92,10 @@ class ProductImageUploadRequestSerializer(serializers.Serializer):
     """Multipart upload payload for POST /api/v1/catalog/seller/products/<id>/images/."""
 
     image = serializers.FileField()
+    thumbnail = serializers.FileField(
+        required=False,
+        help_text="A smaller copy (at most 300 KB) for product lists.",
+    )
     alt_text = serializers.CharField(required=False, allow_blank=True, max_length=200, default="")
     is_primary = serializers.BooleanField(required=False, default=False)
 
@@ -101,6 +105,7 @@ class ProductImageResponseSerializer(serializers.Serializer):
 
     id = serializers.UUIDField(read_only=True)
     url = serializers.CharField(read_only=True)
+    thumbnail_url = serializers.CharField(read_only=True)
     alt_text = serializers.CharField(read_only=True)
     sort_order = serializers.IntegerField(read_only=True)
     is_primary = serializers.BooleanField(read_only=True)

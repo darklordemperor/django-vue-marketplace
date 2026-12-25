@@ -52,7 +52,12 @@ class UploadProductImageUseCase:
         sort_order = len(product.images)
         alt_text = cmd.alt_text.strip()[:200] or product.name[:200]
 
+        thumbnail_path = ""
         try:
+            if cmd.thumbnail_bytes is not None:
+                thumbnail_path = self._media_storage.save_product_thumbnail(
+                    product_id=product.id, raw_bytes=cmd.thumbnail_bytes
+                )
             with self._uow:
                 created = self._catalog_repo.add_product_image(
                     product_id=product.id,
@@ -62,14 +67,17 @@ class UploadProductImageUseCase:
                     is_primary=is_primary,
                     content_type=stored.content_type,
                     byte_size=stored.byte_size,
+                    thumbnail_path=thumbnail_path,
                 )
         except Exception:
             self._media_storage.delete_file(stored.file_path)
+            self._media_storage.delete_file(thumbnail_path)
             raise
 
         return ProductImageResult.from_entity(
             created,
             url=self._media_storage.build_public_url(created.file_path),
+            thumbnail_url=self._media_storage.build_public_url(created.list_path),
         )
 
 
@@ -97,11 +105,12 @@ class DeleteProductImageUseCase:
         product.ensure_owned_by(store.store_id)
 
         with self._uow:
-            deleted_path = self._catalog_repo.delete_product_image(
+            deleted = self._catalog_repo.delete_product_image(
                 product_id=product.id,
                 image_id=cmd.image_id,
             )
 
-        if deleted_path is None:
+        if deleted is None:
             raise ProductNotFoundError()
-        self._media_storage.delete_file(deleted_path)
+        self._media_storage.delete_file(deleted.file_path)
+        self._media_storage.delete_file(deleted.thumbnail_path)

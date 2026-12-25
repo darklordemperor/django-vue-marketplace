@@ -4053,6 +4053,9 @@ components:
         url:
           type: string
           readOnly: true
+        thumbnail_url:
+          type: string
+          readOnly: true
         alt_text:
           type: string
           readOnly: true
@@ -4075,6 +4078,7 @@ components:
       - id
       - is_primary
       - sort_order
+      - thumbnail_url
       - url
     ProductImageUploadRequestRequest:
       type: object
@@ -4083,6 +4087,10 @@ components:
         image:
           type: string
           format: binary
+        thumbnail:
+          type: string
+          format: binary
+          description: A smaller copy (at most 300 KB) for product lists.
         alt_text:
           type: string
           default: ''

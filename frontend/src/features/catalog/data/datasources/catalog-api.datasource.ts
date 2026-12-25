@@ -134,10 +134,12 @@ export class CatalogApiDataSource {
   uploadProductImage(
     productId: string,
     file: File,
+    thumbnail: Blob | null,
     options?: { altText?: string; isPrimary?: boolean },
   ): Promise<ProductImageResponseDto> {
     const formData = new FormData()
     formData.append('image', file)
+    if (thumbnail) formData.append('thumbnail', thumbnail, 'thumbnail')
     if (options?.altText) formData.append('alt_text', options.altText)
     if (options?.isPrimary !== undefined) formData.append('is_primary', String(options.isPrimary))
     return this.http.request<ProductImageResponseDto>(

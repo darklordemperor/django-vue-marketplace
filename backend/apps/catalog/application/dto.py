@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import NamedTuple
 from uuid import UUID
 
 from apps.catalog.domain.entities import Category, Product, ProductImage, ProductSku
@@ -136,6 +137,8 @@ class UploadProductImageCommand:
     declared_content_type: str
     alt_text: str = ""
     is_primary: bool = False
+    # A smaller copy for product lists; without it, lists show the full image
+    thumbnail_bytes: bytes | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,12 +150,20 @@ class DeleteProductImageCommand:
     image_id: UUID
 
 
+class ImageUrls(NamedTuple):
+    """Public addresses of one gallery image."""
+
+    full: str
+    thumbnail: str
+
+
 @dataclass(frozen=True, slots=True)
 class ProductImageResult:
     """Wire-ready product image representation."""
 
     id: UUID
     url: str
+    thumbnail_url: str
     alt_text: str
     sort_order: int
     is_primary: bool
@@ -160,10 +171,13 @@ class ProductImageResult:
     byte_size: int
 
     @classmethod
-    def from_entity(cls, entity: ProductImage, *, url: str) -> ProductImageResult:
+    def from_entity(
+        cls, entity: ProductImage, *, url: str, thumbnail_url: str
+    ) -> ProductImageResult:
         return cls(
             id=entity.id,
             url=url,
+            thumbnail_url=thumbnail_url,
             alt_text=entity.alt_text,
             sort_order=entity.sort_order,
             is_primary=entity.is_primary,
@@ -233,17 +247,22 @@ class ProductDetailResult:
         store_name: str,
         stock_map: dict[UUID, int],
         store_slug: str = "",
-        image_urls: dict[UUID, str] | None = None,
+        image_urls: dict[UUID, ImageUrls] | None = None,
     ) -> ProductDetailResult:
         sku_views = tuple(
             ProductSkuViewResult.from_entity(sku, available_qty=stock_map.get(sku.id, 0))
             for sku in product.skus
         )
         url_map = image_urls or {}
-        image_views = tuple(
-            ProductImageResult.from_entity(img, url=url_map.get(img.id, f"/media/{img.file_path}"))
-            for img in product.images
-        )
+
+        def to_view(img: ProductImage) -> ProductImageResult:
+            urls = url_map.get(img.id) or ImageUrls(
+                full=f"/media/{img.file_path}", thumbnail=f"/media/{img.list_path}"
+            )
+            return ProductImageResult.from_entity(
+                img, url=urls.full, thumbnail_url=urls.thumbnail
+            )
+
         return cls(
             id=product.id,
             store_id=product.store_id,
@@ -258,7 +277,7 @@ class ProductDetailResult:
             status=product.status,
             min_price_satang=product.min_price_satang,
             skus=sku_views,
-            images=image_views,
+            images=tuple(to_view(img) for img in product.images),
             created_at=product.created_at,
             updated_at=product.updated_at,
             version=product.version,

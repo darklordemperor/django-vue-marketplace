@@ -134,6 +134,7 @@ class ProductImageModel(UUIDv7TimestampedModel):
         related_name="images",
     )
     file_path = models.CharField(max_length=500)
+    thumbnail_path = models.CharField(max_length=500, blank=True, default="", db_default="")
     alt_text = models.CharField(max_length=200, blank=True, default="")
     sort_order = models.PositiveIntegerField(default=0)
     is_primary = models.BooleanField(default=False)

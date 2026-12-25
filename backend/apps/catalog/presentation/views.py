@@ -418,6 +418,7 @@ class SellerProductImageUploadAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         uploaded = serializer.validated_data["image"]
         raw_bytes = bytes(uploaded.read())
+        thumbnail = serializer.validated_data.get("thumbnail")
         cmd = UploadProductImageCommand(
             actor_user_id=UUID(str(request.user.pk)),
             product_id=product_id,
@@ -426,6 +427,7 @@ class SellerProductImageUploadAPIView(APIView):
             declared_content_type=str(getattr(uploaded, "content_type", "")),
             alt_text=serializer.validated_data.get("alt_text", ""),
             is_primary=bool(serializer.validated_data.get("is_primary", False)),
+            thumbnail_bytes=bytes(thumbnail.read()) if thumbnail is not None else None,
         )
         created = CatalogContainer.upload_product_image_use_case().execute(cmd)
         return Response(

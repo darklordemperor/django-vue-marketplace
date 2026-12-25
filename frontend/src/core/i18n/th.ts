@@ -708,6 +708,7 @@ export const serverMessages: Readonly<Record<string, string>> = {
   'Unsupported image file. Only valid PNG, JPEG, or WebP images are allowed.':
     'รองรับเฉพาะรูป PNG, JPEG หรือ WebP',
   'Uploaded image exceeds the 5 MB size limit.': 'รูปต้องมีขนาดไม่เกิน 5 MB',
+  'The small copy of the image exceeds the 300 KB limit.': 'รูปขนาดเล็กต้องไม่เกิน 300 KB',
   'Uploaded image file cannot be empty.': 'ไฟล์รูปว่างเปล่า',
   'A product can have at most {n} gallery images.': 'สินค้าหนึ่งรายการมีรูปได้ไม่เกิน {n} รูป',
   'Someone else changed this product. Load it again, then redo your edit.':

@@ -8,6 +8,7 @@ from apps.catalog.application.dto import (
     CategoryResult,
     CheckoutSkuSnapshot,
     CursorProductPageResult,
+    ImageUrls,
     ProductDetailResult,
     ProductSummaryResult,
 )
@@ -31,12 +32,16 @@ from shared_kernel.application.pagination import PagedResult, PageParams
 def _build_image_urls(
     product: Product,
     media_storage: MediaStoragePort | None,
-) -> dict[UUID, str]:
-    if not product.images:
-        return {}
+) -> dict[UUID, ImageUrls]:
     if media_storage is None:
-        return {img.id: f"/media/{img.file_path}" for img in product.images}
-    return {img.id: media_storage.build_public_url(img.file_path) for img in product.images}
+        return {}
+    return {
+        img.id: ImageUrls(
+            full=media_storage.build_public_url(img.file_path),
+            thumbnail=media_storage.build_public_url(img.list_path),
+        )
+        for img in product.images
+    }
 
 
 def _build_summaries(

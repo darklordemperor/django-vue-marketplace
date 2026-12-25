@@ -1,3 +1,4 @@
+import { makeThumbnail } from '@/core/images/make-thumbnail'
 import type {
   AutocompleteSuggestion,
   CatalogFacets,
@@ -107,7 +108,12 @@ export class CatalogRepositoryImpl implements CatalogRepository {
     file: File,
     options?: { altText?: string; isPrimary?: boolean },
   ): Promise<ProductImage> {
-    const dto = await this.api.uploadProductImage(productId, file, options)
+    const dto = await this.api.uploadProductImage(
+      productId,
+      file,
+      await makeThumbnail(file),
+      options,
+    )
     return CatalogMapper.toImage(dto)
   }
 

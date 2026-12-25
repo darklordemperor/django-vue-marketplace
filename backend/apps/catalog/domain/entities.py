@@ -45,6 +45,12 @@ class ProductImage:
     content_type: str
     byte_size: int
     created_at: datetime
+    thumbnail_path: str = ""
+
+    @property
+    def list_path(self) -> str:
+        """The small copy when there is one."""
+        return self.thumbnail_path or self.file_path
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,10 +76,11 @@ class Product:
 
     @property
     def primary_image_path(self) -> str | None:
+        """The picture shown for this product in lists."""
         for img in self.images:
             if img.is_primary:
-                return img.file_path
-        return self.images[0].file_path if self.images else None
+                return img.list_path
+        return self.images[0].list_path if self.images else None
 
     def ensure_owned_by(self, store_id: UUID) -> None:
         """Guard tenant ownership: cross-store probes raise 404 NotFound."""
