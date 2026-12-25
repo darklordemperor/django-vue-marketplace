@@ -37,12 +37,15 @@ from apps.orders.presentation.serializers import (
     ExpiredOrdersSweepResponseSerializer,
     OpenDisputeRequestSerializer,
     OrderDetailResponseSerializer,
+    PagedOrderDetailResponseSerializer,
+    PagedSellerSubOrderResponseSerializer,
     PlaceOrderRequestSerializer,
     PlatformAdminAnalyticsResponseSerializer,
     SellerAnalyticsResponseSerializer,
     SellerRespondDisputeRequestSerializer,
     SellerSubOrderResponseSerializer,
 )
+from shared_kernel.presentation.pagination import PAGE_QUERY_PARAMETERS, parse_page_params
 
 
 class CheckoutPlaceOrderAPIView(APIView):
@@ -78,13 +81,17 @@ class BuyerOrderListAPIView(APIView):
     @extend_schema(
         operation_id="orders_buyer_list",
         tags=["Orders"],
-        summary="List all orders placed by the authenticated buyer",
-        responses={200: OrderDetailResponseSerializer(many=True)},
+        summary="List orders placed by the authenticated buyer, newest first (paginated)",
+        parameters=PAGE_QUERY_PARAMETERS,
+        responses={200: PagedOrderDetailResponseSerializer},
     )
     def get(self, request: Request) -> Response:
-        orders = OrdersContainer.list_buyer_orders_query().execute(UUID(str(request.user.pk)))
+        result = OrdersContainer.list_buyer_orders_query().execute(
+            UUID(str(request.user.pk)),
+            page_params=parse_page_params(request, default_page_size=10),
+        )
         return Response(
-            OrderDetailResponseSerializer(orders, many=True).data,
+            PagedOrderDetailResponseSerializer(result).data,
             status=status.HTTP_200_OK,
         )
 
@@ -217,16 +224,19 @@ class SellerSubOrderListAPIView(APIView):
     permission_classes = [IsAuthenticated, IsSeller]
 
     @extend_schema(
+        operation_id="orders_seller_sub_orders_list",
         tags=["Orders"],
-        summary="List SellerSubOrders strictly isolated to the seller's store",
-        responses={200: SellerSubOrderResponseSerializer(many=True)},
+        summary="List SellerSubOrders isolated to the seller's store, newest first (paginated)",
+        parameters=PAGE_QUERY_PARAMETERS,
+        responses={200: PagedSellerSubOrderResponseSerializer},
     )
     def get(self, request: Request) -> Response:
-        subs = OrdersContainer.list_seller_sub_orders_query().execute(
-            UUID(str(request.user.pk))
+        result = OrdersContainer.page_seller_sub_orders_query().execute(
+            UUID(str(request.user.pk)),
+            page_params=parse_page_params(request, default_page_size=10),
         )
         return Response(
-            SellerSubOrderResponseSerializer(subs, many=True).data,
+            PagedSellerSubOrderResponseSerializer(result).data,
             status=status.HTTP_200_OK,
         )
 

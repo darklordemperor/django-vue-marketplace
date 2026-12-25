@@ -1,14 +1,25 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import BaseBadge, { type BadgeVariant } from '@/core/design-system/BaseBadge.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
+import BasePagination from '@/core/design-system/BasePagination.vue'
 import { getContainer } from '@/core/di/container'
+import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
-import type { OrderDetail, OrderStatus } from '../../domain/entities/order'
+import type { OrderDetail, OrderStatus, Page } from '../../domain/entities/order'
 
-const orders = ref<readonly OrderDetail[]>([])
+const route = useRoute()
+const router = useRouter()
+
+const ordersPage = ref<Page<OrderDetail> | null>(null)
+const orders = computed(() => ordersPage.value?.items ?? [])
 const isLoading = ref(true)
+const errorMessage = ref<string | null>(null)
+let latestRequestId = 0
+
+// The page number lives in the URL so Back from an order returns to the same page
+const requestedPage = computed(() => Math.max(1, Number(route.query.page) || 1))
 
 function badgeForStatus(status: OrderStatus): BadgeVariant {
   switch (status) {
@@ -23,15 +34,28 @@ function badgeForStatus(status: OrderStatus): BadgeVariant {
   }
 }
 
-onMounted(async () => {
+async function loadPage(page: number): Promise<void> {
+  const requestId = ++latestRequestId
   isLoading.value = true
+  errorMessage.value = null
   try {
     const { orderRepository } = getContainer()
-    orders.value = await orderRepository.listBuyerOrders()
+    const loaded = await orderRepository.listBuyerOrders(page)
+    if (requestId === latestRequestId) ordersPage.value = loaded
+  } catch (err) {
+    if (requestId === latestRequestId) {
+      errorMessage.value = err instanceof AppError ? err.message : 'Could not load your orders.'
+    }
   } finally {
-    isLoading.value = false
+    if (requestId === latestRequestId) isLoading.value = false
   }
-})
+}
+
+function goToPage(page: number): void {
+  void router.push({ query: { ...route.query, page: page > 1 ? String(page) : undefined } })
+}
+
+watch(requestedPage, loadPage, { immediate: true })
 </script>
 
 <template>
@@ -47,7 +71,15 @@ onMounted(async () => {
       Loading your orders...
     </div>
 
-    <BaseCard v-else-if="orders.length === 0">
+    <div
+      v-else-if="errorMessage"
+      role="alert"
+      class="rounded-control bg-status-danger-bg px-3 py-2 text-sm font-medium text-status-danger-fg"
+    >
+      {{ errorMessage }}
+    </div>
+
+    <BaseCard v-else-if="ordersPage?.totalCount === 0">
       <p class="py-6 text-center text-sm text-ink-secondary">
         You have not placed any orders yet.
       </p>
@@ -86,6 +118,15 @@ onMounted(async () => {
           </div>
         </BaseCard>
       </RouterLink>
+
+      <BasePagination
+        v-if="ordersPage"
+        :page="ordersPage.page"
+        :total-pages="ordersPage.totalPages"
+        :total-count="ordersPage.totalCount"
+        item-label="orders"
+        @change="goToPage"
+      />
     </div>
   </div>
 </template>

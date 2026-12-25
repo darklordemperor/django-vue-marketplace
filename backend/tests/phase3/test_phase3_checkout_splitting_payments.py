@@ -316,7 +316,7 @@ def test_multi_vendor_cart_merge_atomic_checkout_splitting_payment_fulfillment_a
     assert v1_stock_after_pay["reserved_qty"] == 0
 
     # 4. Tenant-isolated Seller Fulfillment: Vendor 1 sees ONLY its own SellerSubOrder
-    v1_subs = client.get("/api/v1/orders/seller/sub-orders/").json()
+    v1_subs = client.get("/api/v1/orders/seller/sub-orders/").json()["items"]
     assert len(v1_subs) == 1
     v1_sub_id = v1_subs[0]["id"]
 

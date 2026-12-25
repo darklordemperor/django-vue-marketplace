@@ -7,6 +7,7 @@ import type {
   FulfillmentStatus,
   MockPaymentOutcome,
   OrderDetail,
+  Page,
   PaymentTransaction,
   PlaceOrderInput,
   PlatformAdminAnalytics,
@@ -16,14 +17,14 @@ import type {
 
 export interface OrderRepository {
   placeOrder(input: PlaceOrderInput): Promise<OrderDetail>
-  listBuyerOrders(): Promise<readonly OrderDetail[]>
+  listBuyerOrders(page?: number): Promise<Page<OrderDetail>>
   getBuyerOrder(orderId: string): Promise<OrderDetail>
   cancelUnpaidOrder(orderId: string): Promise<OrderDetail>
   cancelSubOrder(orderId: string, subOrderId: string): Promise<OrderDetail>
   previewCoupon(couponCode: string): Promise<CouponPreview>
   listAdminCoupons(): Promise<readonly Coupon[]>
   createAdminCoupon(input: CreateCouponInput): Promise<Coupon>
-  listSellerSubOrders(): Promise<readonly SellerSubOrder[]>
+  listSellerSubOrders(page?: number): Promise<Page<SellerSubOrder>>
   advanceFulfillment(
     subOrderId: string,
     targetStatus: Extract<FulfillmentStatus, 'packed' | 'shipped' | 'delivered'>,

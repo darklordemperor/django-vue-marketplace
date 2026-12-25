@@ -118,13 +118,27 @@ class OrderRepository(Protocol):
         sku_ids: set[UUID],
     ) -> UUID | None: ...
 
-    def list_for_buyer(self, buyer_user_id: UUID) -> tuple[Order, ...]: ...
+    def page_for_buyer(
+        self,
+        buyer_user_id: UUID,
+        *,
+        offset: int,
+        limit: int,
+    ) -> tuple[tuple[Order, ...], int]: ...
 
     def get_sub_order_for_update(self, sub_order_id: UUID) -> SellerSubOrder | None: ...
 
     def save_sub_order_fulfillment(self, sub_order: SellerSubOrder) -> SellerSubOrder: ...
 
     def list_sub_orders_for_store(self, store_id: UUID) -> tuple[SellerSubOrder, ...]: ...
+
+    def page_sub_orders_for_store(
+        self,
+        store_id: UUID,
+        *,
+        offset: int,
+        limit: int,
+    ) -> tuple[tuple[SellerSubOrder, ...], int]: ...
 
     def list_expired_unpaid_order_ids(
         self,

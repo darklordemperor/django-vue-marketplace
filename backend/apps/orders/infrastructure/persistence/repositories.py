@@ -183,9 +183,18 @@ class DjangoOrderRepository:
         )
         return found
 
-    def list_for_buyer(self, buyer_user_id: UUID) -> tuple[Order, ...]:
-        qs = self._order_queryset().filter(buyer_user_id=buyer_user_id).order_by("-created_at")
-        return tuple(OrderMapper.order_to_domain(rec) for rec in qs)
+    def page_for_buyer(
+        self,
+        buyer_user_id: UUID,
+        *,
+        offset: int,
+        limit: int,
+    ) -> tuple[tuple[Order, ...], int]:
+        qs = self._order_queryset().filter(buyer_user_id=buyer_user_id)
+        total = qs.count()
+        # "-id" breaks created_at ties so no order repeats or disappears between pages
+        rows = qs.order_by("-created_at", "-id")[offset : offset + limit]
+        return tuple(OrderMapper.order_to_domain(rec) for rec in rows), total
 
     def get_sub_order_for_update(self, sub_order_id: UUID) -> SellerSubOrder | None:
         locked = (
@@ -209,6 +218,18 @@ class DjangoOrderRepository:
     def list_sub_orders_for_store(self, store_id: UUID) -> tuple[SellerSubOrder, ...]:
         qs = self._sub_order_queryset().filter(store_id=store_id).order_by("-created_at")
         return tuple(OrderMapper.sub_order_to_domain(rec) for rec in qs)
+
+    def page_sub_orders_for_store(
+        self,
+        store_id: UUID,
+        *,
+        offset: int,
+        limit: int,
+    ) -> tuple[tuple[SellerSubOrder, ...], int]:
+        qs = self._sub_order_queryset().filter(store_id=store_id)
+        total = qs.count()
+        rows = qs.order_by("-created_at", "-id")[offset : offset + limit]
+        return tuple(OrderMapper.sub_order_to_domain(rec) for rec in rows), total
 
     def list_expired_unpaid_order_ids(
         self,

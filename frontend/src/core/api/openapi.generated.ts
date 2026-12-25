@@ -776,7 +776,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List all orders placed by the authenticated buyer
+         * List orders placed by the authenticated buyer, newest first (paginated)
          * @description GET /api/v1/orders/ — List authenticated buyer's orders.
          */
         get: operations["orders_buyer_list"];
@@ -1120,10 +1120,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List SellerSubOrders strictly isolated to the seller's store
+         * List SellerSubOrders isolated to the seller's store, newest first (paginated)
          * @description GET /api/v1/orders/seller/sub-orders/ — List sub-orders for seller's store.
          */
-        get: operations["api_v1_orders_seller_sub_orders_list"];
+        get: operations["orders_seller_sub_orders_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1856,9 +1856,25 @@ export interface components {
          * @enum {string}
          */
         OrderStatusEnum: "pending_payment" | "paid" | "cancelled" | "refunded";
+        /** @description Paginated buyer order envelope. */
+        PagedOrderDetailResponse: {
+            readonly items: components["schemas"]["OrderDetailResponse"][];
+            readonly total_count: number;
+            readonly page: number;
+            readonly page_size: number;
+            readonly total_pages: number;
+        };
         /** @description Paginated catalog envelope. */
         PagedProductSummaryResponse: {
             readonly items: components["schemas"]["ProductSummaryResponse"][];
+            readonly total_count: number;
+            readonly page: number;
+            readonly page_size: number;
+            readonly total_pages: number;
+        };
+        /** @description Paginated seller sub-order envelope. */
+        PagedSellerSubOrderResponse: {
+            readonly items: components["schemas"]["SellerSubOrderResponse"][];
             readonly total_count: number;
             readonly page: number;
             readonly page_size: number;
@@ -3327,7 +3343,10 @@ export interface operations {
     };
     orders_buyer_list: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3339,7 +3358,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderDetailResponse"][];
+                    "application/json": components["schemas"]["PagedOrderDetailResponse"];
                 };
             };
         };
@@ -3717,9 +3736,12 @@ export interface operations {
             };
         };
     };
-    api_v1_orders_seller_sub_orders_list: {
+    orders_seller_sub_orders_list: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3731,7 +3753,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SellerSubOrderResponse"][];
+                    "application/json": components["schemas"]["PagedSellerSubOrderResponse"];
                 };
             };
         };

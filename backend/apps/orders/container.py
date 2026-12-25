@@ -31,6 +31,7 @@ from apps.orders.application.use_cases.order_lifecycle import (
     ListBuyerOrdersQuery,
     ListSellerSubOrdersQuery,
     MarkOrderPaidUseCase,
+    PageSellerSubOrdersQuery,
     RefundPaidOrderUseCase,
 )
 from apps.orders.application.use_cases.place_order import PlaceOrderUseCase
@@ -128,6 +129,13 @@ class OrdersContainer:
     @staticmethod
     def list_seller_sub_orders_query() -> ListSellerSubOrdersQuery:
         return ListSellerSubOrdersQuery(
+            order_repo=DjangoOrderRepository(),
+            vendor_port=OrderVendorAdapter(),
+        )
+
+    @staticmethod
+    def page_seller_sub_orders_query() -> PageSellerSubOrdersQuery:
+        return PageSellerSubOrdersQuery(
             order_repo=DjangoOrderRepository(),
             vendor_port=OrderVendorAdapter(),
         )

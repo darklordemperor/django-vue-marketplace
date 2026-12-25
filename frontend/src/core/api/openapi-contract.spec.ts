@@ -9,6 +9,8 @@ import type {
 import type {
   CouponPreviewResponseDto,
   OrderDetailResponseDto,
+  PageResponseDto,
+  SellerSubOrderResponseDto,
 } from '@/features/orders/data/dto/order.dto'
 import type { PublicVendorStoreResponseDto } from '@/features/vendors/data/dto/vendor.dto'
 
@@ -44,6 +46,14 @@ describe('OpenAPI -> TypeScript Contract Alignment (Task 10)', () => {
       orderDetail: true as AssertAssignable<
         components['schemas']['OrderDetailResponse'],
         OrderDetailResponseDto
+      >,
+      orderPage: true as AssertAssignable<
+        components['schemas']['PagedOrderDetailResponse'],
+        PageResponseDto<OrderDetailResponseDto>
+      >,
+      sellerSubOrderPage: true as AssertAssignable<
+        components['schemas']['PagedSellerSubOrderResponse'],
+        PageResponseDto<SellerSubOrderResponseDto>
       >,
     }
 

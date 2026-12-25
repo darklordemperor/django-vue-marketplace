@@ -86,6 +86,10 @@ class SellerSubOrderModel(UUIDv7TimestampedModel):
                 fields=["store_id", "fulfillment_status", "created_at"],
                 name="idx_sub_orders_store_status",
             ),
+            models.Index(
+                fields=["store_id", "created_at"],
+                name="idx_sub_orders_store_created",
+            ),
         ]
         constraints = [
             models.UniqueConstraint(

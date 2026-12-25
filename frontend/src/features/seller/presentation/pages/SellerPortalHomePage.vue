@@ -14,6 +14,7 @@ import type {
 import type { StockItem } from '@/features/inventory/domain/entities/inventory'
 import type {
   DisputeTicket,
+  Page,
   SellerAnalytics,
   SellerSubOrder,
 } from '@/features/orders/domain/entities/order'
@@ -29,7 +30,7 @@ import SellerWalletPanel from '../components/SellerWalletPanel.vue'
 const categories = ref<readonly Category[]>([])
 const products = ref<readonly ProductDetail[]>([])
 const stockItems = ref<readonly StockItem[]>([])
-const subOrders = ref<readonly SellerSubOrder[]>([])
+const subOrders = ref<Page<SellerSubOrder> | null>(null)
 const analytics = ref<SellerAnalytics | null>(null)
 const wallet = ref<SellerWalletSummary | null>(null)
 const importJobs = ref<readonly ProductImportJob[]>([])
@@ -45,7 +46,7 @@ async function reloadStudio(): Promise<void> {
       catalogRepository.listCategories(),
       catalogRepository.listSellerProducts(),
       inventoryRepository.listSellerStockItems(),
-      orderRepository.listSellerSubOrders(),
+      orderRepository.listSellerSubOrders(subOrders.value?.page),
       orderRepository.getSellerAnalytics(),
       payoutRepository.getSellerWallet().catch(() => null),
       catalogRepository.listSellerImportJobs().catch(() => []),
@@ -62,6 +63,10 @@ async function reloadStudio(): Promise<void> {
   } finally {
     isLoading.value = false
   }
+}
+
+async function loadSubOrdersPage(page: number): Promise<void> {
+  subOrders.value = await getContainer().orderRepository.listSellerSubOrders(page)
 }
 
 async function toggleStatus(product: ProductDetail, next: ProductStatus): Promise<void> {
@@ -92,7 +97,12 @@ onMounted(reloadStudio)
 
       <SellerWalletPanel v-if="wallet" :wallet="wallet" @updated="reloadStudio" />
 
-      <SellerSubOrdersPanel :sub-orders="subOrders" @updated="reloadStudio" />
+      <SellerSubOrdersPanel
+        v-if="subOrders"
+        :sub-orders="subOrders"
+        @updated="reloadStudio"
+        @change-page="loadSubOrdersPage"
+      />
 
       <SellerDisputesPanel :disputes="disputes" @updated="reloadStudio" />
 

@@ -22,6 +22,7 @@ from apps.orders.domain.exceptions import (
 )
 from apps.orders.domain.repositories import OrderRepository
 from apps.orders.domain.value_objects import FulfillmentStatus, OrderStatus
+from shared_kernel.application.pagination import PagedResult, PageParams
 from shared_kernel.application.unit_of_work import AbstractUnitOfWork
 
 
@@ -196,14 +197,29 @@ class AdvanceSubOrderFulfillmentUseCase:
 
 
 class ListBuyerOrdersQuery:
-    """Lists all orders belonging to the authenticated buyer."""
+    """Pages through the authenticated buyer's orders, newest first."""
 
     def __init__(self, *, order_repo: OrderRepository) -> None:
         self._order_repo = order_repo
 
-    def execute(self, buyer_user_id: UUID) -> tuple[OrderDetailResult, ...]:
-        orders = self._order_repo.list_for_buyer(buyer_user_id)
-        return tuple(OrderDetailResult.from_entity(o) for o in orders)
+    def execute(
+        self,
+        buyer_user_id: UUID,
+        *,
+        page_params: PageParams,
+    ) -> PagedResult[OrderDetailResult]:
+        norm = page_params.normalized()
+        orders, total = self._order_repo.page_for_buyer(
+            buyer_user_id,
+            offset=norm.offset,
+            limit=norm.page_size,
+        )
+        return PagedResult(
+            items=tuple(OrderDetailResult.from_entity(o) for o in orders),
+            total_count=total,
+            page=norm.page,
+            page_size=norm.page_size,
+        )
 
 
 class GetBuyerOrderDetailQuery:
@@ -240,8 +256,41 @@ class GetOrderForPaymentQuery:
         return OrderDetailResult.from_entity(order)
 
 
+class PageSellerSubOrdersQuery:
+    """Pages through SellerSubOrders of the caller's approved vendor store, newest first."""
+
+    def __init__(
+        self,
+        *,
+        order_repo: OrderRepository,
+        vendor_port: OrderVendorPort,
+    ) -> None:
+        self._order_repo = order_repo
+        self._vendor_port = vendor_port
+
+    def execute(
+        self,
+        actor_user_id: UUID,
+        *,
+        page_params: PageParams,
+    ) -> PagedResult[SellerSubOrderResult]:
+        store_id = self._vendor_port.require_approved_store_id(actor_user_id)
+        norm = page_params.normalized()
+        subs, total = self._order_repo.page_sub_orders_for_store(
+            store_id,
+            offset=norm.offset,
+            limit=norm.page_size,
+        )
+        return PagedResult(
+            items=tuple(SellerSubOrderResult.from_entity(s) for s in subs),
+            total_count=total,
+            page=norm.page,
+            page_size=norm.page_size,
+        )
+
+
 class ListSellerSubOrdersQuery:
-    """Lists SellerSubOrders strictly scoped to the caller's approved vendor store."""
+    """Lists every SellerSubOrder of the caller's store. Only for the full CSV export."""
 
     def __init__(
         self,

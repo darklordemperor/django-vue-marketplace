@@ -93,6 +93,14 @@ export interface OrderDetail {
   readonly updatedAt: string
 }
 
+export interface Page<T> {
+  readonly items: readonly T[]
+  readonly totalCount: number
+  readonly page: number
+  readonly pageSize: number
+  readonly totalPages: number
+}
+
 export interface PlaceOrderInput {
   readonly recipientName: string
   readonly phone: string

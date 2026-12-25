@@ -3,17 +3,23 @@ import { reactive, ref } from 'vue'
 import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
+import BasePagination from '@/core/design-system/BasePagination.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
-import type { FulfillmentStatus, SellerSubOrder } from '@/features/orders/domain/entities/order'
+import type {
+  FulfillmentStatus,
+  Page,
+  SellerSubOrder,
+} from '@/features/orders/domain/entities/order'
 
 defineProps<{
-  subOrders: readonly SellerSubOrder[]
+  subOrders: Page<SellerSubOrder>
 }>()
 
 const emit = defineEmits<{
   updated: []
+  changePage: [page: number]
 }>()
 
 const trackingInputs = reactive<Record<string, string>>({})
@@ -46,7 +52,7 @@ async function advance(
   <BaseCard>
     <template #header>
       <h2 class="text-base font-bold text-ink-primary">
-        Incoming Seller Sub-Orders ({{ subOrders.length }})
+        Incoming Seller Sub-Orders ({{ subOrders.totalCount }})
       </h2>
     </template>
 
@@ -58,13 +64,13 @@ async function advance(
       {{ errorMessage }}
     </div>
 
-    <div v-if="subOrders.length === 0" class="py-4 text-sm text-ink-secondary">
+    <div v-if="subOrders.totalCount === 0"class="py-4 text-sm text-ink-secondary">
       No customer sub-orders for your store yet.
     </div>
 
     <div v-else class="flex flex-col gap-4">
       <div
-        v-for="sub in subOrders"
+        v-for="sub in subOrders.items"
         :key="sub.id"
         class="rounded-control border border-line-subtle bg-surface-muted p-4 text-sm"
       >
@@ -122,6 +128,15 @@ async function advance(
           </BaseButton>
         </div>
       </div>
+
+      <BasePagination
+        :page="subOrders.page"
+        :total-pages="subOrders.totalPages"
+        :total-count="subOrders.totalCount"
+        item-label="sub-orders"
+        :disabled="isBusy"
+        @change="emit('changePage', $event)"
+      />
     </div>
   </BaseCard>
 </template>

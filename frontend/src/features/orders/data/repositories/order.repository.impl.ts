@@ -10,6 +10,7 @@ import type {
   MockPaymentOutcome,
   OrderDetail,
   OrderItem,
+  Page,
   PaymentTransaction,
   PlaceOrderInput,
   PlatformAdminAnalytics,
@@ -24,6 +25,7 @@ import type {
   ExpiredOrdersSweepResponseDto,
   OrderDetailResponseDto,
   OrderItemResponseDto,
+  PageResponseDto,
   PaymentTransactionResponseDto,
   PlatformAdminAnalyticsResponseDto,
   SellerAnalyticsResponseDto,
@@ -90,6 +92,16 @@ export const OrderMapper = {
       subOrders: dto.sub_orders.map(OrderMapper.toSubOrder),
       createdAt: dto.created_at,
       updatedAt: dto.updated_at,
+    }
+  },
+
+  toPage<TDto, T>(dto: PageResponseDto<TDto>, toItem: (item: TDto) => T): Page<T> {
+    return {
+      items: dto.items.map(toItem),
+      totalCount: dto.total_count,
+      page: dto.page,
+      pageSize: dto.page_size,
+      totalPages: dto.total_pages,
     }
   },
 
@@ -191,9 +203,11 @@ export class OrderRepositoryImpl implements OrderRepository {
     return OrderMapper.toOrderDetail(dto)
   }
 
-  async listBuyerOrders(): Promise<readonly OrderDetail[]> {
-    const dtos = await this.http.request<OrderDetailResponseDto[]>('/orders/')
-    return dtos.map(OrderMapper.toOrderDetail)
+  async listBuyerOrders(page = 1): Promise<Page<OrderDetail>> {
+    const dto = await this.http.request<PageResponseDto<OrderDetailResponseDto>>(
+      `/orders/?page=${page}`,
+    )
+    return OrderMapper.toPage(dto, OrderMapper.toOrderDetail)
   }
 
   async getBuyerOrder(orderId: string): Promise<OrderDetail> {
@@ -248,11 +262,11 @@ export class OrderRepositoryImpl implements OrderRepository {
     return OrderMapper.toCoupon(dto)
   }
 
-  async listSellerSubOrders(): Promise<readonly SellerSubOrder[]> {
-    const dtos = await this.http.request<SellerSubOrderResponseDto[]>(
-      '/orders/seller/sub-orders/',
+  async listSellerSubOrders(page = 1): Promise<Page<SellerSubOrder>> {
+    const dto = await this.http.request<PageResponseDto<SellerSubOrderResponseDto>>(
+      `/orders/seller/sub-orders/?page=${page}`,
     )
-    return dtos.map(OrderMapper.toSubOrder)
+    return OrderMapper.toPage(dto, OrderMapper.toSubOrder)
   }
 
   async advanceFulfillment(

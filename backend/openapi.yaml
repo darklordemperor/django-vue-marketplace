@@ -1094,7 +1094,16 @@ paths:
     get:
       operationId: orders_buyer_list
       description: GET /api/v1/orders/ — List authenticated buyer's orders.
-      summary: List all orders placed by the authenticated buyer
+      summary: List orders placed by the authenticated buyer, newest first (paginated)
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
       tags:
       - Orders
       security:
@@ -1104,9 +1113,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/OrderDetailResponse'
+                $ref: '#/components/schemas/PagedOrderDetailResponse'
           description: ''
   /api/v1/orders/{order_id}/:
     get:
@@ -1524,10 +1531,19 @@ paths:
           description: ''
   /api/v1/orders/seller/sub-orders/:
     get:
-      operationId: api_v1_orders_seller_sub_orders_list
+      operationId: orders_seller_sub_orders_list
       description: GET /api/v1/orders/seller/sub-orders/ — List sub-orders for seller's
         store.
-      summary: List SellerSubOrders strictly isolated to the seller's store
+      summary: List SellerSubOrders isolated to the seller's store, newest first (paginated)
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
       tags:
       - Orders
       security:
@@ -1537,9 +1553,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/SellerSubOrderResponse'
+                $ref: '#/components/schemas/PagedSellerSubOrderResponse'
           description: ''
   /api/v1/orders/seller/sub-orders/{sub_order_id}/fulfillment/:
     post:
@@ -3081,6 +3095,33 @@ components:
         * `paid` - paid
         * `cancelled` - cancelled
         * `refunded` - refunded
+    PagedOrderDetailResponse:
+      type: object
+      description: Paginated buyer order envelope.
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderDetailResponse'
+          readOnly: true
+        total_count:
+          type: integer
+          readOnly: true
+        page:
+          type: integer
+          readOnly: true
+        page_size:
+          type: integer
+          readOnly: true
+        total_pages:
+          type: integer
+          readOnly: true
+      required:
+      - items
+      - page
+      - page_size
+      - total_count
+      - total_pages
     PagedProductSummaryResponse:
       type: object
       description: Paginated catalog envelope.
@@ -3089,6 +3130,33 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProductSummaryResponse'
+          readOnly: true
+        total_count:
+          type: integer
+          readOnly: true
+        page:
+          type: integer
+          readOnly: true
+        page_size:
+          type: integer
+          readOnly: true
+        total_pages:
+          type: integer
+          readOnly: true
+      required:
+      - items
+      - page
+      - page_size
+      - total_count
+      - total_pages
+    PagedSellerSubOrderResponse:
+      type: object
+      description: Paginated seller sub-order envelope.
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerSubOrderResponse'
           readOnly: true
         total_count:
           type: integer

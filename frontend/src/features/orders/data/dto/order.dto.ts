@@ -79,6 +79,14 @@ export interface OrderDetailResponseDto {
   updated_at: string
 }
 
+export interface PageResponseDto<TDto> {
+  items: TDto[]
+  total_count: number
+  page: number
+  page_size: number
+  total_pages: number
+}
+
 export interface PaymentTransactionResponseDto {
   id: string
   order_id: string

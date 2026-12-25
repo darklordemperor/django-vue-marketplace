@@ -149,6 +149,26 @@ class OrderDetailResponseSerializer(serializers.Serializer):
     updated_at = serializers.DateTimeField(read_only=True)
 
 
+class PagedOrderDetailResponseSerializer(serializers.Serializer):
+    """Paginated buyer order envelope."""
+
+    items = OrderDetailResponseSerializer(many=True, read_only=True)
+    total_count = serializers.IntegerField(read_only=True)
+    page = serializers.IntegerField(read_only=True)
+    page_size = serializers.IntegerField(read_only=True)
+    total_pages = serializers.IntegerField(read_only=True)
+
+
+class PagedSellerSubOrderResponseSerializer(serializers.Serializer):
+    """Paginated seller sub-order envelope."""
+
+    items = SellerSubOrderResponseSerializer(many=True, read_only=True)
+    total_count = serializers.IntegerField(read_only=True)
+    page = serializers.IntegerField(read_only=True)
+    page_size = serializers.IntegerField(read_only=True)
+    total_pages = serializers.IntegerField(read_only=True)
+
+
 class ExpiredOrdersSweepResponseSerializer(serializers.Serializer):
     """Wire representation of an overdue reservation expiry sweep."""
 
