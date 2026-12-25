@@ -31,6 +31,11 @@ class RedisFlashSaleQuotaGate:
             new_total = int(cache.incr(key, quantity))
 
         if new_total > quota_limit:
+            if current_db_sold + quantity <= quota_limit:
+                # The counter is ahead of the database: an earlier checkout raised it and was
+                # then rolled back. The caller holds the row lock, so the database count is right.
+                cache.set(key, current_db_sold + quantity, timeout=self.TTL_SECONDS)
+                return True
             cache.decr(key, quantity)
             return False
         return True

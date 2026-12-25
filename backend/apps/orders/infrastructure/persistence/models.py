@@ -118,6 +118,8 @@ class OrderItemModel(UUIDv7TimestampedModel):
     unit_price_satang = models.BigIntegerField()
     quantity = models.PositiveIntegerField()
     line_total_satang = models.BigIntegerField()
+    # Which flash-sale quota this line used, so cancelling can give it back
+    flash_sale_item_id = models.UUIDField(null=True, blank=True)
 
     class Meta:
         db_table = "order_items"

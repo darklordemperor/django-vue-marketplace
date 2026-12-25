@@ -14,6 +14,7 @@ from apps.orders.application.ports import (
     OrderInventoryPort,
     OrderVendorPort,
 )
+from apps.orders.application.promotion_release import PromotionReleaser
 from apps.orders.domain.repositories import OrderRepository
 from apps.orders.domain.value_objects import FulfillmentStatus, OrderStatus
 from shared_kernel.application.unit_of_work import AbstractUnitOfWork
@@ -30,10 +31,12 @@ class ExpireOverdueUnpaidOrdersUseCase:
         uow_factory: Callable[[], AbstractUnitOfWork],
         order_repo: OrderRepository,
         inventory_port: OrderInventoryPort,
+        promotions: PromotionReleaser,
     ) -> None:
         self._uow_factory = uow_factory
         self._order_repo = order_repo
         self._inventory_port = inventory_port
+        self._promotions = promotions
 
     def execute(
         self,
@@ -67,6 +70,7 @@ class ExpireOverdueUnpaidOrdersUseCase:
                         f"Auto-released expired reservation for {locked_order.order_number}"
                     ),
                 )
+                self._promotions.release_unpaid(locked_order, locked_order.open_sub_orders)
                 self._order_repo.update_order_and_open_sub_statuses(
                     order_id=locked_order.id,
                     order_status=OrderStatus.CANCELLED,

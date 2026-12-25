@@ -219,8 +219,14 @@ class OrderPayoutAdapter:
 class OrderFlashSaleAdapter:
     """Bridges checkout SKU quota checks to CatalogContainer lazily."""
 
-    def claim_flash_sale_quota(self, *, sku_id: UUID, quantity: int) -> None:
-        CatalogContainer.claim_flash_sale_quota_use_case().execute(
+    def claim_flash_sale_quota(self, *, sku_id: UUID, quantity: int) -> UUID | None:
+        return CatalogContainer.claim_flash_sale_quota_use_case().execute(
             sku_id=sku_id,
+            quantity=quantity,
+        )
+
+    def release_flash_sale_quota(self, *, flash_item_id: UUID, quantity: int) -> None:
+        CatalogContainer.release_flash_sale_quota_use_case().execute(
+            flash_item_id=flash_item_id,
             quantity=quantity,
         )

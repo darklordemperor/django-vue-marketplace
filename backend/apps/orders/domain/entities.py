@@ -38,6 +38,7 @@ class OrderItem:
     unit_price_satang: int
     quantity: int
     line_total_satang: int
+    flash_sale_item_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -9,6 +9,7 @@ from apps.catalog.application.use_cases.csv_and_flash_sales import (
     CreateFlashSaleCampaignUseCase,
     ListActiveFlashSalesQuery,
     ListSellerImportJobsQuery,
+    ReleaseFlashSaleQuotaUseCase,
 )
 from apps.catalog.application.use_cases.manage_product_images import (
     DeleteProductImageUseCase,
@@ -224,6 +225,13 @@ class CatalogContainer:
     @staticmethod
     def create_flash_sale_campaign_use_case() -> CreateFlashSaleCampaignUseCase:
         return CreateFlashSaleCampaignUseCase(flash_repo=DjangoFlashSaleRepository())
+
+    @staticmethod
+    def release_flash_sale_quota_use_case() -> ReleaseFlashSaleQuotaUseCase:
+        return ReleaseFlashSaleQuotaUseCase(
+            flash_repo=DjangoFlashSaleRepository(),
+            quota_gate=RedisFlashSaleQuotaGate(),
+        )
 
     @staticmethod
     def claim_flash_sale_quota_use_case() -> ClaimFlashSaleQuotaUseCase:

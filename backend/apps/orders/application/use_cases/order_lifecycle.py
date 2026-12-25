@@ -15,6 +15,7 @@ from apps.orders.application.ports import (
     OrderPayoutPort,
     OrderVendorPort,
 )
+from apps.orders.application.promotion_release import PromotionReleaser
 from apps.orders.domain.exceptions import (
     InvalidOrderStateTransitionError,
     OrderNotFoundError,
@@ -27,7 +28,7 @@ from shared_kernel.application.unit_of_work import AbstractUnitOfWork
 
 
 class CancelUnpaidOrderUseCase:
-    """Buyer cancels an unpaid order and releases reserved stock atomically."""
+    """Buyer cancels an unpaid order, releasing stock, quota, and coupon use atomically."""
 
     def __init__(
         self,
@@ -35,10 +36,12 @@ class CancelUnpaidOrderUseCase:
         uow: AbstractUnitOfWork,
         order_repo: OrderRepository,
         inventory_port: OrderInventoryPort,
+        promotions: PromotionReleaser,
     ) -> None:
         self._uow = uow
         self._order_repo = order_repo
         self._inventory_port = inventory_port
+        self._promotions = promotions
 
     def execute(self, *, buyer_user_id: UUID, order_id: UUID) -> OrderDetailResult:
         with self._uow:
@@ -53,6 +56,7 @@ class CancelUnpaidOrderUseCase:
                 actor_user_id=buyer_user_id,
                 reason=f"Buyer cancelled unpaid order {order.order_number}",
             )
+            self._promotions.release_unpaid(order, order.open_sub_orders)
             updated = self._order_repo.update_order_and_open_sub_statuses(
                 order_id=order.id,
                 order_status=OrderStatus.CANCELLED,
@@ -108,9 +112,11 @@ class RefundPaidOrderUseCase:
         *,
         order_repo: OrderRepository,
         inventory_port: OrderInventoryPort,
+        promotions: PromotionReleaser,
     ) -> None:
         self._order_repo = order_repo
         self._inventory_port = inventory_port
+        self._promotions = promotions
 
     def execute(self, *, order_id: UUID, actor_user_id: UUID) -> OrderDetailResult:
         order = self._order_repo.get_for_update(order_id)
@@ -128,6 +134,7 @@ class RefundPaidOrderUseCase:
             actor_user_id=actor_user_id,
             reason=f"Refunded order {order.order_number}",
         )
+        self._promotions.release_flash_quota(order.open_sub_orders)
         updated = self._order_repo.update_order_and_open_sub_statuses(
             order_id=order.id,
             order_status=OrderStatus.REFUNDED,
@@ -317,11 +324,13 @@ class CancelBuyerSubOrderUseCase:
         order_repo: OrderRepository,
         inventory_port: OrderInventoryPort,
         payment_refund_port: OrderPaymentRefundPort,
+        promotions: PromotionReleaser,
     ) -> None:
         self._uow = uow
         self._order_repo = order_repo
         self._inventory_port = inventory_port
         self._payment_refund_port = payment_refund_port
+        self._promotions = promotions
 
     def execute(
         self,
@@ -361,6 +370,7 @@ class CancelBuyerSubOrderUseCase:
                     ),
                     sku_ids=sku_ids,
                 )
+                self._promotions.release_unpaid(order, (target_sub,))
                 all_cancelled = all(
                     s.fulfillment_status == FulfillmentStatus.CANCELLED for s in other_subs
                 )
@@ -392,6 +402,7 @@ class CancelBuyerSubOrderUseCase:
                         f"in {order.order_number}"
                     ),
                 )
+                self._promotions.release_flash_quota((target_sub,))
                 refund_satang = max(1, target_sub.subtotal_satang - target_sub.discount_satang)
                 self._payment_refund_port.issue_partial_refund(
                     order_id=order.id,

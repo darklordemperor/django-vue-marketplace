@@ -129,6 +129,10 @@ class OrderPayoutPort(Protocol):
 
 
 class OrderFlashSalePort(Protocol):
-    """Port enforcing atomic Redis + DB flash-sale quota during checkout."""
+    """Port taking flash-sale quota at checkout and giving it back when an order falls through."""
 
-    def claim_flash_sale_quota(self, *, sku_id: UUID, quantity: int) -> None: ...
+    def claim_flash_sale_quota(self, *, sku_id: UUID, quantity: int) -> UUID | None:
+        """Return the flash-sale item charged, or None when the SKU is not on sale."""
+        ...
+
+    def release_flash_sale_quota(self, *, flash_item_id: UUID, quantity: int) -> None: ...

@@ -25,6 +25,7 @@ class NewOrderItemSpec:
     unit_price_satang: int
     quantity: int
     line_total_satang: int
+    flash_sale_item_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +170,8 @@ class CouponRepository(Protocol):
     def get_for_update_by_code(self, code: str) -> Coupon | None: ...
 
     def increment_used_count(self, coupon_id: UUID) -> Coupon: ...
+
+    def decrement_used_count(self, code: str) -> None: ...
 
     def list_coupons(self) -> tuple[Coupon, ...]: ...
 

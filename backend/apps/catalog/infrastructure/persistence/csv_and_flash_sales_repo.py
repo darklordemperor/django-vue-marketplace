@@ -4,6 +4,7 @@ from datetime import datetime
 from uuid import UUID
 
 from django.db import transaction
+from django.db.models import F
 
 from apps.catalog.application.use_cases.csv_and_flash_sales import (
     CsvRowError,
@@ -219,3 +220,8 @@ class DjangoFlashSaleRepository:
         rec.sold_count = prev_sold + quantity
         rec.save(update_fields=["sold_count", "updated_at"])
         return (rec.id, int(rec.quota_limit), prev_sold)
+
+    def release_flash_quota_db(self, *, flash_item_id: UUID, quantity: int) -> None:
+        FlashSaleItemModel.objects.filter(id=flash_item_id, sold_count__gte=quantity).update(
+            sold_count=F("sold_count") - quantity
+        )

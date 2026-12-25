@@ -127,6 +127,7 @@ class DjangoOrderRepository:
                         unit_price_satang=item.unit_price_satang,
                         quantity=item.quantity,
                         line_total_satang=item.line_total_satang,
+                        flash_sale_item_id=item.flash_sale_item_id,
                     )
                     for item in sub_spec.items
                 ]
@@ -376,6 +377,11 @@ class DjangoCouponRepository:
         rec.used_count += 1
         rec.save(update_fields=["used_count", "updated_at"])
         return OrderMapper.coupon_to_domain(rec)
+
+    def decrement_used_count(self, code: str) -> None:
+        CouponModel.objects.filter(code=code, used_count__gt=0).update(
+            used_count=models.F("used_count") - 1
+        )
 
     def list_coupons(self) -> tuple[Coupon, ...]:
         return tuple(

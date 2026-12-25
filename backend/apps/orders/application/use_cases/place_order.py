@@ -90,9 +90,12 @@ class PlaceOrderUseCase:
                 expires_at=expires_at,
                 actor_user_id=cmd.buyer_user_id,
             )
+            flash_item_ids: dict[UUID, UUID | None] = {}
             if self._flash_sale_port is not None:
                 for sku_id, qty in sorted(cart_quantities.items(), key=lambda x: str(x[0])):
-                    self._flash_sale_port.claim_flash_sale_quota(sku_id=sku_id, quantity=qty)
+                    flash_item_ids[sku_id] = self._flash_sale_port.claim_flash_sale_quota(
+                        sku_id=sku_id, quantity=qty
+                    )
 
             # Split items per vendor store with immutable price/attribute snapshots
             grouped_items: dict[UUID, list[NewOrderItemSpec]] = defaultdict(list)
@@ -109,6 +112,7 @@ class PlaceOrderUseCase:
                         unit_price_satang=meta.unit_price_satang,
                         quantity=qty,
                         line_total_satang=meta.unit_price_satang * qty,
+                        flash_sale_item_id=flash_item_ids.get(sku_id),
                     )
                 )
 

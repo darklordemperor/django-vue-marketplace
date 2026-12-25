@@ -3,6 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
+from apps.orders.application.promotion_release import PromotionReleaser
 from apps.orders.application.use_cases.coupons import (
     CreateCouponUseCase,
     ListCouponsQuery,
@@ -57,6 +58,13 @@ class OrdersContainer:
     """Factory wiring infrastructure adapters into orders use cases & queries."""
 
     @staticmethod
+    def _promotion_releaser() -> PromotionReleaser:
+        return PromotionReleaser(
+            flash_sale_port=OrderFlashSaleAdapter(),
+            coupon_repo=DjangoCouponRepository(),
+        )
+
+    @staticmethod
     def place_order_use_case() -> PlaceOrderUseCase:
         return PlaceOrderUseCase(
             uow=DjangoUnitOfWork(),
@@ -74,6 +82,7 @@ class OrdersContainer:
             uow=DjangoUnitOfWork(),
             order_repo=DjangoOrderRepository(),
             inventory_port=OrderInventoryAdapter(),
+            promotions=OrdersContainer._promotion_releaser(),
         )
 
     @staticmethod
@@ -83,6 +92,7 @@ class OrdersContainer:
             order_repo=DjangoOrderRepository(),
             inventory_port=OrderInventoryAdapter(),
             payment_refund_port=OrderPaymentRefundAdapter(),
+            promotions=OrdersContainer._promotion_releaser(),
         )
 
     @staticmethod
@@ -98,6 +108,7 @@ class OrdersContainer:
         return RefundPaidOrderUseCase(
             order_repo=DjangoOrderRepository(),
             inventory_port=OrderInventoryAdapter(),
+            promotions=OrdersContainer._promotion_releaser(),
         )
 
     @staticmethod
@@ -165,6 +176,7 @@ class OrdersContainer:
             uow_factory=DjangoUnitOfWork,
             order_repo=DjangoOrderRepository(),
             inventory_port=OrderInventoryAdapter(),
+            promotions=OrdersContainer._promotion_releaser(),
         )
 
     @staticmethod

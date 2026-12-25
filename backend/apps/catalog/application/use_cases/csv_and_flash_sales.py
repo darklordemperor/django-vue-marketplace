@@ -111,6 +111,8 @@ class FlashSaleRepositoryPort(Protocol):
         now: datetime,
     ) -> tuple[UUID, int, int] | None: ...
 
+    def release_flash_quota_db(self, *, flash_item_id: UUID, quantity: int) -> None: ...
+
 
 class FlashSaleQuotaGatePort(Protocol):
     """Redis atomic pre-check gate preventing overselling during flash sale spikes."""
@@ -123,6 +125,8 @@ class FlashSaleQuotaGatePort(Protocol):
         quota_limit: int,
         current_db_sold: int,
     ) -> bool: ...
+
+    def release_quota(self, *, flash_item_id: UUID, quantity: int) -> None: ...
 
 
 class BulkImportSellerCsvUseCase:
@@ -289,7 +293,7 @@ class ClaimFlashSaleQuotaUseCase:
         self._repo = flash_repo
         self._gate = quota_gate
 
-    def execute(self, *, sku_id: UUID, quantity: int) -> int | None:
+    def execute(self, *, sku_id: UUID, quantity: int) -> UUID | None:
         now = datetime.now(UTC)
         claimed = self._repo.claim_flash_quota_db(sku_id=sku_id, quantity=quantity, now=now)
         if claimed is None:
@@ -303,4 +307,21 @@ class ClaimFlashSaleQuotaUseCase:
         )
         if not allowed:
             raise ConflictDomainError("Flash sale quota for this SKU has sold out.")
-        return flash_item_id.int
+        return flash_item_id
+
+
+class ReleaseFlashSaleQuotaUseCase:
+    """Gives quota back to a flash-sale item when its order is cancelled before shipping."""
+
+    def __init__(
+        self,
+        *,
+        flash_repo: FlashSaleRepositoryPort,
+        quota_gate: FlashSaleQuotaGatePort,
+    ) -> None:
+        self._repo = flash_repo
+        self._gate = quota_gate
+
+    def execute(self, *, flash_item_id: UUID, quantity: int) -> None:
+        self._repo.release_flash_quota_db(flash_item_id=flash_item_id, quantity=quantity)
+        self._gate.release_quota(flash_item_id=flash_item_id, quantity=quantity)

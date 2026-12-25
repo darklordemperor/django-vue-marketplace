@@ -54,6 +54,7 @@ class OrderMapper:
             unit_price_satang=int(record.unit_price_satang),
             quantity=record.quantity,
             line_total_satang=int(record.line_total_satang),
+            flash_sale_item_id=record.flash_sale_item_id,
         )
 
     @staticmethod
