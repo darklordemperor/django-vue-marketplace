@@ -706,6 +706,8 @@ export const serverMessages: Readonly<Record<string, string>> = {
   'Payout request was not found.': 'ไม่พบคำขอถอนเงิน',
   'The seller now has {available} satang, less than the {requested} satang requested. Reject this request.':
     'ตอนนี้ผู้ขายมียอดเงิน {available} สตางค์ ซึ่งน้อยกว่าที่ขอถอน {requested} สตางค์ กรุณาปฏิเสธคำขอนี้',
+  'The shop is very busy right now. Please try again.':
+    'ตอนนี้มีผู้ใช้งานจำนวนมาก กรุณาลองอีกครั้ง',
   "Payout request is already '{status}'.": 'คำขอถอนเงินนี้อยู่ในสถานะ "{status}" แล้ว',
   'Requested payout ({requested} satang) exceeds available balance ({available} satang).':
     'ยอดที่ขอถอน ({requested} สตางค์) เกินยอดที่ถอนได้ ({available} สตางค์)',

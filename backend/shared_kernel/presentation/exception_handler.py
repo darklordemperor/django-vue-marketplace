@@ -1,7 +1,10 @@
 """Centralized DRF exception mapper translating DomainErrors into HTTP envelopes."""
 
+import logging
 from typing import Any
 
+from django.db import OperationalError
+from psycopg import errors as pg_errors
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
@@ -16,6 +19,8 @@ from shared_kernel.domain.exceptions import (
     ValidationDomainError,
 )
 
+logger = logging.getLogger(__name__)
+
 DOMAIN_STATUS_MAP: list[tuple[type[DomainError], int]] = [
     (ValidationDomainError, status.HTTP_400_BAD_REQUEST),
     (AuthenticationDomainError, status.HTTP_401_UNAUTHORIZED),
@@ -24,6 +29,10 @@ DOMAIN_STATUS_MAP: list[tuple[type[DomainError], int]] = [
     (ConflictDomainError, status.HTTP_409_CONFLICT),
     (ExternalServiceDomainError, status.HTTP_502_BAD_GATEWAY),
 ]
+
+
+# Someone else held a row too long, or a query passed the time limit. Trying again can work.
+BUSY_ERRORS = (pg_errors.LockNotAvailable, pg_errors.DeadlockDetected, pg_errors.QueryCanceled)
 
 
 def custom_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
@@ -43,6 +52,20 @@ def custom_exception_handler(exc: Exception, context: dict[str, Any]) -> Respons
                 }
             },
             status=http_status,
+        )
+
+    if isinstance(exc, OperationalError) and isinstance(exc.__cause__, BUSY_ERRORS):
+        logger.warning("Database busy: %s", type(exc.__cause__).__name__)
+        return Response(
+            {
+                "error": {
+                    "code": "busy_try_again",
+                    "message": "The shop is very busy right now. Please try again.",
+                    "details": {},
+                }
+            },
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            headers={"Retry-After": "2"},
         )
 
     response = exception_handler(exc, context)

@@ -98,6 +98,17 @@ DATABASES = {
         "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
         "PORT": os.getenv("POSTGRES_PORT", "5434"),
         "CONN_MAX_AGE": 60,
+        # One stuck request must not make everyone else wait forever. 0 switches a limit off.
+        "OPTIONS": {
+            "options": " ".join(
+                f"-c {name}={os.getenv(variable, default)}"
+                for name, variable, default in (
+                    ("lock_timeout", "DB_LOCK_TIMEOUT_MS", "5000"),
+                    ("statement_timeout", "DB_STATEMENT_TIMEOUT_MS", "30000"),
+                    ("idle_in_transaction_session_timeout", "DB_IDLE_TIMEOUT_MS", "60000"),
+                )
+            )
+        },
     }
 }
 
