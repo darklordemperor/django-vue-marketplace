@@ -1,5 +1,6 @@
 """PostgreSQL 18 repositories for ProductImportJobModel and FlashSaleCampaign/Item."""
 
+from dataclasses import asdict
 from datetime import datetime
 from uuid import UUID
 
@@ -7,6 +8,7 @@ from django.db import transaction
 from django.db.models import F
 
 from apps.catalog.application.use_cases.csv_and_flash_sales import (
+    CsvImportJobState,
     CsvRowError,
     FlashSaleItemResult,
     ProductImportJobResult,
@@ -54,34 +56,76 @@ class DjangoCsvImportJobRepository:
         actor_user_id: UUID,
         filename: str,
         total_rows: int,
+        source_csv: str,
     ) -> UUID:
         rec = ProductImportJobModel.objects.create(
             store_id=store_id,
             actor_user_id=actor_user_id,
             filename=filename,
-            status="running",
+            status="pending",
             total_rows=total_rows,
+            source_csv=source_csv,
         )
         return UUID(str(rec.id))
 
-    def finish_job(
-        self,
-        *,
-        job_id: UUID,
-        status: str,
-        imported_count: int,
-        failed_count: int,
-        row_errors: list[dict[str, object]],
-    ) -> ProductImportJobResult:
-        rec = ProductImportJobModel.objects.get(id=job_id)
-        rec.status = status
-        rec.imported_count = imported_count
-        rec.failed_count = failed_count
-        rec.row_errors = row_errors
+    def get_job(self, job_id: UUID) -> ProductImportJobResult:
+        return self._to_result(ProductImportJobModel.objects.get(id=job_id))
+
+    def get_source_csv(self, job_id: UUID) -> str:
+        return (
+            ProductImportJobModel.objects.filter(id=job_id)
+            .values_list("source_csv", flat=True)
+            .first()
+            or ""
+        )
+
+    def lock_job(self, job_id: UUID) -> CsvImportJobState | None:
+        rec = (
+            ProductImportJobModel.objects.select_for_update()
+            .defer("source_csv")
+            .filter(id=job_id)
+            .first()
+        )
+        if rec is None:
+            return None
+        return CsvImportJobState(
+            actor_user_id=rec.actor_user_id,
+            is_finished=rec.status in {"completed", "failed"},
+            imported_count=int(rec.imported_count),
+            failed_count=int(rec.failed_count),
+        )
+
+    def record_row(self, *, job_id: UUID, error: CsvRowError | None) -> None:
+        rec = ProductImportJobModel.objects.defer("source_csv").get(id=job_id)
+        rec.status = "running"
+        if error is None:
+            rec.imported_count += 1
+        else:
+            rec.failed_count += 1
+            rec.row_errors = [*rec.row_errors, asdict(error)]
         rec.save(
             update_fields=["status", "imported_count", "failed_count", "row_errors", "updated_at"]
         )
-        return self._to_result(rec)
+
+    def finish_job(self, *, job_id: UUID, status: str) -> None:
+        rec = ProductImportJobModel.objects.get(id=job_id)
+        rec.status = status
+        rec.source_csv = ""
+        rec.save(update_fields=["status", "source_csv", "updated_at"])
+
+    def list_stalled_job_ids(
+        self, *, idle_since: datetime, created_after: datetime
+    ) -> tuple[UUID, ...]:
+        return tuple(
+            ProductImportJobModel.objects.filter(
+                status__in=["pending", "running"],
+                updated_at__lt=idle_since,
+                created_at__gt=created_after,
+            )
+            .exclude(source_csv="")
+            .order_by("created_at")
+            .values_list("id", flat=True)[:50]
+        )
 
     def list_jobs_for_store(self, store_id: UUID) -> tuple[ProductImportJobResult, ...]:
         qs = ProductImportJobModel.objects.filter(store_id=store_id).order_by("-created_at")[:20]

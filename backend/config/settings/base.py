@@ -202,10 +202,31 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+# Every task can safely run twice, so a task is only removed from the queue once it is done
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_TIME_LIMIT = 600
+# A web request must not hang while Redis is down
+CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 2, "socket_timeout": 10}
+CELERY_TASK_PUBLISH_RETRY_POLICY = {"max_retries": 1, "interval_start": 0.2}
+_SWEEP_EVERY_MINUTE: dict[str, Any] = {
+    "schedule": 60.0,
+    # Runs missed while no worker was up are dropped instead of piling up
+    "options": {"expires": 55},
+}
 CELERY_BEAT_SCHEDULE = {
     "expire-overdue-unpaid-orders-every-60s": {
         "task": "orders.expire_overdue_orders",
-        "schedule": 60.0,
+        **_SWEEP_EVERY_MINUTE,
+    },
+    "redeliver-outbox-events-every-60s": {
+        "task": "notifications.redeliver_outbox_events",
+        **_SWEEP_EVERY_MINUTE,
+    },
+    "requeue-stalled-csv-imports-every-60s": {
+        "task": "catalog.requeue_stalled_csv_imports",
+        **_SWEEP_EVERY_MINUTE,
     },
 }
 

@@ -1,7 +1,8 @@
 """Application DTOs and use cases for Transactional Outbox & In-App Notifications."""
 
+import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from apps.notifications.application.ports import OutboxDispatcherPort
@@ -9,6 +10,8 @@ from apps.notifications.domain.entities import Notification, OutboxStatus
 from apps.notifications.domain.repositories import NotificationRepository
 from shared_kernel.application.unit_of_work import AbstractUnitOfWork
 from shared_kernel.domain.exceptions import NotFoundDomainError
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +114,38 @@ class ProcessOutboxEventUseCase:
             )
             self._repo.mark_outbox_processed(event.id)
             return True
+
+
+class RedeliverOutboxEventsUseCase:
+    """Delivers events whose first attempt was lost or failed, giving up after a few tries."""
+
+    WAIT_BEFORE_RETRY = timedelta(minutes=1)
+    MAX_ATTEMPTS = 5
+    BATCH_LIMIT = 200
+
+    def __init__(
+        self,
+        *,
+        notification_repo: NotificationRepository,
+        process_event: ProcessOutboxEventUseCase,
+    ) -> None:
+        self._repo = notification_repo
+        self._process_event = process_event
+
+    def execute(self) -> int:
+        delivered = 0
+        for event_id in self._repo.list_undelivered_outbox_ids(
+            created_before=datetime.now(UTC) - self.WAIT_BEFORE_RETRY,
+            max_attempts=self.MAX_ATTEMPTS,
+            limit=self.BATCH_LIMIT,
+        ):
+            try:
+                delivered += self._process_event.execute(event_id)
+            except Exception:
+                # One broken event must not hold back the others
+                logger.exception("Outbox event %s could not be delivered", event_id)
+                self._repo.mark_outbox_failed(event_id)
+        return delivered
 
 
 class ListUserNotificationsQuery:

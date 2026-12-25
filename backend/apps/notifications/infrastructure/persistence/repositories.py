@@ -56,6 +56,19 @@ class DjangoNotificationRepository:
         rec = OutboxEventModel.objects.select_for_update().filter(id=event_id).first()
         return self._outbox_to_domain(rec) if rec is not None else None
 
+    def list_undelivered_outbox_ids(
+        self, *, created_before: datetime, max_attempts: int, limit: int
+    ) -> tuple[UUID, ...]:
+        return tuple(
+            OutboxEventModel.objects.filter(
+                status__in=[OutboxStatus.PENDING.value, OutboxStatus.FAILED.value],
+                created_at__lt=created_before,
+                attempts__lt=max_attempts,
+            )
+            .order_by("created_at")
+            .values_list("id", flat=True)[:limit]
+        )
+
     def mark_outbox_processed(self, event_id: UUID) -> None:
         OutboxEventModel.objects.filter(id=event_id).update(
             status=OutboxStatus.PROCESSED.value,

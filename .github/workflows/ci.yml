@@ -98,6 +98,7 @@ jobs:
       VITE_DEV_AUTO_LOGIN_PASSWORD: Password123!
       EMAIL_FILE_PATH: /tmp/e2e-mail
       E2E_MAIL_DIR: /tmp/e2e-mail
+      CELERY_TASK_ALWAYS_EAGER: "false"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -120,10 +121,11 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - name: Start both servers
+      - name: Start both servers and the background worker
         run: |
           mkdir -p "$EMAIL_FILE_PATH"
           (cd backend && uv run python manage.py runserver 127.0.0.1:8000 --noreload > ../backend.log 2>&1 &)
+          (cd backend && uv run celery -A config worker --concurrency 2 --loglevel info > ../worker.log 2>&1 &)
           (cd frontend && npm run dev -- --host 127.0.0.1 > ../frontend.log 2>&1 &)
           curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors \
             --output /dev/null http://127.0.0.1:8000/health/ http://127.0.0.1:5173/
@@ -135,6 +137,7 @@ jobs:
           name: e2e-logs
           path: |
             backend.log
+            worker.log
             frontend.log
             frontend/test-results/
           retention-days: 7

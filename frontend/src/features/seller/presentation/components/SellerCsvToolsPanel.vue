@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
@@ -21,8 +21,47 @@ const csvText = ref(
 )
 const isImporting = ref(false)
 const isExporting = ref(false)
-const lastJob = ref<ProductImportJob | null>(null)
+// The studio rebuilds this panel after an import, so the newest job comes from the list
+const lastJob = ref<ProductImportJob | null>(props.jobs[0] ?? null)
 const errorMessage = ref<string | null>(null)
+
+const POLL_EVERY_MS = 1500
+let isUnmounted = false
+
+function isRunning(job: ProductImportJob): boolean {
+  return job.status === 'pending' || job.status === 'running'
+}
+
+/** Follows a background import until it finishes, then lets the studio reload. */
+async function followJob(job: ProductImportJob): Promise<void> {
+  lastJob.value = job
+  while (isRunning(lastJob.value)) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_EVERY_MS))
+    if (isUnmounted) return
+    const jobs = await getContainer().catalogRepository.listSellerImportJobs()
+    if (isUnmounted) return
+    const latest = jobs.find((j) => j.id === job.id)
+    if (!latest) return
+    lastJob.value = latest
+  }
+  emit('imported')
+}
+
+onMounted(async () => {
+  if (!lastJob.value || !isRunning(lastJob.value)) return
+  isImporting.value = true
+  try {
+    await followJob(lastJob.value)
+  } catch (err) {
+    errorMessage.value = err instanceof AppError ? err.message : 'Could not check the import.'
+  } finally {
+    isImporting.value = false
+  }
+})
+
+onUnmounted(() => {
+  isUnmounted = true
+})
 
 async function handleImportPaste(): Promise<void> {
   if (!csvText.value.trim()) return
@@ -30,11 +69,11 @@ async function handleImportPaste(): Promise<void> {
   errorMessage.value = null
   try {
     const { catalogRepository } = getContainer()
-    lastJob.value = await catalogRepository.importSellerCsv({
+    const job = await catalogRepository.importSellerCsv({
       filename: 'studio-paste.csv',
       csvText: csvText.value,
     })
-    emit('imported')
+    await followJob(job)
   } catch (err) {
     errorMessage.value = err instanceof AppError ? err.message : 'CSV import failed.'
   } finally {
@@ -50,8 +89,7 @@ async function handleFileChange(event: Event): Promise<void> {
   errorMessage.value = null
   try {
     const { catalogRepository } = getContainer()
-    lastJob.value = await catalogRepository.importSellerCsv({ file })
-    emit('imported')
+    await followJob(await catalogRepository.importSellerCsv({ file }))
   } catch (err) {
     errorMessage.value = err instanceof AppError ? err.message : 'CSV file import failed.'
   } finally {
@@ -163,7 +201,10 @@ async function downloadCsv(path: string, filename: string): Promise<void> {
       >
         <div class="flex items-center justify-between">
           <span class="font-bold text-ink-primary">Last Job: {{ lastJob.filename }}</span>
-          <BaseBadge :variant="lastJob.failedCount === 0 ? 'success' : 'warning'">
+          <BaseBadge v-if="isRunning(lastJob)" variant="neutral">
+            Importing {{ lastJob.importedCount + lastJob.failedCount }} of {{ lastJob.totalRows }}
+          </BaseBadge>
+          <BaseBadge v-else :variant="lastJob.failedCount === 0 ? 'success' : 'warning'">
             {{ lastJob.importedCount }} imported / {{ lastJob.failedCount }} failed
           </BaseBadge>
         </div>

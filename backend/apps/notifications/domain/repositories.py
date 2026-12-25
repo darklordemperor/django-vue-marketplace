@@ -1,5 +1,6 @@
 """Domain repository protocol for outbox events and user notifications."""
 
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -17,6 +18,10 @@ class NotificationRepository(Protocol):
     ) -> OutboxEvent: ...
 
     def get_outbox_for_update(self, event_id: UUID) -> OutboxEvent | None: ...
+
+    def list_undelivered_outbox_ids(
+        self, *, created_before: datetime, max_attempts: int, limit: int
+    ) -> tuple[UUID, ...]: ...
 
     def mark_outbox_processed(self, event_id: UUID) -> None: ...
 

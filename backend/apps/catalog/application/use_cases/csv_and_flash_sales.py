@@ -2,8 +2,10 @@
 
 import csv
 import io
+import logging
+import math
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 from uuid import UUID
 
@@ -11,7 +13,10 @@ from apps.catalog.application.dto import CreateSellerProductCommand, CreateSkuIn
 from apps.catalog.application.ports import CatalogVendorPort
 from apps.catalog.application.use_cases.create_product import CreateSellerProductUseCase
 from apps.catalog.domain.repositories import CatalogRepository
+from shared_kernel.application.unit_of_work import AbstractUnitOfWork
 from shared_kernel.domain.exceptions import ConflictDomainError, DomainError, ValidationDomainError
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +65,20 @@ class FlashSaleItemResult:
     ends_at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class CsvImportJobState:
+    """Progress of an import job, read while holding its row lock."""
+
+    actor_user_id: UUID
+    is_finished: bool
+    imported_count: int
+    failed_count: int
+
+    @property
+    def processed_rows(self) -> int:
+        return self.imported_count + self.failed_count
+
+
 class CsvImportJobRepositoryPort(Protocol):
     """Persistence contract for ProductImportJob records."""
 
@@ -70,19 +89,32 @@ class CsvImportJobRepositoryPort(Protocol):
         actor_user_id: UUID,
         filename: str,
         total_rows: int,
+        source_csv: str,
     ) -> UUID: ...
 
-    def finish_job(
-        self,
-        *,
-        job_id: UUID,
-        status: str,
-        imported_count: int,
-        failed_count: int,
-        row_errors: list[dict[str, object]],
-    ) -> ProductImportJobResult: ...
+    def get_job(self, job_id: UUID) -> ProductImportJobResult: ...
+
+    def get_source_csv(self, job_id: UUID) -> str: ...
+
+    def lock_job(self, job_id: UUID) -> CsvImportJobState | None: ...
+
+    def record_row(self, *, job_id: UUID, error: CsvRowError | None) -> None:
+        """Count one processed row: imported when `error` is None, failed otherwise."""
+        ...
+
+    def finish_job(self, *, job_id: UUID, status: str) -> None: ...
+
+    def list_stalled_job_ids(
+        self, *, idle_since: datetime, created_after: datetime
+    ) -> tuple[UUID, ...]: ...
 
     def list_jobs_for_store(self, store_id: UUID) -> tuple[ProductImportJobResult, ...]: ...
+
+
+class CsvImportQueuePort(Protocol):
+    """Hands a saved import job to a background worker."""
+
+    def queue_import(self, job_id: UUID) -> None: ...
 
 
 class FlashSaleRepositoryPort(Protocol):
@@ -129,21 +161,23 @@ class FlashSaleQuotaGatePort(Protocol):
     def release_quota(self, *, flash_item_id: UUID, quantity: int) -> None: ...
 
 
-class BulkImportSellerCsvUseCase:
-    """Validates and imports seller products/SKUs from a CSV payload with row-level reporting."""
+def _parse_rows(csv_text: str) -> list[dict[str, str]]:
+    return list(csv.DictReader(io.StringIO(csv_text.strip())))
+
+
+class StartSellerCsvImportUseCase:
+    """Saves a CSV as an import job and hands it to a background worker."""
 
     def __init__(
         self,
         *,
         vendor_port: CatalogVendorPort,
-        catalog_repo: CatalogRepository,
         import_repo: CsvImportJobRepositoryPort,
-        create_product_uc: CreateSellerProductUseCase,
+        import_queue: CsvImportQueuePort,
     ) -> None:
         self._vendor_port = vendor_port
-        self._catalog_repo = catalog_repo
         self._import_repo = import_repo
-        self._create_product_uc = create_product_uc
+        self._import_queue = import_queue
 
     def execute(
         self,
@@ -153,79 +187,155 @@ class BulkImportSellerCsvUseCase:
         csv_text: str,
     ) -> ProductImportJobResult:
         store = self._vendor_port.require_approved_store(actor_user_id)
-        reader = csv.DictReader(io.StringIO(csv_text.strip()))
-        rows = list(reader)
+        # PostgreSQL text cannot hold NUL characters
+        csv_text = csv_text.replace("\x00", "")
+        rows = _parse_rows(csv_text)
         if not rows:
             raise ValidationDomainError("CSV file contains no product rows.")
         if len(rows) > 200:
             raise ValidationDomainError("Maximum 200 rows per CSV import batch.")
 
-        categories = {c.slug: c.id for c in self._catalog_repo.list_active_categories()}
         job_id = self._import_repo.create_job(
             store_id=store.store_id,
             actor_user_id=actor_user_id,
             filename=filename[:255] or "import.csv",
             total_rows=len(rows),
+            source_csv=csv_text,
         )
+        self._import_queue.queue_import(job_id)
+        return self._import_repo.get_job(job_id)
 
-        imported = 0
-        row_errors: list[dict[str, object]] = []
 
-        for idx, raw in enumerate(rows, start=2):
-            sku_code = str(raw.get("sku_code") or "").strip().upper()
-            try:
-                name = str(raw.get("name") or "").strip()
-                cat_slug = str(raw.get("category_slug") or "").strip().lower()
-                if cat_slug not in categories:
-                    raise ValidationDomainError(f"Unknown category_slug '{cat_slug}'.")
-                price_thb = float(str(raw.get("price_thb") or "0").strip())
-                price_satang = round(price_thb * 100)
-                if price_satang <= 0:
-                    raise ValidationDomainError("price_thb must be greater than 0.")
-                initial_stock = int(str(raw.get("initial_stock") or "0").strip())
-                description = str(raw.get("description") or "").strip()
+class ProcessSellerCsvImportUseCase:
+    """Imports a saved job row by row in a worker.
 
-                attrs: dict[str, str] = {}
-                raw_attrs = str(raw.get("attributes") or "").strip()
-                if raw_attrs:
-                    for pair in raw_attrs.split(";"):
-                        if "=" in pair:
-                            k, v = pair.split("=", 1)
-                            if k.strip() and v.strip():
-                                attrs[k.strip()] = v.strip()
+    Each product is saved in the same transaction as the job's progress, so a run that is
+    interrupted, repeated, or started twice imports every row exactly once.
+    """
 
-                self._create_product_uc.execute(
-                    CreateSellerProductCommand(
-                        actor_user_id=actor_user_id,
-                        category_id=categories[cat_slug],
-                        name=name,
-                        slug=None,
-                        description=description,
-                        publish_immediately=True,
-                        skus=(
-                            CreateSkuInput(
-                                sku_code=sku_code,
-                                price_satang=price_satang,
-                                initial_stock=max(0, initial_stock),
-                                attributes=attrs,
-                            ),
-                        ),
-                    )
-                )
-                imported += 1
-            except (DomainError, ValueError) as exc:
-                row_errors.append(
-                    {"row_number": idx, "sku_code": sku_code, "error": str(exc)}
-                )
+    def __init__(
+        self,
+        *,
+        uow: AbstractUnitOfWork,
+        catalog_repo: CatalogRepository,
+        import_repo: CsvImportJobRepositoryPort,
+        create_product_uc: CreateSellerProductUseCase,
+    ) -> None:
+        self._uow = uow
+        self._catalog_repo = catalog_repo
+        self._import_repo = import_repo
+        self._create_product_uc = create_product_uc
 
-        final_status = "failed" if imported == 0 and row_errors else "completed"
-        return self._import_repo.finish_job(
-            job_id=job_id,
-            status=final_status,
-            imported_count=imported,
-            failed_count=len(row_errors),
-            row_errors=row_errors,
+    def execute(self, job_id: UUID) -> None:
+        rows = _parse_rows(self._import_repo.get_source_csv(job_id))
+        categories = {c.slug: c.id for c in self._catalog_repo.list_active_categories()}
+        while self._process_next_row(job_id, rows, categories):
+            pass
+
+    def _process_next_row(
+        self, job_id: UUID, rows: list[dict[str, str]], categories: dict[str, UUID]
+    ) -> bool:
+        with self._uow:
+            job = self._import_repo.lock_job(job_id)
+            if job is None or job.is_finished:
+                return False
+            index = job.processed_rows
+            if index >= len(rows):
+                status = "failed" if job.imported_count == 0 else "completed"
+                self._import_repo.finish_job(job_id=job_id, status=status)
+                return False
+            error = self._import_row(rows[index], job.actor_user_id, categories)
+            self._import_repo.record_row(
+                job_id=job_id,
+                error=None
+                if error is None
+                else CsvRowError(
+                    # The header is row 1
+                    row_number=index + 2,
+                    sku_code=_sku_code(rows[index]),
+                    error=error,
+                ),
+            )
+            return True
+
+    def _import_row(
+        self, raw: dict[str, str], actor_user_id: UUID, categories: dict[str, UUID]
+    ) -> str | None:
+        """Create the row's product and return None, or return why it was refused."""
+        try:
+            self._create_product_uc.execute(_row_to_command(raw, actor_user_id, categories))
+        except (DomainError, ValueError) as exc:
+            return str(exc)
+        except Exception:
+            # One unexpected row must not block the rows after it
+            logger.exception("CSV import row failed unexpectedly")
+            return "This row could not be imported. Check its values."
+        return None
+
+
+class RequeueStalledCsvImportsUseCase:
+    """Restarts imports that stopped making progress, for example after a worker crash."""
+
+    IDLE_FOR = timedelta(minutes=2)
+    GIVE_UP_AFTER = timedelta(days=1)
+
+    def __init__(
+        self,
+        *,
+        import_repo: CsvImportJobRepositoryPort,
+        import_queue: CsvImportQueuePort,
+    ) -> None:
+        self._import_repo = import_repo
+        self._import_queue = import_queue
+
+    def execute(self) -> int:
+        now = datetime.now(UTC)
+        job_ids = self._import_repo.list_stalled_job_ids(
+            idle_since=now - self.IDLE_FOR,
+            created_after=now - self.GIVE_UP_AFTER,
         )
+        for job_id in job_ids:
+            self._import_queue.queue_import(job_id)
+        return len(job_ids)
+
+
+def _sku_code(raw: dict[str, str]) -> str:
+    return str(raw.get("sku_code") or "").strip().upper()
+
+
+def _row_to_command(
+    raw: dict[str, str], actor_user_id: UUID, categories: dict[str, UUID]
+) -> CreateSellerProductCommand:
+    cat_slug = str(raw.get("category_slug") or "").strip().lower()
+    if cat_slug not in categories:
+        raise ValidationDomainError(f"Unknown category_slug '{cat_slug}'.")
+    price_thb = float(str(raw.get("price_thb") or "0").strip())
+    if not math.isfinite(price_thb) or round(price_thb * 100) <= 0:
+        raise ValidationDomainError("price_thb must be greater than 0.")
+    initial_stock = int(str(raw.get("initial_stock") or "0").strip())
+
+    attrs: dict[str, str] = {}
+    for pair in str(raw.get("attributes") or "").split(";"):
+        key, separator, value = pair.partition("=")
+        if separator and key.strip() and value.strip():
+            attrs[key.strip()] = value.strip()
+
+    return CreateSellerProductCommand(
+        actor_user_id=actor_user_id,
+        category_id=categories[cat_slug],
+        name=str(raw.get("name") or "").strip(),
+        slug=None,
+        description=str(raw.get("description") or "").strip(),
+        publish_immediately=True,
+        skus=(
+            CreateSkuInput(
+                sku_code=_sku_code(raw),
+                price_satang=round(price_thb * 100),
+                initial_stock=max(0, initial_stock),
+                attributes=attrs,
+            ),
+        ),
+    )
 
 
 class ListSellerImportJobsQuery:

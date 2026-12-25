@@ -537,7 +537,7 @@ class SellerCsvImportListCreateAPIView(APIView):
             filename = str(serializer.validated_data.get("filename") or "seller-import.csv")
             csv_text = str(serializer.validated_data.get("csv_text") or "")
 
-        result = CatalogContainer.bulk_import_seller_csv_use_case().execute(
+        result = CatalogContainer.start_seller_csv_import_use_case().execute(
             actor_user_id=UUID(str(request.user.pk)),
             filename=filename,
             csv_text=csv_text,

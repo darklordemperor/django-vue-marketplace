@@ -209,6 +209,8 @@ class ProductImportJobModel(UUIDv7TimestampedModel):
     imported_count = models.PositiveIntegerField(default=0)
     failed_count = models.PositiveIntegerField(default=0)
     row_errors = models.JSONField(default=list, blank=True)
+    # Kept until the job finishes so an interrupted import can continue
+    source_csv = models.TextField(blank=True, default="")
 
     class Meta:
         db_table = "product_import_jobs"

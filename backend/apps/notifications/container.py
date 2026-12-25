@@ -6,6 +6,7 @@ from apps.notifications.application.use_cases import (
     MarkAllNotificationsReadUseCase,
     MarkNotificationReadUseCase,
     ProcessOutboxEventUseCase,
+    RedeliverOutboxEventsUseCase,
 )
 from apps.notifications.infrastructure.persistence.repositories import (
     DjangoNotificationRepository,
@@ -29,6 +30,13 @@ class NotificationsContainer:
         return ProcessOutboxEventUseCase(
             uow=DjangoUnitOfWork(),
             notification_repo=DjangoNotificationRepository(),
+        )
+
+    @staticmethod
+    def redeliver_outbox_events_use_case() -> RedeliverOutboxEventsUseCase:
+        return RedeliverOutboxEventsUseCase(
+            notification_repo=DjangoNotificationRepository(),
+            process_event=NotificationsContainer.process_outbox_event_use_case(),
         )
 
     @staticmethod

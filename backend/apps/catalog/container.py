@@ -4,12 +4,14 @@ from apps.catalog.application.use_cases.bulk_seed import BulkSeedCatalogProducts
 from apps.catalog.application.use_cases.create_category import CreateCategoryUseCase
 from apps.catalog.application.use_cases.create_product import CreateSellerProductUseCase
 from apps.catalog.application.use_cases.csv_and_flash_sales import (
-    BulkImportSellerCsvUseCase,
     ClaimFlashSaleQuotaUseCase,
     CreateFlashSaleCampaignUseCase,
     ListActiveFlashSalesQuery,
     ListSellerImportJobsQuery,
+    ProcessSellerCsvImportUseCase,
     ReleaseFlashSaleQuotaUseCase,
+    RequeueStalledCsvImportsUseCase,
+    StartSellerCsvImportUseCase,
 )
 from apps.catalog.application.use_cases.manage_product_images import (
     DeleteProductImageUseCase,
@@ -36,6 +38,7 @@ from apps.catalog.application.use_cases.wishlist import (
     UpsertWishlistItemUseCase,
 )
 from apps.catalog.infrastructure.adapters.flash_sale_gate import RedisFlashSaleQuotaGate
+from apps.catalog.infrastructure.adapters.import_queue import CeleryCsvImportQueue
 from apps.catalog.infrastructure.adapters.media_storage import LocalMediaStorageAdapter
 from apps.catalog.infrastructure.adapters.module_adapters import (
     CatalogInventoryAdapter,
@@ -203,9 +206,24 @@ class CatalogContainer:
         return PopBackInStockSubscribersUseCase(wishlist_repo=DjangoWishlistRepository())
 
     @staticmethod
-    def bulk_import_seller_csv_use_case() -> BulkImportSellerCsvUseCase:
-        return BulkImportSellerCsvUseCase(
+    def start_seller_csv_import_use_case() -> StartSellerCsvImportUseCase:
+        return StartSellerCsvImportUseCase(
             vendor_port=CatalogVendorAdapter(),
+            import_repo=DjangoCsvImportJobRepository(),
+            import_queue=CeleryCsvImportQueue(),
+        )
+
+    @staticmethod
+    def requeue_stalled_csv_imports_use_case() -> RequeueStalledCsvImportsUseCase:
+        return RequeueStalledCsvImportsUseCase(
+            import_repo=DjangoCsvImportJobRepository(),
+            import_queue=CeleryCsvImportQueue(),
+        )
+
+    @staticmethod
+    def process_seller_csv_import_use_case() -> ProcessSellerCsvImportUseCase:
+        return ProcessSellerCsvImportUseCase(
+            uow=DjangoUnitOfWork(),
             catalog_repo=DjangoCatalogRepository(),
             import_repo=DjangoCsvImportJobRepository(),
             create_product_uc=CatalogContainer.create_seller_product_use_case(),
