@@ -130,6 +130,13 @@ class FakeTokenService:
         return None
 
 
+class FakePasswordPolicy:
+    """Accepts every password; the real rules are covered by API tests."""
+
+    def ensure_acceptable(self, *, raw_password: str, email: str, full_name: str) -> None:
+        return None
+
+
 def test_money_value_object_satang_invariants() -> None:
     price = Money(amount_satang=19_900, currency="THB")
     total = price.multiply(3).add(Money(amount_satang=5_000, currency="THB"))
@@ -157,6 +164,7 @@ def test_register_customer_use_case_normalizes_email_and_rejects_duplicate() -> 
         uow=uow,
         user_repo=repo,
         token_service=FakeTokenService(),
+        password_policy=FakePasswordPolicy(),
     )
 
     result = use_case.execute(

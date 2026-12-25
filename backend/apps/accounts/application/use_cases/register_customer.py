@@ -6,7 +6,11 @@ from apps.accounts.application.dto import (
     UserProfileResult,
 )
 from apps.accounts.domain.exceptions import EmailAlreadyRegisteredError
-from apps.accounts.domain.repositories import TokenServicePort, UserRepository
+from apps.accounts.domain.repositories import (
+    PasswordPolicyPort,
+    TokenServicePort,
+    UserRepository,
+)
 from apps.accounts.domain.value_objects import EmailAddress, UserRole
 from shared_kernel.application.unit_of_work import AbstractUnitOfWork
 from shared_kernel.domain.exceptions import ValidationDomainError
@@ -21,10 +25,12 @@ class RegisterCustomerUseCase:
         uow: AbstractUnitOfWork,
         user_repo: UserRepository,
         token_service: TokenServicePort,
+        password_policy: PasswordPolicyPort,
     ) -> None:
         self._uow = uow
         self._user_repo = user_repo
         self._token_service = token_service
+        self._password_policy = password_policy
 
     def execute(self, cmd: RegisterCustomerCommand) -> AuthenticatedSessionResult:
         """Validate invariants, persist customer, and issue initial token pair."""
@@ -32,8 +38,11 @@ class RegisterCustomerUseCase:
         cleaned_name = cmd.full_name.strip()
         if len(cleaned_name) < 2:
             raise ValidationDomainError("Full name must be at least 2 characters.")
-        if len(cmd.password) < 8:
-            raise ValidationDomainError("Password must be at least 8 characters.")
+        self._password_policy.ensure_acceptable(
+            raw_password=cmd.password,
+            email=email.value,
+            full_name=cleaned_name,
+        )
 
         with self._uow:
             if self._user_repo.exists_by_email(email.value):

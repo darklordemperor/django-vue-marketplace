@@ -27,6 +27,7 @@ class ProcessMockPaymentAPIView(APIView):
     """POST /api/v1/payments/checkout/ — Settle or simulate failure idempotently."""
 
     permission_classes = [IsAuthenticated, IsCustomer]
+    throttle_scope = "payment"
 
     @extend_schema(
         tags=["Payments"],

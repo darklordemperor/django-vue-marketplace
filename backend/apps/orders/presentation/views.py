@@ -158,6 +158,7 @@ class BuyerPreviewCouponAPIView(APIView):
     """POST /api/v1/orders/coupons/preview/ — Preview promo code discount on buyer cart."""
 
     permission_classes = [IsAuthenticated, IsCustomer]
+    throttle_scope = "coupon_preview"
 
     @extend_schema(
         tags=["Orders"],

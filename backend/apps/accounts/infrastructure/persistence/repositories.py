@@ -54,6 +54,8 @@ class DjangoUserRepository:
         """Verify email + password hash without leaking inactive account existence."""
         record = UserModel.objects.filter(email=email).first()
         if record is None:
+            # Hash anyway, so response time doesn't show whether the email is registered
+            UserModel().set_password(raw_password)
             return None
         if not record.check_password(raw_password):
             return None

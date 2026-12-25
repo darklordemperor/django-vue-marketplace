@@ -67,6 +67,14 @@ class AddressRepository(Protocol):
     def delete_address(self, *, user_id: UUID, address_id: UUID) -> bool: ...
 
 
+class PasswordPolicyPort(Protocol):
+    """Rules a newly chosen password must satisfy."""
+
+    def ensure_acceptable(self, *, raw_password: str, email: str, full_name: str) -> None:
+        """Raise ValidationDomainError when the password is too weak."""
+        ...
+
+
 class TokenServicePort(Protocol):
     """Token issuance, rotation, and revocation contract."""
 

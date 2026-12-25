@@ -8,6 +8,7 @@ from rest_framework.authentication import BaseAuthentication
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.application.dto import (
@@ -35,6 +36,7 @@ from apps.accounts.presentation.serializers import (
     UpdateShippingAddressRequestSerializer,
     UserProfileResponseSerializer,
 )
+from shared_kernel.presentation.throttling import EmailRateThrottle
 
 
 class RegisterCustomerAPIView(APIView):
@@ -42,6 +44,7 @@ class RegisterCustomerAPIView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes: list[type[BaseAuthentication]] = []
+    throttle_scope = "auth_register"
 
     @extend_schema(
         tags=["Auth"],
@@ -65,6 +68,8 @@ class LoginAPIView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes: list[type[BaseAuthentication]] = []
+    throttle_scope = "auth_login"
+    throttle_classes = [ScopedRateThrottle, EmailRateThrottle]
 
     @extend_schema(
         tags=["Auth"],
@@ -88,6 +93,7 @@ class RefreshTokenAPIView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes: list[type[BaseAuthentication]] = []
+    throttle_scope = "auth_refresh"
 
     @extend_schema(
         tags=["Auth"],

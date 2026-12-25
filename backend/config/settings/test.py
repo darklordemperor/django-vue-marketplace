@@ -1,8 +1,15 @@
 """Test runner settings against PostgreSQL 18."""
 
 from config.settings.base import *  # noqa: F403
+from config.settings.base import REST_FRAMEWORK
 
 DEBUG = False
+SECRET_KEY = "insecure-test-key-used-only-by-the-test-suite-0123456789"
+# Off by default because the suite signs in far more often than a person; tests that cover
+# rate limiting switch on the one they need
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
+    scope: None for scope in REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
+}
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",
 ]

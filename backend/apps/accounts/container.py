@@ -21,6 +21,7 @@ from apps.accounts.infrastructure.persistence.repositories import (
     DjangoUserRepository,
 )
 from apps.accounts.infrastructure.security.jwt_token_service import SimpleJwtTokenService
+from apps.accounts.infrastructure.security.password_policy import DjangoPasswordPolicy
 from shared_kernel.infrastructure.unit_of_work import DjangoUnitOfWork
 
 
@@ -34,6 +35,7 @@ class AccountsContainer:
             uow=DjangoUnitOfWork(),
             user_repo=user_repo,
             token_service=SimpleJwtTokenService(user_repo=user_repo),
+            password_policy=DjangoPasswordPolicy(),
         )
 
     @staticmethod
