@@ -83,6 +83,11 @@ class PaymentsContainer:
         # Buyers choose the result of a simulated payment, so it must be off with a real provider
         if PaymentsContainer.payment_provider() != PaymentProvider.MOCK:
             raise PaymentMethodDisabledError()
+        return PaymentsContainer.demo_payment_use_case()
+
+    @staticmethod
+    def demo_payment_use_case() -> ProcessMockPaymentUseCase:
+        """Simulated payments for the demo seeder, whichever provider buyers use."""
         return ProcessMockPaymentUseCase(
             uow=DjangoUnitOfWork(),
             payment_repo=DjangoPaymentRepository(),

@@ -3,10 +3,12 @@
 import threading
 from collections.abc import Iterator
 from datetime import timedelta
+from io import StringIO
 from typing import Any
 from uuid import UUID
 
 import pytest
+from django.core.management import call_command
 from django.utils import timezone
 from pytest_django import DjangoCaptureOnCommitCallbacks, Settings
 from rest_framework.test import APIClient
@@ -252,6 +254,14 @@ def test_only_the_configured_provider_can_be_used(market: Market, stripe: Stripe
     res = market.buyer.post("/api/v1/payments/checkout/", simulated, format="json")
     assert res.status_code == 403
     assert market.buyer.get("/api/v1/payments/config/").json() == {"provider": "stripe"}
+
+
+def test_demo_data_can_be_seeded_without_calling_stripe(db: None, stripe: StripeState) -> None:
+    out = StringIO()
+    call_command("seed_demo_marketplace", products=36, orders=12, reset=True, stdout=out)
+
+    assert "12 multi-vendor orders" in out.getvalue()
+    assert not GatewayRefundModel.objects.exists()
 
 
 def test_stripe_is_off_by_default(market: Market) -> None:

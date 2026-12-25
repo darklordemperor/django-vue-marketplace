@@ -333,7 +333,7 @@ class Command(BaseCommand):
         place_order_uc = OrdersContainer.place_order_use_case()
         cancel_order_uc = OrdersContainer.cancel_unpaid_order_use_case()
         fulfill_uc = OrdersContainer.advance_sub_order_fulfillment_use_case()
-        pay_uc = PaymentsContainer.process_mock_payment_use_case()
+        pay_uc = PaymentsContainer.demo_payment_use_case()
         refund_uc = PaymentsContainer.refund_order_payment_use_case()
 
         overdue_order_ids: list[UUID] = []
