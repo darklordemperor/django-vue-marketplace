@@ -1,0 +1,48 @@
+name: Package security
+
+# Separate from CI, because a newly published problem should not block unrelated work
+on:
+  push:
+    branches: [main, develop]
+    paths: &package-lists
+      - backend/uv.lock
+      - frontend/package-lock.json
+      - .github/workflows/security.yml
+  pull_request:
+    paths: *package-lists
+  schedule:
+    - cron: "0 1 * * 1" # Monday 08:00 in Thailand
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Python packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv export --quiet --frozen --all-groups --no-emit-project --output-file /tmp/requirements.txt
+      - run: uvx pip-audit --disable-pip --require-hashes --requirement /tmp/requirements.txt
+
+  frontend:
+    name: JavaScript packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Packages that ship to buyers must be clean; test and build tools may have minor findings
+      - run: npm audit --omit=dev
+      - run: npm audit --audit-level=high

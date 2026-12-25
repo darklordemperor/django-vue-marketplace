@@ -1,0 +1,28 @@
+# Weekly pull requests for outdated packages, and one at once for a known security problem.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule: &weekly
+      interval: weekly
+      day: monday
+      timezone: Asia/Bangkok
+    groups: &small-updates-together
+      small-updates:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: *weekly
+    groups: *small-updates-together
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: *weekly
+    groups: *small-updates-together
+  - package-ecosystem: docker
+    directory: /
+    schedule: *weekly
+    groups: *small-updates-together
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: *weekly
+    groups: *small-updates-together
