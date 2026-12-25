@@ -11,7 +11,7 @@ flowchart TD
     A["One product query"] --> B["Prefetch related sets"] --> C["Render page"]
 ```
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L56–58](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L56-L58)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L55–57](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L55-L57)
 
 ```python
 @staticmethod
@@ -47,4 +47,4 @@ Related · [Unpaid order expiry](../concept/expiry.md)
 
 ---
 
-Previous · [PostgreSQL schema](../infrastructure/postgresql.md) · Next · [Redis and Celery](../infrastructure/redis-and-celery.md)
+Previous · [Database timeouts and busy responses](database-timeouts.md) · Next · [Redis and Celery](redis-and-celery.md)

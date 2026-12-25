@@ -6,6 +6,8 @@
 
 For a delivered net sale of 30,000 satang, the fee is 1,500. With no other entries or pending requests the shop can request 28,500. One baht equals 100 satang.
 
+[![Marketplace escrow and 5 percent commission ledger flow](payout-escrow-flow.jpg)](payout-escrow-flow.jpg)
+
 ```mermaid
 flowchart TD
     A["Delivered sale"] --> B["Signed ledger entries"] --> C["Pending withdrawal"] --> D["Admin settlement"]
@@ -23,7 +25,7 @@ def compute_platform_fee_satang(net_sale_satang: int) -> int:
 
 The platform floors the fee in integer satang at 500 basis points. The ledger stores signed entries per store. It does not show a balancing second account for each entry.
 
-[backend/apps/payouts/infrastructure/persistence/repositories.py · L156–164](../../backend/apps/payouts/infrastructure/persistence/repositories.py#L156-L164)
+[backend/apps/payouts/infrastructure/persistence/repositories.py · L163–171](../../backend/apps/payouts/infrastructure/persistence/repositories.py#L163-L171)
 
 ```python
 self._lock_wallet(store_id)
@@ -41,11 +43,11 @@ A request takes the store’s [wallet lock](concurrency.md) and subtracts pendin
 
 ## Failure and recovery
 
-A later return can lower earnings. Review locks the request and checks pending status. No fresh balance check is evident at approval. Paid represents internal settlement only. Verify the ledger before relying on it for external disbursement.
+A later return can lower earnings after a seller submits a withdrawal request. Approval re-acquires the store's [wallet lock](concurrency.md) and checks the current net ledger (`_compute_net_ledger`) before posting the settlement debit: if a refund clawback reduced earnings below the requested amount, approval raises `409 Conflict` so the admin rejects the stale request instead of overdrawing the wallet. Paid represents internal settlement only. Verify the ledger before relying on it for external disbursement.
 
 ## How to check
 
-From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/wave5`. Expect the suite to pass. Inspect the task-specific assertions for imports, commissions, disputes and sale limits.
+From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/wave5 tests/wave7/test_payout_approval.py`. Expect both suites to pass, including the check that a refund clawback blocks approval of a stale withdrawal request.
 
 Related · [Seller CSV imports](../concept/csv-import.md)
 

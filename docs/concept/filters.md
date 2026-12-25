@@ -11,7 +11,7 @@ flowchart TD
     A["URL attributes"] --> B["SKU containment tests"] --> C["Distinct product cards"]
 ```
 
-[backend/apps/catalog/presentation/views.py · L150–155](../../backend/apps/catalog/presentation/views.py#L150-L155)
+[backend/apps/catalog/presentation/views.py · L159–164](../../backend/apps/catalog/presentation/views.py#L159-L164)
 
 ```python
 attr_filters: list[tuple[str, str]] = []
@@ -24,7 +24,7 @@ for param_key, param_val in request.query_params.items():
 
 The public view collects nonempty parameters beginning with attr_ into key and value pairs. For example, attr_color=blue supplies one condition.
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L229–235](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L229-L235)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L258–264](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L258-L264)
 
 ```python
 if criteria.attributes:

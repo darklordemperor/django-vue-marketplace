@@ -79,6 +79,7 @@ uv run pytest                                                    # all suites
 | `wave4/` | Trigram autocomplete, wishlist back-in-stock alerts |
 | `wave5/` | CSV import/export, payout ledger, RMA disputes, flash-sale quota |
 | `wave6/` | Order pages, refunds after partial cancel, returned promotions, login hardening, account recovery, background jobs, Stripe against a local stand-in, logs and metrics, many requests at once |
+| `wave7/` | Order notification emails, `FreshCache` versioned invalidation, batched nightly cleanup, PostgreSQL timeouts and 503 busy responses, payout approval balance re-check |
 
 Use a separate PostgreSQL 18 instance with database creation privileges and a dedicated Redis 8 instance. For Playwright, first migrate and seed an isolated development stack, enable the demo buyer shortcut and start Django and Vite on their documented ports. The browser test creates an order and pays it.
 
@@ -141,4 +142,4 @@ Related · [Unpaid order expiry](../concept/expiry.md)
 
 ---
 
-Previous · [Category and facet caching](../infrastructure/cache.md) · Next · [Adding a feature](../development/adding-a-feature.md)
+Previous · [Category and facet caching](../infrastructure/cache.md) · Next · [Concurrent load and speed testing](load-testing.md)

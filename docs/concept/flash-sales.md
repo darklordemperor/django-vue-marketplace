@@ -11,7 +11,7 @@ flowchart TD
     A["Lock active sale item"] --> B["Update SQL count"] --> C["Check Redis counter"] --> D["Continue checkout"]
 ```
 
-[backend/apps/catalog/infrastructure/persistence/csv_and_flash_sales_repo.py · L257–266](../../backend/apps/catalog/infrastructure/persistence/csv_and_flash_sales_repo.py#L257-L266)
+[backend/apps/catalog/infrastructure/persistence/csv_and_flash_sales_repo.py · L275–284](../../backend/apps/catalog/infrastructure/persistence/csv_and_flash_sales_repo.py#L275-L284)
 
 ```python
 prev_sold = int(rec.sold_count)
@@ -28,7 +28,7 @@ return (rec.id, int(rec.quota_limit), prev_sold)
 
 The database checks the quantity against per_user_limit for this order and the campaign quota. It saves the new count first and returns the previous value to seed the counter.
 
-[backend/apps/catalog/application/use_cases/csv_and_flash_sales.py · L408–419](../../backend/apps/catalog/application/use_cases/csv_and_flash_sales.py#L408-L419)
+[backend/apps/catalog/application/use_cases/csv_and_flash_sales.py · L414–425](../../backend/apps/catalog/application/use_cases/csv_and_flash_sales.py#L414-L425)
 
 ```python
 claimed = self._repo.claim_flash_quota_db(sku_id=sku_id, quantity=quantity, now=now)

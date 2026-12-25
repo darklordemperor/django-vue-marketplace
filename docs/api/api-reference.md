@@ -118,6 +118,7 @@ Counted per address, or per user when signed in. Over the limit the answer is 42
 | POST | `/catalog/admin/categories/` | Admin | Create category |
 | POST | `/catalog/admin/flash-sales/` | Admin | Create flash-sale campaign |
 | GET, POST | `/catalog/seller/products/` | Seller | List or create own products |
+| PATCH | `/catalog/seller/products/<id>/` | Seller | Edit name, description, category and prices. Needs the `version` that was opened |
 | PATCH | `/catalog/seller/products/<id>/status/` | Seller | Publish / archive |
 | POST | `/catalog/seller/products/<id>/images/` | Seller | Upload image (multipart) |
 | DELETE | `/catalog/seller/products/<id>/images/<image_id>/` | Seller | Delete image |
@@ -200,6 +201,13 @@ Counted per address, or per user when signed in. Over the limit the answer is 42
 | GET | `/notifications/` | Auth | Notification feed |
 | POST | `/notifications/<id>/read/` | Auth | Mark one read |
 | POST | `/notifications/read-all/` | Auth | Mark all read |
+| GET | `/notifications/stream/` | Auth | Server-sent events when there is news. `204` where the server can’t push |
+
+## audit — `/audit/`
+
+| Method | Path | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| GET | `/audit/admin/entries/` | Admin | [Admin history](../concept/admin-history.md), newest first, in pages |
 
 ## Keeping the frontend in sync
 

@@ -11,7 +11,7 @@ flowchart TD
     A["First slice"] --> B["Last visible UUID"] --> C["Lower IDs only"]
 ```
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L243–252](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L243-L252)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L272–281](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L272-L281)
 
 ```python
 if has_search and criteria.ordering == "newest":
@@ -28,7 +28,7 @@ return page_rows, total
 
 The numbered path can rank by relevance or sort field, counts matches and slices by offset. An insert can move page boundaries.
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L282–288](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L282-L288)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L311–317](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L311-L317)
 
 ```python
 if cursor_id is not None:

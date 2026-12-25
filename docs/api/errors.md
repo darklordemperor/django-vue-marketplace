@@ -11,7 +11,7 @@ flowchart TD
     A["Submit form"] --> B["HTTP response or fetch failure"] --> C["Show error and reconcile"]
 ```
 
-[backend/shared_kernel/presentation/exception_handler.py · L19–26](../../backend/shared_kernel/presentation/exception_handler.py#L19-L26)
+[backend/shared_kernel/presentation/exception_handler.py · L24–31](../../backend/shared_kernel/presentation/exception_handler.py#L24-L31)
 
 ```python
 DOMAIN_STATUS_MAP: list[tuple[type[DomainError], int]] = [
@@ -26,7 +26,7 @@ DOMAIN_STATUS_MAP: list[tuple[type[DomainError], int]] = [
 
 The server maps known business errors to HTTP statuses. Validation, missing identity, denied access, absent records and conflicts require different responses. A 502 means the payment provider did not complete the request.
 
-[frontend/src/core/http/http-client.ts · L73–79](../../frontend/src/core/http/http-client.ts#L73-L79)
+[frontend/src/core/http/http-client.ts · L109–115](../../frontend/src/core/http/http-client.ts#L109-L115)
 
 ```ts
 } catch {
@@ -42,7 +42,7 @@ A failed fetch becomes a client error with status zero. A protected 401 has a se
 
 ## Failure and recovery
 
-Correct field errors for a 400, check role for a 403 and reload state after a 409. A 429 means too many attempts, so wait and try again. For a lost response, inspect order history before retrying. A generic server failure may lack a structured envelope.
+Correct field errors for a 400, check role for a 403 and reload state after a 409. A 429 means too many attempts, so wait and try again. A `503` with `code: "busy_try_again"` and `Retry-After: 2` means PostgreSQL cancelled a lock wait or slow query (see [Database timeouts and busy responses](../infrastructure/database-timeouts.md)). For a lost response, inspect order history before retrying. A generic server failure may lack a structured envelope.
 
 ## How to check
 

@@ -6,7 +6,7 @@
 
 A store can show stale filters while a worker waits for queued work. Cache values, sale counters and Celery messages use the same configured Redis location.
 
-[backend/config/settings/base.py · L192–203](../../backend/config/settings/base.py#L192-L203)
+[backend/config/settings/base.py · L205–216](../../backend/config/settings/base.py#L205-L216)
 
 ```python
 REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6380/0")
@@ -48,15 +48,15 @@ Redis errors may propagate through repository reads and quota claims. No general
 
 Image: `redis:8-alpine` (container `dvm-redis8`, volume `dvm_redis8_data`). One Redis database (`REDIS_URL`, default `redis://127.0.0.1:6380/0`) serves three roles: Django cache, Celery broker, and Celery result backend.
 
-## Cache (read-through with explicit invalidation)
+## Cache (versioned read-through via `FreshCache`)
 
-Django's built-in `django.core.cache.backends.redis.RedisCache` is used. Caching lives only in `infrastructure/` repositories, so use cases do not know it exists.
+Django's built-in `django.core.cache.backends.redis.RedisCache` is used behind [FreshCache](cache.md). Caching lives only in `infrastructure/` repositories, so use cases do not know it exists.
 
-| Key | TTL | Owner | Invalidated when |
+| Prefix | TTL | Owner | Version bumped after commit when |
 | :--- | :--- | :--- | :--- |
-| `catalog:active_categories:v1` | 300 s | `DjangoCatalogRepository` | A category is created |
-| Facets prefix + category slug | 180 s | `DjangoCatalogRepository` | Products change in that category |
-| Public store prefix + store slug | 300 s | `DjangoVendorRepository` | The store is reviewed or updated |
+| `catalog:active_categories:v2:` | 300 s | `DjangoCatalogRepository` | A category is created |
+| `catalog:facets:v2:` | 180 s | `DjangoCatalogRepository` | Products change in that category |
+| `vendors:public_store:v2:` | 300 s | `DjangoVendorRepository` | The store is reviewed or updated |
 
 Illustrative pseudocode for cache misses follows.
 
@@ -112,21 +112,27 @@ Serialization is JSON only (`CELERY_ACCEPT_CONTENT = ["json"]`). Tasks are thin 
 | Task name | File | Purpose |
 | :--- | :--- | :--- |
 | `orders.expire_overdue_orders` | `apps/orders/infrastructure/tasks.py` | Cancels unpaid orders past `reservation_expires_at` and releases stock (batch of 100) |
-| `notifications.process_outbox_event` | `apps/notifications/infrastructure/tasks.py` | Turns an outbox event into a notification row |
+| `notifications.process_outbox_event` | `apps/notifications/infrastructure/tasks.py` | Turns an outbox event into a notification row (and optional email row) |
 | `notifications.redeliver_outbox_events` | `apps/notifications/infrastructure/tasks.py` | Delivers events whose first attempt was lost, at most five times |
+| `notifications.send_notification_email`, `notifications.retry_unsent_emails` | `apps/notifications/infrastructure/tasks.py` | Sends saved order emails with exponential backoff and retries due ones |
+| `notifications.delete_old_outbox_events` | `apps/notifications/infrastructure/tasks.py` | Nightly batched cleanup of processed outbox events older than 30 days |
 | `catalog.process_csv_import_job` | `apps/catalog/tasks.py` | Imports a saved CSV job row by row and can resume |
 | `catalog.requeue_stalled_csv_imports` | `apps/catalog/tasks.py` | Queues imports again that stopped moving |
 | `accounts.send_verification_email`, `accounts.send_password_reset_email` | `apps/accounts/infrastructure/tasks.py` | Account emails, with retries |
+| `accounts.delete_expired_sign_ins` | `apps/accounts/infrastructure/tasks.py` | Nightly batched cleanup of expired JWT tokens and Django sessions |
 | `payments.send_gateway_refund`, `payments.retry_unsent_refunds` | `apps/payments/infrastructure/tasks.py` | Sends saved refunds to Stripe and retries them |
 
 ### Beat schedule (`CELERY_BEAT_SCHEDULE`)
 
-| Entry | Task | Interval |
+| Entry | Task | Schedule |
 | :--- | :--- | :--- |
-| `expire-overdue-unpaid-orders-every-60s` | `orders.expire_overdue_orders` | 60 s |
-| `redeliver-outbox-events-every-60s` | `notifications.redeliver_outbox_events` | 60 s |
-| `retry-unsent-refunds-every-60s` | `payments.retry_unsent_refunds` | 60 s |
-| `requeue-stalled-csv-imports-every-60s` | `catalog.requeue_stalled_csv_imports` | 60 s |
+| `expire-overdue-unpaid-orders-every-60s` | `orders.expire_overdue_orders` | Every 60 s |
+| `redeliver-outbox-events-every-60s` | `notifications.redeliver_outbox_events` | Every 60 s |
+| `retry-unsent-refunds-every-60s` | `payments.retry_unsent_refunds` | Every 60 s |
+| `requeue-stalled-csv-imports-every-60s` | `catalog.requeue_stalled_csv_imports` | Every 60 s |
+| `retry-unsent-emails-every-60s` | `notifications.retry_unsent_emails` | Every 60 s |
+| `delete-expired-sign-ins-nightly` | `accounts.delete_expired_sign_ins` | Daily 20:10 UTC (03:10 ICT) |
+| `delete-old-outbox-events-nightly` | `notifications.delete_old_outbox_events` | Daily 20:20 UTC (03:20 ICT) |
 
 A task leaves the queue only when it is done, so a crashed worker doesn’t lose it. It may then run twice, and every task is safe to repeat.
 
@@ -145,8 +151,8 @@ Local settings run tasks inside the web process, so only the scheduled sweeps ne
 
 From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/phase4`. Expect the suite to pass. Compare the cache, expiry, analytics and scale assertions with the relevant branch above.
 
-Related · [Unpaid order expiry](../concept/expiry.md)
+Related · [Nightly data retention and batched cleanup](cleanup.md) · [Unpaid order expiry](../concept/expiry.md)
 
 ---
 
-Previous · [Catalog query cost](../infrastructure/query-cost.md) · Next · [Category and facet caching](../infrastructure/cache.md)
+Previous · [Catalog query cost](query-cost.md) · Next · [Nightly data retention and batched cleanup](cleanup.md)

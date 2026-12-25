@@ -11,7 +11,7 @@ flowchart TD
     A["401 on protected call"] --> B["Shared renewal"] --> C["Retry once"]
 ```
 
-[frontend/src/core/http/http-client.ts · L101–112](../../frontend/src/core/http/http-client.ts#L101-L112)
+[frontend/src/core/http/http-client.ts · L137–148](../../frontend/src/core/http/http-client.ts#L137-L148)
 
 ```ts
 private async tryRefreshOnce(): Promise<boolean> {

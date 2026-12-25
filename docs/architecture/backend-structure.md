@@ -6,7 +6,7 @@
 
 A buyer submits an incomplete address. Django selects the view, then Django REST Framework (DRF) validates the request before starting checkout.
 
-[backend/apps/orders/presentation/views.py · L63–68](../../backend/apps/orders/presentation/views.py#L63-L68)
+[backend/apps/orders/presentation/views.py · L65–70](../../backend/apps/orders/presentation/views.py#L65-L70)
 
 ```python
 serializer = PlaceOrderRequestSerializer(data=request.data)

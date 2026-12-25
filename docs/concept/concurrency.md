@@ -22,7 +22,7 @@ A transaction alone does not stop this. It makes one request all-or-nothing. Pos
 
 ## Tool 1: lock the row that everyone shares
 
-[backend/apps/orders/application/use_cases/place_order.py · L66–74](../../backend/apps/orders/application/use_cases/place_order.py#L66-L74)
+[backend/apps/orders/application/use_cases/place_order.py · L70–78](../../backend/apps/orders/application/use_cases/place_order.py#L70-L78)
 
 ```python
 # Locked first, so a double click or second tab waits and then finds the first
@@ -62,7 +62,7 @@ A seller's balance is not stored. It is added up from two tables, the ledger and
 
 ## Tool 3: let a unique rule decide
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L154–157](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L154-L157)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L147–150](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L147-L150)
 
 ```python
 taken = self.find_existing_sku_code({spec.sku_code for spec in skus})
@@ -92,7 +92,7 @@ A lock makes others wait, so keep slow work out of it. Payment providers and ema
 
 From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/wave6/test_concurrency.py`. Each request gets its own thread and database connection. For the races, a [helper](../../backend/tests/wave6/test_concurrency.py) stops both requests just before a chosen SQL statement, so the race happens every time and not by luck. To see one fail, remove the `lock_cart` line and run it again.
 
-These tests prove correct results, not speed. How many orders a minute the shop can take has not been measured.
+These tests prove correct results, not speed. To measure throughput and tail latency on a local trial stack, see [Concurrent load and speed testing](../development/load-testing.md).
 
 Related · [Stock reservations and locks](stock.md) · [Duplicate checkout requests](retries.md)
 

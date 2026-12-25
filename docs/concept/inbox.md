@@ -11,7 +11,7 @@ flowchart TD
     A["Save event"] --> B["Database commit"] --> C["Worker task"] --> D["Inbox row"]
 ```
 
-[backend/apps/notifications/infrastructure/tasks.py · L30–35](../../backend/apps/notifications/infrastructure/tasks.py#L30-L35)
+[backend/apps/notifications/infrastructure/tasks.py · L73–78](../../backend/apps/notifications/infrastructure/tasks.py#L73-L78)
 
 ```python
 def dispatch_after_commit(self, event_id: UUID) -> None:
@@ -24,7 +24,7 @@ def dispatch_after_commit(self, event_id: UUID) -> None:
 
 The dispatcher registers a callback on the transaction. Rollback discards it. After commit it hands the event to a Celery worker. Local settings and tests run that task in the same process.
 
-[backend/apps/notifications/application/use_cases.py · L98–107](../../backend/apps/notifications/application/use_cases.py#L98-L107)
+[backend/apps/notifications/application/use_cases.py · L112–121](../../backend/apps/notifications/application/use_cases.py#L112-L121)
 
 ```python
 def execute(self, event_id: UUID) -> bool:
@@ -39,7 +39,7 @@ def execute(self, event_id: UUID) -> bool:
             return False
 ```
 
-The processor locks the event, skips processed entries and marks a missing recipient as failed. It creates the notification and marks the event processed together.
+The processor locks the event, skips processed entries and marks a missing recipient as failed. It creates the notification and marks the event processed together. When the event payload sets `send_email=True` (for payment, shipment, and dispute outcomes), it also saves a [notification email](order-emails.md) row and queues SMTP delivery after commit.
 
 ## Failure and recovery
 
@@ -49,8 +49,8 @@ If the process stops or Redis is down right after commit, the saved event stays 
 
 From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/wave3`. Expect the suite to pass. Inspect the distinct checks for cursor continuation, rollback and schema equality.
 
-Related · [REST API reference](../api/api-reference.md)
+Related · [Order notification emails](order-emails.md) · [REST API reference](../api/api-reference.md)
 
 ---
 
-Previous · [Commission and payouts](../concept/payouts.md) · Next · [Unread messages](../concept/notification-bell.md)
+Previous · [Commission and payouts](payouts.md) · Next · [Order notification emails](order-emails.md)

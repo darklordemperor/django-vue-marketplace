@@ -29,7 +29,7 @@ flowchart TD
 
 A late list result cannot replace a newer one. The guard also protects loading and error state. It does not cancel server work.
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L196–206](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L196-L206)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L225–235](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L225-L235)
 
 ```python
 vector = SearchVector("name", weight="A") + SearchVector("description", weight="B")

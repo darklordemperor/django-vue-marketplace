@@ -2,7 +2,7 @@
 
 Mali wants a kettle for ฿600 and shoes for ฿400. Dao sells the kettle. Another shop ships the shoes. Follow their purchase to see why the receipt, shipment status and seller balance can all show different numbers.
 
-[README](../README.md) · [Guide index](#guide-index) · [Begin the reading path](concept/domain-overview.md) · [Review record](TASK_LOG.md#documentation-review)
+[README](../README.md) · [ภาษาไทย](th/concepts.md) · [Guide index](#guide-index) · [Begin the reading path](concept/domain-overview.md) · [Review record](TASK_LOG.md#documentation-review)
 
 [![One checkout produces two independent shipments](concept/split-order.png)](concept/split-order.png)
 
@@ -58,9 +58,9 @@ The [view](../backend/apps/orders/presentation/views.py#L51-L73) takes buyer ide
 
 ## Pay and deliver
 
-Mali chooses Pay Now in [order detail](../frontend/src/features/orders/presentation/pages/OrderDetailPage.vue). The mock `POST /api/v1/payments/checkout/` uses an order identifier, outcome and separate key. Success records an attempt, commits active holds and moves shipments to processing. The order now reads paid. The [inbox](concept/inbox.md) gets its own row after commit. A failed attempt leaves payment pending.
+Mali chooses Pay Now in [order detail](../frontend/src/features/orders/presentation/pages/OrderDetailPage.vue). The mock `POST /api/v1/payments/checkout/` uses an order identifier, outcome and separate key. Success records an attempt, commits active holds and moves shipments to processing. The order now reads paid. The [inbox](concept/inbox.md) gets its own row after commit and queues an [order email](concept/order-emails.md) with automatic backoff retries. A failed attempt leaves payment pending.
 
-Dao packs her shipment, supplies tracking when shipping and marks it delivered through the [seller action](../backend/apps/orders/application/use_cases/order_lifecycle.py#L165-L203). She can request ฿513 assuming no prior balance or pending deductions. Admin approval records a debit. The second shop can still be packing. [Gross sales](concept/analytics.md) and [available funds](concept/payouts.md) answer different questions.
+Dao packs her shipment, supplies tracking when shipping and marks it delivered through the [seller action](../backend/apps/orders/application/use_cases/order_lifecycle.py#L166-L204). She can request ฿513 assuming no prior balance or pending deductions. Admin approval re-checks the current net ledger under lock and records a debit. The second shop can still be packing. [Gross sales](concept/analytics.md) and [available funds](concept/payouts.md) answer different questions.
 
 ## Resolve a problem
 
@@ -77,7 +77,7 @@ Dao packs her shipment, supplies tracking when shipping and marks it delivered t
 
 Start with the response status and redacted error code in browser Network tools. Compare the Vite health route with Django directly. [Health](../backend/shared_kernel/presentation/views.py) checks SQL. Inspect Compose service health separately and confirm a worker is consuming expiry jobs. Do not send request bodies, addresses or credentials to logs. Every response has an `X-Request-ID` to search the [logs](infrastructure/production.md#logs) with, and events that were not delivered are retried every minute.
 
-**Implemented and verified in isolation.** The backend tests exercise split orders, refunds and notification rollback. A separate browser check reached payment confirmation. The stock lock order is visible in source. Background delivery has been run with a real worker. [Simultaneous requests](concept/concurrency.md) are tested for correct results. Throughput and restore behavior remain runtime unverified.
+**Implemented and verified in isolation.** The backend tests exercise split orders, refunds, notification rollback, [order emails](concept/order-emails.md), versioned [FreshCache](infrastructure/cache.md), [database timeouts](infrastructure/database-timeouts.md), [nightly cleanup](infrastructure/cleanup.md), and payout approval balance checks (`tests/wave7/`). A separate browser check reached payment confirmation. The stock lock order is visible in source. Background delivery has been run with a real worker. [Simultaneous requests](concept/concurrency.md) are tested for correct results. Daily [backups and atomic restore](infrastructure/backups.md) are exercised in CI. Local throughput can be measured with [speed_test.py](development/load-testing.md), while production hardware capacity and off-host backup replication remain operator responsibilities.
 
 **Regression tests.** Paying after an unpaid partial cancellation, and a failed coupon after a successful Redis claim, used to go wrong. Both are fixed and covered in [wave6](../backend/tests/wave6).
 
@@ -87,17 +87,17 @@ Start with the response status and redacted error code in browser Network tools.
 | --- | --- |
 | Marketplace | [Domain overview](concept/domain-overview.md) · [Account credentials](concept/credentials.md) · [Sign-in and token renewal](concept/session.md) · [Store approval and ownership](concept/vendor-approval.md) |
 | Marketplace | [Search and suggestions](concept/search.md) · [Variant filters](concept/filters.md) · [Pages and cursor loading](concept/pagination.md) · [Product images](concept/images.md) |
-| Marketplace | [Seller CSV imports](concept/csv-import.md) · [Wishlist restock alerts](concept/wishlist.md) · [Guest cart and sign-in](concept/cart.md) · [Saved addresses](concept/addresses.md) |
+| Marketplace | [Editing a product](concept/product-editing.md) · [Seller CSV imports](concept/csv-import.md) · [Wishlist restock alerts](concept/wishlist.md) · [Guest cart and sign-in](concept/cart.md) · [Saved addresses](concept/addresses.md) |
 | Marketplace | [Atomic checkout](concept/checkout.md) · [Duplicate checkout requests](concept/retries.md) · [Stock reservations and locks](concept/stock.md) · [Many requests at once](concept/concurrency.md) · [Coupon allocation](concept/coupons.md) |
 | Marketplace | [Flash sale quotas](concept/flash-sales.md) · [Mock payment attempts](concept/payments.md) · [Order and shipment states](concept/state-machines.md) · [Unpaid order expiry](concept/expiry.md) |
 | Marketplace | [Cancellation and refunds](concept/refunds.md) · [Verified purchase reviews](concept/reviews.md) · [Returns and disputes](concept/disputes.md) · [Commission and payouts](concept/payouts.md) |
-| Marketplace | [Notification delivery](concept/inbox.md) · [Unread messages](concept/notification-bell.md) · [Marketplace analytics](concept/analytics.md) |
+| Marketplace | [Notification delivery](concept/inbox.md) · [Order notification emails](concept/order-emails.md) · [Unread messages](concept/notification-bell.md) · [Marketplace analytics](concept/analytics.md) · [Admin history](concept/admin-history.md) |
 | Architecture | [Clean architecture](architecture/clean-architecture.md) · [Backend structure](architecture/backend-structure.md) · [Cross-module communication](architecture/cross-module-communication.md) · [Frontend structure](architecture/frontend-structure.md) |
 | Architecture | [Route loading and guards](architecture/navigation.md) · [Display and accessibility](architecture/display.md) · [Keyboard selection](architecture/keyboard.md) · [Infinite scroll](architecture/infinite-scroll.md) |
 | Architecture | [Shared cart state](architecture/cart-state.md) |
 | API | [REST API reference](api/api-reference.md) · [Schema and TypeScript drift](api/contracts.md) · [HTTP errors and recovery](api/errors.md) |
-| Infrastructure | [Local infrastructure](infrastructure/infra-overview.md) · [Health checks and diagnosis](infrastructure/health.md) · [Local environment](infrastructure/local-environment.md) · [Production](infrastructure/production.md) · [PostgreSQL schema](infrastructure/postgresql.md) |
-| Infrastructure | [Catalog query cost](infrastructure/query-cost.md) · [Redis and Celery](infrastructure/redis-and-celery.md) · [Category and facet caching](infrastructure/cache.md) |
-| Development | [Testing and quality gates](development/testing-and-quality-gates.md) · [Adding a feature](development/adding-a-feature.md) |
+| Infrastructure | [Local infrastructure](infrastructure/infra-overview.md) · [Health checks and diagnosis](infrastructure/health.md) · [Local environment](infrastructure/local-environment.md) · [Production](infrastructure/production.md) · [Automated backups](infrastructure/backups.md) |
+| Infrastructure | [PostgreSQL schema](infrastructure/postgresql.md) · [Database timeouts](infrastructure/database-timeouts.md) · [Catalog query cost](infrastructure/query-cost.md) · [Redis and Celery](infrastructure/redis-and-celery.md) · [Nightly cleanup](infrastructure/cleanup.md) · [Category and facet caching](infrastructure/cache.md) |
+| Development | [Testing and quality gates](development/testing-and-quality-gates.md) · [Load and speed testing](development/load-testing.md) · [Adding a feature](development/adding-a-feature.md) |
 
 [Full database diagram](architecture/database-erd.svg) · [System overview](architecture/system-overview.svg) · [Back to the project](../README.md)

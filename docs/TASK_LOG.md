@@ -256,3 +256,37 @@ Results: Ruff, mypy (354 files), migration check and API schema passed. 94 backe
 ## Many requests at once (`2026-12-25`)
 
 New tests run requests at the same moment. Stock, sale quota and coupon limits already held. Six races did not, and are fixed: a double click on Place Order gave an error, one cart in two tabs became two orders, an item added during checkout vanished, two first addresses or two equal SKU codes gave an error, and a withdrawal during an approval could exceed the seller's balance. See [the guide](concept/concurrency.md).
+
+## Wave 7 documentation pass and visual guides (`2026-12-25`)
+
+- Added 5 new guides covering Wave 7 operational and reliability features:
+  - [Order notification emails](concept/order-emails.md)
+  - [Automated backups and verified restore](infrastructure/backups.md)
+  - [Database timeouts and busy responses](infrastructure/database-timeouts.md)
+  - [Nightly data retention and batched cleanup](infrastructure/cleanup.md)
+  - [Concurrent load and speed testing](development/load-testing.md)
+- Generated 4 editorial content-detail illustrations (`order-email-pipeline.jpg`, `payout-escrow-flow.jpg`, `fresh-cache-versioning.jpg`, `verified-backup-restore.jpg`) and embedded them in their corresponding guides.
+- Updated `README.md`, `docs/README.md`, `docs/concepts.md`, `docs/infrastructure/cache.md` (`FreshCache`), `docs/infrastructure/production.md`, `docs/infrastructure/postgresql.md`, `docs/infrastructure/redis-and-celery.md`, `docs/concept/inbox.md`, `docs/concept/payouts.md`, `docs/api/errors.md`, and `docs/development/testing-and-quality-gates.md`.
+- Repaired a broken reciprocal navigation link (`local-environment.md` ↔ `production.md` ↔ `postgresql.md`), a broken anchor in `docs/concept/expiry.md`, and all shifted source excerpt line ranges after concurrent backend changes.
+- Validation snapshot: 55 unique guides indexed in `README.md`, `docs/README.md`, and `docs/concepts.md`; 0 broken links/anchors across all local references; 0 stale verbatim excerpts; 0 navigation chain issues; 5 SVGs parsed cleanly; `docker compose config -q` passed; `mypy` passed (370 files); frontend `check:architecture`, `type-check`, and `test:unit` (16 files / 34 tests) passed. Pre-existing `ruff` E501 in `backend/tests/wave7/test_edit_product.py:18` was observed and left untouched to preserve documentation-only scope.
+
+## Ten reliability and seller tasks (`2026-12-25`)
+
+| Task | Result |
+| --- | --- |
+| Payout approval | The balance is checked again when an admin approves, not only when the seller asks |
+| Cache | Cleared after the save is final, with version numbers, so old data can't come back |
+| Database time limits | Waiting for a lock stops after 5 s and a query after 30 s. The API answers `503 busy_try_again` |
+| Cleanup | Expired sign-ins and old processed events are deleted every night |
+| Backup | Daily, and each backup is restored into a scratch database as proof |
+| Order emails | Paid, shipped and dispute decided, with retries |
+| Speed test | Found that 4 processes × 2 threads take about three times as many orders as 2 × 4. This is the new default |
+| [Edit products](concept/product-editing.md) | With a version check. **Checkout now answers `409 order_total_changed`** when the page sent an older total |
+| [Admin history](concept/admin-history.md) | Every admin action, in the same transaction, protected by a database trigger |
+| [Live notifications](concept/notification-bell.md) | Server-sent events through Redis and a new `live` service, with a check every 30 s as fallback |
+
+Found while testing, and fixed: reloading `/admin` in production opened Django admin instead of the shop's admin page. The local server refused requests when two seller pages loaded together. Tests now empty the cache after each test.
+
+New migrations: audit `0001` and `0002`, catalog `0006`, notifications `0002`. Run `uv run python manage.py migrate`.
+
+Not covered: `docs/th/` doesn't have the guides on product editing and admin history yet, and its notification bell guide doesn't describe live updates.

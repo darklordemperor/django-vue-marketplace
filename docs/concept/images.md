@@ -60,4 +60,4 @@ Related · [Variant filters](../concept/filters.md)
 
 ---
 
-Previous · [Infinite scroll](../architecture/infinite-scroll.md) · Next · [Seller CSV imports](../concept/csv-import.md)
+Previous · [Infinite scroll](../architecture/infinite-scroll.md) · Next · [Editing a product](../concept/product-editing.md)

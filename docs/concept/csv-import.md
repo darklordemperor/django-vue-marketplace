@@ -11,7 +11,7 @@ flowchart TD
     A["CSV upload"] --> B["Validate and save the job"] --> C["Worker imports each row"] --> D["Job summary"]
 ```
 
-[backend/apps/catalog/presentation/views.py · L540–544](../../backend/apps/catalog/presentation/views.py#L540-L544)
+[backend/apps/catalog/presentation/views.py · L577–581](../../backend/apps/catalog/presentation/views.py#L577-L581)
 
 ```python
 result = CatalogContainer.start_seller_csv_import_use_case().execute(
@@ -23,7 +23,7 @@ result = CatalogContainer.start_seller_csv_import_use_case().execute(
 
 The request only checks the file and saves the job. A worker does the import, and Seller Studio shows its progress. Local settings run the task inside the request, so no worker is needed there.
 
-[backend/apps/catalog/application/use_cases/csv_and_flash_sales.py · L235–259](../../backend/apps/catalog/application/use_cases/csv_and_flash_sales.py#L235-L259)
+[backend/apps/catalog/application/use_cases/csv_and_flash_sales.py · L241–265](../../backend/apps/catalog/application/use_cases/csv_and_flash_sales.py#L241-L265)
 
 ```python
 def _process_next_row(
@@ -67,4 +67,4 @@ Related · [Flash sale quotas](../concept/flash-sales.md)
 
 ---
 
-Previous · [Product images](../concept/images.md) · Next · [Wishlist restock alerts](../concept/wishlist.md)
+Previous · [Editing a product](../concept/product-editing.md) · Next · [Wishlist restock alerts](../concept/wishlist.md)

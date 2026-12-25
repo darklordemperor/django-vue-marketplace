@@ -6,13 +6,16 @@
 
 A browser can download Vue even if Django is offline. Vite forwards API, health and media paths to the host server. Compose runs only the two data stores.
 
-[frontend/vite.config.ts · L19–32](../../frontend/vite.config.ts#L19-L32)
+[frontend/vite.config.ts · L20–36](../../frontend/vite.config.ts#L20-L36)
 
 ```ts
 proxy: {
   '/api': {
     target: apiTarget,
     changeOrigin: true,
+    // Django's development server lets only 10 connections wait, and Windows refuses the
+    // rest. More requests than this wait here instead.
+    agent: new Agent({ maxSockets: 8 }),
   },
   '/media': {
     target: apiTarget,
@@ -120,4 +123,4 @@ Related · [Health checks and diagnosis](../infrastructure/health.md)
 
 ---
 
-Previous · [Marketplace analytics](../concept/analytics.md) · Next · [Health checks and diagnosis](../infrastructure/health.md)
+Previous · [Admin history](../concept/admin-history.md) · Next · [Health checks and diagnosis](../infrastructure/health.md)

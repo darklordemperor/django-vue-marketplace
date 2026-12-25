@@ -11,7 +11,7 @@ flowchart TD
     A["Permission and DTO"] --> B["Use case and port"] --> C["Adapter"] --> D["Contract and UI"]
 ```
 
-[backend/apps/orders/presentation/views.py · L245–255](../../backend/apps/orders/presentation/views.py#L245-L255)
+[backend/apps/orders/presentation/views.py · L252–262](../../backend/apps/orders/presentation/views.py#L252-L262)
 
 ```python
 class SellerAdvanceFulfillmentAPIView(APIView):
@@ -148,4 +148,4 @@ Related · [Clean architecture](../architecture/clean-architecture.md)
 
 ---
 
-Previous · [Testing and quality gates](../development/testing-and-quality-gates.md) · Next · [Journey index](../concepts.md)
+Previous · [Concurrent load and speed testing](load-testing.md) · Next · [Journey index](../concepts.md)

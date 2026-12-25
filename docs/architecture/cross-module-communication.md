@@ -6,7 +6,7 @@
 
 The orders team needs a reservation without duplicating stock calculations. A port describes the request and an adapter forwards it to the owning module.
 
-[backend/apps/orders/application/use_cases/place_order.py · L90–95](../../backend/apps/orders/application/use_cases/place_order.py#L90-L95)
+[backend/apps/orders/application/use_cases/place_order.py · L94–99](../../backend/apps/orders/application/use_cases/place_order.py#L94-L99)
 
 ```python
 self._inventory_port.reserve_stock(

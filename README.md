@@ -1,5 +1,7 @@
 # Django + Vue 3 multi-vendor marketplace
 
+**English** · [ภาษาไทย](README.th.md)
+
 A buyer checks out once. Each shop packs its own shipment, earns a credit on delivery and can respond to a return. This learning project simulates payments, or uses Stripe in test mode, and records seller settlements internally.
 
 [![A cart with a kettle and shoes splits into two shop orders](docs/concept/split-order.png)](docs/concepts.md)
@@ -73,19 +75,19 @@ Start with the [business walkthrough](docs/concepts.md) or open a specific imple
 | --- | --- |
 | Marketplace | [Domain overview](docs/concept/domain-overview.md) · [Account credentials](docs/concept/credentials.md) · [Sign-in and token renewal](docs/concept/session.md) · [Store approval and ownership](docs/concept/vendor-approval.md) |
 | Marketplace | [Search and suggestions](docs/concept/search.md) · [Variant filters](docs/concept/filters.md) · [Pages and cursor loading](docs/concept/pagination.md) · [Product images](docs/concept/images.md) |
-| Marketplace | [Seller CSV imports](docs/concept/csv-import.md) · [Wishlist restock alerts](docs/concept/wishlist.md) · [Guest cart and sign-in](docs/concept/cart.md) · [Saved addresses](docs/concept/addresses.md) |
+| Marketplace | [Editing a product](docs/concept/product-editing.md) · [Seller CSV imports](docs/concept/csv-import.md) · [Wishlist restock alerts](docs/concept/wishlist.md) · [Guest cart and sign-in](docs/concept/cart.md) · [Saved addresses](docs/concept/addresses.md) |
 | Marketplace | [Atomic checkout](docs/concept/checkout.md) · [Duplicate checkout requests](docs/concept/retries.md) · [Stock reservations and locks](docs/concept/stock.md) · [Many requests at once](docs/concept/concurrency.md) · [Coupon allocation](docs/concept/coupons.md) |
 | Marketplace | [Flash sale quotas](docs/concept/flash-sales.md) · [Mock payment attempts](docs/concept/payments.md) · [Order and shipment states](docs/concept/state-machines.md) · [Unpaid order expiry](docs/concept/expiry.md) |
 | Marketplace | [Cancellation and refunds](docs/concept/refunds.md) · [Verified purchase reviews](docs/concept/reviews.md) · [Returns and disputes](docs/concept/disputes.md) · [Commission and payouts](docs/concept/payouts.md) |
-| Marketplace | [Notification delivery](docs/concept/inbox.md) · [Unread messages](docs/concept/notification-bell.md) · [Marketplace analytics](docs/concept/analytics.md) |
+| Marketplace | [Notification delivery](docs/concept/inbox.md) · [Order notification emails](docs/concept/order-emails.md) · [Unread messages](docs/concept/notification-bell.md) · [Marketplace analytics](docs/concept/analytics.md) · [Admin history](docs/concept/admin-history.md) |
 | Architecture | [Clean architecture](docs/architecture/clean-architecture.md) · [Backend structure](docs/architecture/backend-structure.md) · [Cross-module communication](docs/architecture/cross-module-communication.md) · [Frontend structure](docs/architecture/frontend-structure.md) |
 | Architecture | [Route loading and guards](docs/architecture/navigation.md) · [Display and accessibility](docs/architecture/display.md) · [Keyboard selection](docs/architecture/keyboard.md) · [Infinite scroll](docs/architecture/infinite-scroll.md) |
 | Architecture | [Shared cart state](docs/architecture/cart-state.md) |
 | API | [REST API reference](docs/api/api-reference.md) · [Schema and TypeScript drift](docs/api/contracts.md) · [HTTP errors and recovery](docs/api/errors.md) |
-| Infrastructure | [Local infrastructure](docs/infrastructure/infra-overview.md) · [Health checks and diagnosis](docs/infrastructure/health.md) · [Local environment](docs/infrastructure/local-environment.md) · [Production](docs/infrastructure/production.md) · [PostgreSQL schema](docs/infrastructure/postgresql.md) |
-| Infrastructure | [Catalog query cost](docs/infrastructure/query-cost.md) · [Redis and Celery](docs/infrastructure/redis-and-celery.md) · [Category and facet caching](docs/infrastructure/cache.md) |
-| Development | [Testing and quality gates](docs/development/testing-and-quality-gates.md) · [Adding a feature](docs/development/adding-a-feature.md) |
+| Infrastructure | [Local infrastructure](docs/infrastructure/infra-overview.md) · [Health checks and diagnosis](docs/infrastructure/health.md) · [Local environment](docs/infrastructure/local-environment.md) · [Production](docs/infrastructure/production.md) · [Automated backups](docs/infrastructure/backups.md) |
+| Infrastructure | [PostgreSQL schema](docs/infrastructure/postgresql.md) · [Database timeouts](docs/infrastructure/database-timeouts.md) · [Catalog query cost](docs/infrastructure/query-cost.md) · [Redis and Celery](docs/infrastructure/redis-and-celery.md) · [Nightly cleanup](docs/infrastructure/cleanup.md) · [Category and facet caching](docs/infrastructure/cache.md) |
+| Development | [Testing and quality gates](docs/development/testing-and-quality-gates.md) · [Load and speed testing](docs/development/load-testing.md) · [Adding a feature](docs/development/adding-a-feature.md) |
 
 ## Known limitations
 
-Live push and an unchangeable admin audit log remain [backlog items](docs/README.md). Only test card payments are possible. Backups are manual, and a restore has not been tested. The [review findings](docs/concepts.md#operational-checks) distinguish observed failures from risks inferred from source.
+Live push and an unchangeable admin audit log remain [backlog items](docs/README.md). Only test card payments are possible. Daily verified backups are stored locally in `BACKUP_DIR`; copying backups to another machine and point-in-time recovery between daily dumps are not included. The [review findings](docs/concepts.md#operational-checks) distinguish observed failures from risks inferred from source.

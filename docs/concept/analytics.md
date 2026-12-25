@@ -55,4 +55,4 @@ Related · [Unpaid order expiry](../concept/expiry.md)
 
 ---
 
-Previous · [Unread messages](../concept/notification-bell.md) · Next · [Local infrastructure](../infrastructure/infra-overview.md)
+Previous · [Unread messages](../concept/notification-bell.md) · Next · [Admin history](../concept/admin-history.md)

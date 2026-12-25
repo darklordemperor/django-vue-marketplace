@@ -26,7 +26,7 @@ export const useCartStore = defineStore('cart', () => {
 
 The store computes quantity, subtotal and store groups from one cart view. It tracks loading and error feedback separately.
 
-[frontend/src/features/orders/presentation/pages/CheckoutPage.vue · L118–128](../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue#L118-L128)
+[frontend/src/features/orders/presentation/pages/CheckoutPage.vue · L118–129](../../frontend/src/features/orders/presentation/pages/CheckoutPage.vue#L118-L129)
 
 ```ts
 const created = await placeOrderUseCase.execute({
@@ -37,6 +37,7 @@ const created = await placeOrderUseCase.execute({
   postalCode: postalCode.value,
   idempotencyKey: idempotencyKey.value,
   couponCode: appliedPreview.value?.couponCode,
+  expectedTotalSatang: payableTotalSatang.value,
 })
 cartStore.resetLocalState()
 await router.push(`/orders/${created.id}`)

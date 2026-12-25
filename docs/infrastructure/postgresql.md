@@ -84,7 +84,7 @@ Image: `postgres:18-alpine` (container `dvm-postgres18`, volume `dvm_pg18_data`)
 | payments | `payment_transactions`, `gateway_refunds` |
 | payouts | `payout_ledger_entries`, `payout_requests` |
 | reviews | `product_reviews` |
-| notifications | `outbox_events`, `notifications` |
+| notifications | `outbox_events`, `notifications`, `notification_emails` |
 
 Foreign keys exist **only inside a module** (e.g. `order_items → seller_sub_orders → orders`). References to another module's rows are stored as plain `UUIDField`s such as `seller_sub_orders.store_id` or `order_items.sku_id`.
 
@@ -169,8 +169,8 @@ uv run python manage.py migrate
 
 From `backend/` against a disposable database, run `uv run python manage.py showmigrations` and `uv run python manage.py makemigrations --check --dry-run`. Expect applied migrations after setup and no model drift.
 
-Related · [Frontend structure](../architecture/frontend-structure.md)
+Related · [Database timeouts and busy responses](database-timeouts.md) · [Automated backups and verified restore](backups.md)
 
 ---
 
-Previous · [Local environment](../infrastructure/local-environment.md) · Next · [Catalog query cost](../infrastructure/query-cost.md)
+Previous · [Automated backups and verified restore](backups.md) · Next · [Database timeouts and busy responses](database-timeouts.md)

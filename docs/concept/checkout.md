@@ -22,7 +22,7 @@ def __enter__(self) -> DjangoUnitOfWork:
 
 The Django adapter opens an atomic block. The use case runs its database calls on that boundary and passes exceptions back through the adapter on exit.
 
-[backend/apps/orders/application/use_cases/place_order.py · L157–170](../../backend/apps/orders/application/use_cases/place_order.py#L157-L170)
+[backend/apps/orders/application/use_cases/place_order.py · L163–176](../../backend/apps/orders/application/use_cases/place_order.py#L163-L176)
 
 ```python
 created_order = self._order_repo.create_split_order(

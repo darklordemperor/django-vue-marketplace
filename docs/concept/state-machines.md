@@ -26,7 +26,7 @@ if target_status == FulfillmentStatus.SHIPPED and len(cleaned_tracking) < 3:
 
 The domain compares the requested step with the allowed successor. Shipping requires at least three trimmed tracking characters.
 
-[backend/apps/orders/application/use_cases/order_lifecycle.py · L176–187](../../backend/apps/orders/application/use_cases/order_lifecycle.py#L176-L187)
+[backend/apps/orders/application/use_cases/order_lifecycle.py · L177–188](../../backend/apps/orders/application/use_cases/order_lifecycle.py#L177-L188)
 
 ```python
 saved = self._order_repo.save_sub_order_fulfillment(transitioned)

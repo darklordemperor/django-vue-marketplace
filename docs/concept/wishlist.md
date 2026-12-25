@@ -28,7 +28,7 @@ if (
 
 A seller adjustment checks the availability transition before notifying. An increase from an already positive balance does not qualify.
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L583–592](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L583-L592)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L611–620](../../backend/apps/catalog/infrastructure/persistence/repositories.py#L611-L620)
 
 ```python
     WishlistItemModel.objects.select_for_update()

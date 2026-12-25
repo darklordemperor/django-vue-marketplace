@@ -11,7 +11,7 @@ flowchart TD
     A["Sorted SKU locks"] --> B["Available stock check"] --> C["Active reservation"]
 ```
 
-[backend/apps/inventory/infrastructure/persistence/repositories.py · L128–135](../../backend/apps/inventory/infrastructure/persistence/repositories.py#L128-L135)
+[backend/apps/inventory/infrastructure/persistence/repositories.py · L134–141](../../backend/apps/inventory/infrastructure/persistence/repositories.py#L134-L141)
 
 ```python
 sorted_lines = sorted(lines, key=lambda item: str(item.sku_id))
@@ -26,7 +26,7 @@ locked_records = {
 
 Sorting by SKU gives competing baskets a common lock order. It reduces deadlock risk. Availability on the product page is only an earlier observation.
 
-[backend/apps/inventory/infrastructure/persistence/repositories.py · L186–192](../../backend/apps/inventory/infrastructure/persistence/repositories.py#L186-L192)
+[backend/apps/inventory/infrastructure/persistence/repositories.py · L192–198](../../backend/apps/inventory/infrastructure/persistence/repositories.py#L192-L198)
 
 ```python
 for res in active_res:

@@ -11,7 +11,7 @@ flowchart TD
     A["Process environment"] --> B["Base settings"] --> C["Local or test overrides"]
 ```
 
-[backend/config/settings/base.py · L9–14](../../backend/config/settings/base.py#L9-L14)
+[backend/config/settings/base.py · L10–15](../../backend/config/settings/base.py#L10-L15)
 
 ```python
 from dotenv import load_dotenv

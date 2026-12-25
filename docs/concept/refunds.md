@@ -11,7 +11,7 @@ flowchart TD
     A["Select shipment"] --> B["Check stage"] --> C["Release hold or refund paid lines"]
 ```
 
-[backend/apps/orders/application/use_cases/order_lifecycle.py · L357–365](../../backend/apps/orders/application/use_cases/order_lifecycle.py#L357-L365)
+[backend/apps/orders/application/use_cases/order_lifecycle.py · L359–367](../../backend/apps/orders/application/use_cases/order_lifecycle.py#L359-L367)
 
 ```python
 if target_sub.fulfillment_status not in {
@@ -27,7 +27,7 @@ other_subs = [s for s in order.sub_orders if s.id != sub_order_id]
 
 Only awaiting payment and processing qualify for this buyer action. The unpaid branch releases selected SKUs and recalculates the remaining payable total.
 
-[backend/apps/orders/application/use_cases/order_lifecycle.py · L412–430](../../backend/apps/orders/application/use_cases/order_lifecycle.py#L412-L430)
+[backend/apps/orders/application/use_cases/order_lifecycle.py · L414–432](../../backend/apps/orders/application/use_cases/order_lifecycle.py#L414-L432)
 
 ```python
 self._payment_refund_port.issue_partial_refund(

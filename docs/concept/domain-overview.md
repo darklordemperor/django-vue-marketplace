@@ -6,7 +6,7 @@
 
 Mali buys a kettle and shoes from different stores. A SKU identifies one sellable variant. The buyer sees one order while each shop gets its own work list.
 
-[backend/apps/orders/application/use_cases/place_order.py · L103–120](../../backend/apps/orders/application/use_cases/place_order.py#L103-L120)
+[backend/apps/orders/application/use_cases/place_order.py · L107–124](../../backend/apps/orders/application/use_cases/place_order.py#L107-L124)
 
 ```python
 # Split items per vendor store with immutable price/attribute snapshots

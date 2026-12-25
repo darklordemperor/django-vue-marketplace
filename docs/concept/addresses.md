@@ -29,7 +29,7 @@ await addressRepository
 
 Saving to the address book is a separate optional request. Its error is swallowed here, so checkout can continue without a saved entry.
 
-[backend/apps/orders/application/use_cases/place_order.py · L57–63](../../backend/apps/orders/application/use_cases/place_order.py#L57-L63)
+[backend/apps/orders/application/use_cases/place_order.py · L61–67](../../backend/apps/orders/application/use_cases/place_order.py#L61-L67)
 
 ```python
 address = ShippingAddressSnapshot(

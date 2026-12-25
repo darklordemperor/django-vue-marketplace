@@ -11,7 +11,7 @@ flowchart TD
     A["Deadline passes"] --> B["Scheduled sweep"] --> C["Lock and recheck"] --> D["Release if still overdue"]
 ```
 
-[backend/config/settings/base.py · L220–224](../../backend/config/settings/base.py#L220-L224)
+[backend/config/settings/base.py · L234–238](../../backend/config/settings/base.py#L234-L238)
 
 ```python
 CELERY_BEAT_SCHEDULE = {
@@ -21,7 +21,7 @@ CELERY_BEAT_SCHEDULE = {
     },
 ```
 
-The schedule requests a sweep every 60 seconds. The same schedule also runs three other sweeps, listed in [Redis and Celery](../infrastructure/redis-and-celery.md#beat-schedule-celery_beat_schedule). The task defaults to 100 candidates. A backlog can span several sweeps.
+The schedule requests a sweep every 60 seconds. The same schedule also runs other periodic sweeps and nightly cleanup tasks, listed in [Redis and Celery](../infrastructure/redis-and-celery.md#celery). The task defaults to 100 candidates. A backlog can span several sweeps.
 
 [backend/apps/orders/application/use_cases/expire_and_analytics.py · L55–64](../../backend/apps/orders/application/use_cases/expire_and_analytics.py#L55-L64)
 
