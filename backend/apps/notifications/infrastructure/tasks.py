@@ -1,10 +1,13 @@
 """Celery task and transaction.on_commit transactional outbox dispatcher."""
 
+from datetime import timedelta
 from uuid import UUID
 
 from celery import shared_task
 from django.db import transaction
+from django.utils import timezone
 
+from shared_kernel.infrastructure.cleanup import delete_in_batches
 from shared_kernel.infrastructure.task_queue import enqueue_or_leave_for_sweeper
 
 
@@ -22,6 +25,20 @@ def redeliver_outbox_events_task() -> int:
     from apps.notifications.container import NotificationsContainer
 
     return NotificationsContainer.redeliver_outbox_events_use_case().execute()
+
+
+@shared_task(name="notifications.delete_old_outbox_events")
+def delete_old_outbox_events_task(keep_days: int = 30) -> int:
+    """Nightly: delete delivered events. Failed ones stay for a person to look at."""
+    from apps.notifications.domain.entities import OutboxStatus
+    from apps.notifications.infrastructure.persistence.models import OutboxEventModel
+
+    return delete_in_batches(
+        OutboxEventModel.objects.filter(
+            status=OutboxStatus.PROCESSED.value,
+            processed_at__lt=timezone.now() - timedelta(days=keep_days),
+        )
+    )
 
 
 class TransactionalOutboxDispatcher:

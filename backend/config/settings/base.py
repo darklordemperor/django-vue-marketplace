@@ -5,6 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -228,6 +229,7 @@ _SWEEP_EVERY_MINUTE: dict[str, Any] = {
     # Runs missed while no worker was up are dropped instead of piling up
     "options": {"expires": 55},
 }
+_NIGHTLY: dict[str, Any] = {"options": {"expires": 3600}}
 CELERY_BEAT_SCHEDULE = {
     "expire-overdue-unpaid-orders-every-60s": {
         "task": "orders.expire_overdue_orders",
@@ -244,6 +246,16 @@ CELERY_BEAT_SCHEDULE = {
     "requeue-stalled-csv-imports-every-60s": {
         "task": "catalog.requeue_stalled_csv_imports",
         **_SWEEP_EVERY_MINUTE,
+    },
+    "delete-expired-sign-ins-nightly": {
+        "task": "accounts.delete_expired_sign_ins",
+        "schedule": crontab(hour=20, minute=10),  # 03:10 in Thailand
+        **_NIGHTLY,
+    },
+    "delete-old-outbox-events-nightly": {
+        "task": "notifications.delete_old_outbox_events",
+        "schedule": crontab(hour=20, minute=20),
+        **_NIGHTLY,
     },
 }
 

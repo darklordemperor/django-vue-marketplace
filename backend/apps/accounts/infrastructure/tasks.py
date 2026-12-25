@@ -5,6 +5,8 @@ from uuid import UUID
 
 from celery import shared_task
 
+from shared_kernel.infrastructure.cleanup import delete_in_batches
+
 _RETRY = {
     "autoretry_for": (SMTPException, OSError),
     "retry_backoff": 30,
@@ -25,6 +27,19 @@ def send_verification_email_task(user_id: str) -> None:
     from apps.accounts.container import AccountsContainer
 
     AccountsContainer.send_account_email_use_case().email_verification(UUID(user_id))
+
+
+@shared_task(name="accounts.delete_expired_sign_ins")
+def delete_expired_sign_ins_task() -> int:
+    """Nightly: forget sign-in tokens and admin sessions that stopped working by themselves."""
+    from django.contrib.sessions.models import Session
+    from django.utils import timezone
+    from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
+
+    now = timezone.now()
+    return delete_in_batches(
+        OutstandingToken.objects.filter(expires_at__lt=now)
+    ) + delete_in_batches(Session.objects.filter(expire_date__lt=now))
 
 
 class CeleryAccountMailQueue:
