@@ -12,6 +12,7 @@ htmlcov/
 *.sqlite3
 backend/media/
 backend/staticfiles/
+/backups/
 
 # Node / Vue / Vite
 node_modules/

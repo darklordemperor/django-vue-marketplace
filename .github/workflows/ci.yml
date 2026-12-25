@@ -115,6 +115,20 @@ jobs:
             curl --fail --silent --show-error --output /dev/null "http://localhost:8088$path"
           done
           ! curl --silent http://localhost:8088/metrics | grep -q marketplace_
+      - name: A backup exists and can be put back
+        run: |
+          compose="docker compose --env-file .env.prod -f compose.prod.yaml"
+          $compose exec -T backend touch media/upload-works
+          $compose exec -T backup sh /backup.sh now
+          $compose exec -T backup psql -c "CREATE TABLE added_after_the_backup ()"
+          $compose exec -T backend rm media/upload-works
+          $compose stop backend worker beat
+          dump=$($compose exec -T backup sh -c 'ls /backups/*.dump' | tail -1)
+          $compose exec -T backup sh /backup.sh restore "$dump"
+          $compose up -d --wait --wait-timeout 120
+          curl --fail --silent --show-error --output /dev/null http://localhost:8088/api/v1/catalog/products/
+          $compose exec -T backend test -r media/upload-works
+          ! $compose exec -T backup psql -c "SELECT * FROM added_after_the_backup"
       - if: failure()
         run: docker compose --env-file .env.prod -f compose.prod.yaml logs
 

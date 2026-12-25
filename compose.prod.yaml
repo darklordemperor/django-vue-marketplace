@@ -61,6 +61,10 @@ services:
     <<: *backend
     build: { context: ., target: backend }
     command: ["python", "manage.py", "migrate", "--noinput"]
+    environment:
+      <<: *backend-env
+      # Changing a big table can take longer than any web request may
+      DB_STATEMENT_TIMEOUT_MS: "0"
     restart: "no"
     depends_on:
       postgres: { condition: service_healthy }
@@ -98,6 +102,34 @@ services:
     command: ["celery", "-A", "config", "beat", "--loglevel", "info", "--schedule", "/tmp/beat", "--pidfile", ""]
     depends_on: *after-migrate
 
+  # Copy the backup folder to another machine as well: this one can break or be stolen
+  backup:
+    <<: *hardened
+    image: postgres:18-alpine
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    command: ["loop"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:?set it in .env.prod}
+      PGUSER: ${POSTGRES_USER:?set it in .env.prod}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set it in .env.prod}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+      # nocopy: only the backend may set up this folder, or sellers could not upload to it
+      - { type: volume, source: media, target: /media, volume: { nocopy: true } }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # Unhealthy when no backup has worked for more than a day
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -maxdepth 1 -name '*.dump' -mmin -1560 | grep -q ."]
+      interval: 60s
+      timeout: 5s
+      retries: 1
+      start_period: 30m
+      start_interval: 2s
+
   web:
     <<: *hardened
     image: dvm-marketplace-web
@@ -109,7 +141,7 @@ services:
       - "${HTTPS_PORT:-443}:443"
       - "${HTTPS_PORT:-443}:443/udp"
     volumes:
-      - media:/srv/media:ro
+      - { type: volume, source: media, target: /srv/media, read_only: true, volume: { nocopy: true } }
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
