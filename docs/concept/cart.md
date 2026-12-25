@@ -11,7 +11,7 @@ flowchart TD
     A["Local lines"] --> B["Authenticated merge"] --> C["Available quantities"]
 ```
 
-[frontend/src/features/cart/presentation/stores/cart.store.ts · L61–72](../../frontend/src/features/cart/presentation/stores/cart.store.ts#L61-L72)
+[frontend/src/features/cart/presentation/stores/cart.store.ts · L63–74](../../frontend/src/features/cart/presentation/stores/cart.store.ts#L63-L74)
 
 ```ts
 async function mergeAfterAuth(): Promise<void> {
@@ -30,7 +30,7 @@ async function mergeAfterAuth(): Promise<void> {
 
 The store delegates to a merge use case. On failure it tries loading the cart, so a visible cart alone does not prove the merge succeeded.
 
-[backend/apps/cart/application/use_cases/cart_operations.py · L189–202](../../backend/apps/cart/application/use_cases/cart_operations.py#L189-L202)
+[backend/apps/cart/application/use_cases/cart_operations.py · L215–228](../../backend/apps/cart/application/use_cases/cart_operations.py#L215-L228)
 
 ```python
 final_quantities: dict[UUID, int] = {}

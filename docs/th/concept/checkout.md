@@ -22,7 +22,7 @@ def __enter__(self) -> DjangoUnitOfWork:
 
 อะแดปเตอร์ของ Django จะเปิดบล็อก `transaction.atomic()` ส่วน use case จะรันคำสั่งฐานข้อมูลทั้งหมดภายใต้ขอบเขตนั้น และส่งต่อ exception กลับออกผ่านอะแดปเตอร์เมื่อออกจากบล็อก
 
-[backend/apps/orders/application/use_cases/place_order.py · L163–176](../../../backend/apps/orders/application/use_cases/place_order.py#L163-L176)
+[backend/apps/orders/application/use_cases/place_order.py · L169–182](../../../backend/apps/orders/application/use_cases/place_order.py#L169-L182)
 
 ```python
 created_order = self._order_repo.create_split_order(
@@ -41,7 +41,7 @@ created_order = self._order_repo.create_split_order(
 self._cart_port.clear_cart(cmd.buyer_user_id)
 ```
 
-การเช็กเอาต์จะบันทึกคำสั่งซื้อที่แยกตามร้านและล้างตะกร้าก็ต่อเมื่อผ่านการคำนวณราคา การจองสต็อก และการตรวจคูปองทั้งหมดแล้วเท่านั้น โดยแต่ละรายการสินค้าจะเก็บค่าแอตทริบิวต์และราคาที่เลือกไว้ ณ เวลานั้น
+การเช็กเอาต์จะบันทึกคำสั่งซื้อที่แยกตามร้านและล้างตะกร้าก็ต่อเมื่อผ่านการคำนวณราคา การจองสต็อก และการตรวจคูปองทั้งหมดแล้วเท่านั้น โดยแต่ละรายการสินค้าจะเก็บค่าแอตทริบิวต์และราคาที่เลือกไว้ ณ เวลานั้น และแต่ละรายการจัดส่งจะเก็บ[ค่าจัดส่ง](shipping.md)ไว้ด้วย
 
 ## ความล้มเหลวและการกู้คืน
 
@@ -55,4 +55,4 @@ self._cart_port.clear_cart(cmd.buyer_user_id)
 
 ---
 
-ก่อนหน้า · [ที่อยู่ที่บันทึกไว้](../concept/addresses.md) · ถัดไป · [คำขอเช็กเอาต์ซ้ำซ้อน](../concept/retries.md)
+ก่อนหน้า · [ข้อมูลร้านและค่าจัดส่ง](shipping.md) · ถัดไป · [คำขอเช็กเอาต์ซ้ำซ้อน](../concept/retries.md)

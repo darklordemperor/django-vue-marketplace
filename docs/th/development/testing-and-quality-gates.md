@@ -44,6 +44,8 @@ def test_live_redis8_container_ping() -> None:
 
 รันการทดสอบบนเบราว์เซอร์กับร้านค้าเดโมที่แยกต่างหาก [CI workflow](../../../.github/workflows/ci.yml) จะรันการตรวจสอบทั้งหมดนี้ทุกครั้งที่มีการ push ไปยัง `develop` หรือ `main` และในทุก pull request รวมถึงบิลด์และสตาร์ต [อิมเมจ Production](../infrastructure/production.md) ด้วย
 
+workflow ที่สองคือ [Package security](../../../.github/workflows/security.yml) จะเทียบแพ็กเกจที่ติดตั้งกับรายการปัญหาความปลอดภัยที่รู้จัก ทุกวันจันทร์และเมื่อ lock file เปลี่ยน แพ็กเกจที่ส่งถึงผู้ซื้อต้องไม่มีปัญหาเลย ส่วน [Dependabot](../../../.github/dependabot.yml) จะเปิด pull request เพื่ออัปเดตแพ็กเกจเหล่านั้น
+
 ## อ้างอิง
 
 คำสั่งด้านล่างคือการตรวจสอบบนเครื่องพัฒนา การสร้าง schema จะเขียนลงไฟล์ที่ติดตามใน git จึงจำเป็นเฉพาะเมื่ออัปเดตสัญญา API ผลลัพธ์ของแต่ละงานถูกบันทึกไว้ใน [TASK_LOG.md](../../TASK_LOG.md)
@@ -109,6 +111,7 @@ npm run test:e2e              # Playwright (first time: npx playwright install c
 | `features/cart/...` | Store ของตะกร้าสินค้า |
 | `features/catalog/...` | ตัวแปลงข้อมูล การจัดการ race condition ของ live search และ `useCountdown` |
 | `features/orders/...` | ตัวแปลงข้อมูลของคำสั่งซื้อ |
+| `features/seller/...` | ความคืบหน้าการนำเข้า CSV และสิ่งที่ร้านที่ถูกระงับมองเห็น |
 
 ### การทดสอบบนเบราว์เซอร์ (`frontend/e2e/`)
 
@@ -118,6 +121,8 @@ npm run test:e2e              # Playwright (first time: npx playwright install c
 | `account-recovery.spec.ts` | สมัครสมาชิก ยืนยันอีเมล รีเซ็ตรหัสผ่าน (ต้องกำหนด `EMAIL_FILE_PATH` และโฟลเดอร์เดียวกันใน `E2E_MAIL_DIR`) |
 | `seller-csv-import.spec.ts` | นำเข้าไฟล์ CSV ในพื้นหลัง |
 | `language.spec.ts` | ใช้งานร้านค้าเป็นภาษาไทย |
+| `edit-product.spec.ts` | แก้ไขสินค้า และปฏิเสธการแก้ไขจากหน้าเก่า |
+| `delivery.spec.ts` | จ่ายค่าจัดส่ง ยืนยันว่าได้รับพัสดุ และปล่อยเงินให้ผู้ขาย |
 | `card-payment.spec.ts` | ชำระเงินบนหน้าผู้ให้บริการและขอคืนเงิน (รันเฉพาะเมื่อตั้งค่า `E2E_PAYMENT_PROVIDER=stripe` พร้อมตัวจำลองเหมือนในไฟล์ CI) |
 
 ## ลำดับที่แนะนำ

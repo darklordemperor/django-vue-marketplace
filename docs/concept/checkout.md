@@ -22,7 +22,7 @@ def __enter__(self) -> DjangoUnitOfWork:
 
 The Django adapter opens an atomic block. The use case runs its database calls on that boundary and passes exceptions back through the adapter on exit.
 
-[backend/apps/orders/application/use_cases/place_order.py · L163–176](../../backend/apps/orders/application/use_cases/place_order.py#L163-L176)
+[backend/apps/orders/application/use_cases/place_order.py · L169–182](../../backend/apps/orders/application/use_cases/place_order.py#L169-L182)
 
 ```python
 created_order = self._order_repo.create_split_order(
@@ -41,7 +41,7 @@ created_order = self._order_repo.create_split_order(
 self._cart_port.clear_cart(cmd.buyer_user_id)
 ```
 
-Only after pricing, reservations and coupon validation does checkout write the split and clear the cart. Each line preserves the selected attributes and price.
+Only after pricing, reservations and coupon validation does checkout write the split and clear the cart. Each line preserves the selected attributes and price, and each shipment its [shipping fee](shipping.md).
 
 ## Failure and recovery
 
@@ -55,4 +55,4 @@ Related · [Domain overview](../concept/domain-overview.md)
 
 ---
 
-Previous · [Saved addresses](../concept/addresses.md) · Next · [Duplicate checkout requests](../concept/retries.md)
+Previous · [Shop details and shipping fees](shipping.md) · Next · [Duplicate checkout requests](../concept/retries.md)

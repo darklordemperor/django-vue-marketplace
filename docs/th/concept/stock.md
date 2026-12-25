@@ -11,7 +11,7 @@ flowchart TD
     A["ล็อก SKU ตามลำดับที่เรียงไว้"] --> B["ตรวจสอบสต็อกพร้อมขาย"] --> C["สร้างการจองที่ยังมีผล"]
 ```
 
-[backend/apps/inventory/infrastructure/persistence/repositories.py · L134–141](../../../backend/apps/inventory/infrastructure/persistence/repositories.py#L134-L141)
+[backend/apps/inventory/infrastructure/persistence/repositories.py · L138–145](../../../backend/apps/inventory/infrastructure/persistence/repositories.py#L138-L145)
 
 ```python
 sorted_lines = sorted(lines, key=lambda item: str(item.sku_id))
@@ -26,7 +26,7 @@ locked_records = {
 
 การเรียงลำดับตาม SKU ทำให้ตะกร้าสินค้าที่แย่งกันซื้อมีลำดับการล็อกเดียวกัน ช่วยลดความเสี่ยงของการเกิด deadlock จำนวนสินค้าคงเหลือที่แสดงบนหน้าสินค้าเป็นเพียงข้อมูลที่สังเกตได้ในเวลาก่อนหน้านั้นเท่านั้น
 
-[backend/apps/inventory/infrastructure/persistence/repositories.py · L192–198](../../../backend/apps/inventory/infrastructure/persistence/repositories.py#L192-L198)
+[backend/apps/inventory/infrastructure/persistence/repositories.py · L194–200](../../../backend/apps/inventory/infrastructure/persistence/repositories.py#L194-L200)
 
 ```python
 for res in active_res:
@@ -40,13 +40,29 @@ for res in active_res:
 
 การชำระเงินจะตัดยอดการจองที่ยังมีผลและลดจำนวนที่จองไว้ ส่วนการปล่อยคืนจะคืนจำนวนสินค้ากลับไปยังสต็อกพร้อมขาย ทั้งสองเส้นทางจะดึงรายการจองที่ยังมีผลมาก่อนทำการเปลี่ยนแปลง
 
+## ผู้ขายรู้ได้อย่างไรว่าสต็อกใกล้หมด?
+
+เมื่อคำสั่งซื้อทำให้ SKU เหลือ 3 ชิ้นหรือน้อยกว่า ผู้ขายจะได้รับการแจ้งเตือน และได้รับอีกครั้งเมื่อขายหมด
+
+[backend/apps/inventory/domain/entities.py · L43–47](../../../backend/apps/inventory/domain/entities.py#L43-L47)
+
+```python
+def needs_low_stock_alert(self, previous_qty: int) -> bool:
+    """True when stock just became low or just ran out, not on every sale after that."""
+    became_low = self.available_qty <= LOW_STOCK_THRESHOLD < previous_qty
+    ran_out = self.available_qty == 0 < previous_qty
+    return became_low or ran_out
+```
+
+การเทียบกับจำนวนก่อนสั่งซื้อทำให้แจ้งเตือนหนึ่งครั้งต่อหนึ่งขั้น ไม่ใช่ทุกครั้งที่ขายได้ ข้อความถูกบันทึกพร้อมคำสั่งซื้อ การเช็กเอาต์ที่ล้มเหลวจึงไม่ส่งอะไรออกไป การแก้จำนวนสต็อกเองก็ไม่แจ้งเตือน เพราะผู้ขายรู้อยู่แล้ว
+
 ## ความล้มเหลวและการกู้คืน
 
 ตะกร้าสินค้าขนาดใหญ่ที่มีรายการซ้อนทับกันอาจต้องรอ หากเกิดความขัดแย้งจำเป็นต้องตรวจสอบตะกร้าใหม่อีกครั้ง [การทดสอบภาวะพร้อมกัน](concurrency.md) จะส่งผู้ซื้อ 14 คนมาแย่งสินค้า 10 ชิ้น และตรวจว่าสำเร็จพอดี 10 คน โดยการทดสอบนี้ไม่ได้วัด throughput
 
 ## วิธีตรวจสอบ
 
-จากโฟลเดอร์ `backend/` โดยใช้ [บริการทดสอบแบบแยกส่วน](../infrastructure/local-environment.md) ให้รัน `uv run pytest tests/phase3` โดยคาดหวังให้ชุดทดสอบผ่านทั้งหมด จากนั้นลองไล่ดู fixture แบบหลายร้านค้าตั้งแต่การจองสต็อก การชำระเงิน ไปจนถึงการคืนเงิน
+จากโฟลเดอร์ `backend/` โดยใช้ [บริการทดสอบแบบแยกส่วน](../infrastructure/local-environment.md) ให้รัน `uv run pytest tests/phase3 tests/wave8/test_low_stock_alerts.py` โดยคาดหวังให้ชุดทดสอบผ่านทั้งหมด จากนั้นลองไล่ดู fixture แบบหลายร้านค้าตั้งแต่การจองสต็อก การชำระเงิน ไปจนถึงการคืนเงิน
 
 ที่เกี่ยวข้อง · [ภาพรวมโดเมน](../concept/domain-overview.md)
 

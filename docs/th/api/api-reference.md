@@ -72,6 +72,7 @@ assert schema_path.read_text(encoding="utf-8").strip() == buf.getvalue().strip()
 | สมัครสมาชิก | 20 ครั้งต่อชั่วโมง |
 | รีเฟรชโทเคน | 120 ครั้งต่อนาที |
 | ขอรีเซ็ตรหัสผ่าน | 10 ครั้งต่อชั่วโมง |
+| เปลี่ยนรหัสผ่าน | 10 ครั้งต่อชั่วโมง |
 | การส่งอีเมลบัญชีอื่นๆ | 60 ครั้งต่อชั่วโมง |
 | พรีวิวคูปอง, ชำระเงิน | อย่างละ 30 ครั้งต่อนาที |
 
@@ -85,6 +86,7 @@ assert schema_path.read_text(encoding="utf-8").strip() == buf.getvalue().strip()
 | POST | `/auth/logout/` | Auth | ขึ้นบัญชีดำ refresh token |
 | POST | `/auth/password-reset/` | Public | ส่งลิงก์รีเซ็ตรหัสผ่านทางอีเมล ตอบกลับ 202 เสมอเพื่อไม่เปิดเผยว่ามีบัญชีอยู่หรือไม่ |
 | POST | `/auth/password-reset/confirm/` | Public | ตั้งรหัสผ่านใหม่ด้วยโทเคนจากลิงก์ |
+| POST | `/auth/password/change/` | Auth | เปลี่ยนรหัสผ่าน ต้องใช้รหัสผ่านปัจจุบัน และส่งคืนโทเคนชุดใหม่ |
 | POST | `/auth/email/verify/` | Public | ยืนยันอีเมลด้วยโทเคนจากลิงก์ |
 | POST | `/auth/email/resend/` | Auth | ส่งลิงก์ยืนยันอีเมลอีกครั้ง |
 | GET | `/auth/me/` | Auth | ข้อมูลผู้ใช้ปัจจุบัน |
@@ -98,6 +100,7 @@ assert schema_path.read_text(encoding="utf-8").strip() == buf.getvalue().strip()
 | :--- | :--- | :--- | :--- |
 | POST | `/vendors/apply/` | Customer | ยื่นคำขอเปิดร้านค้า |
 | GET | `/vendors/me/` | Auth | ข้อมูลร้านค้าของฉัน |
+| PUT | `/vendors/me/` | Seller | แก้ไข[ชื่อ คำอธิบาย และค่าจัดส่ง](../concept/shipping.md) |
 | GET | `/vendors/stores/<slug>/` | Public | โปรไฟล์ร้านค้าสาธารณะ (มีการแคช) |
 | GET | `/vendors/admin/stores/` | Staff/Admin | รายการร้านค้าทั้งหมด |
 | POST | `/vendors/admin/stores/<id>/review/` | Admin | อนุมัติหรือระงับร้านค้า |
@@ -118,8 +121,9 @@ assert schema_path.read_text(encoding="utf-8").strip() == buf.getvalue().strip()
 | POST | `/catalog/admin/categories/` | Admin | สร้างหมวดหมู่สินค้า |
 | POST | `/catalog/admin/flash-sales/` | Admin | สร้างแคมเปญแฟลชเซล |
 | GET, POST | `/catalog/seller/products/` | Seller | ดูรายการหรือสร้างสินค้าของร้านตนเอง |
+| PATCH | `/catalog/seller/products/<id>/` | Seller | [แก้ไข](../concept/product-editing.md)ชื่อ คำอธิบาย หมวดหมู่ และราคา ต้องส่ง `version` ที่เปิดไว้ |
 | PATCH | `/catalog/seller/products/<id>/status/` | Seller | เผยแพร่ / จัดเก็บเข้าคลัง |
-| POST | `/catalog/seller/products/<id>/images/` | Seller | อัปโหลดรูปภาพ (multipart) |
+| POST | `/catalog/seller/products/<id>/images/` | Seller | อัปโหลดรูปภาพ (multipart) ส่งรูปขนาดเล็กใน `thumbnail` ด้วยได้ |
 | DELETE | `/catalog/seller/products/<id>/images/<image_id>/` | Seller | ลบรูปภาพ |
 | GET, POST | `/catalog/seller/imports/` | Seller | งานนำเข้า CSV (multipart `file` หรือ JSON `csv_text`) งานที่สร้างใหม่อาจยังอยู่ในสถานะ `pending` จึงควรเรียกดูรายการอีกครั้งเพื่อตรวจสอบผลลัพธ์ |
 | GET | `/catalog/seller/exports/products.csv` | Seller | ส่งออก CSV แบบสตรีมมิง |
@@ -151,8 +155,9 @@ assert schema_path.read_text(encoding="utf-8").strip() == buf.getvalue().strip()
 | GET | `/orders/` | Customer | คำสั่งซื้อของฉันแบบแบ่งหน้า |
 | GET | `/orders/<id>/` | Customer | รายละเอียดคำสั่งซื้อ |
 | POST | `/orders/<id>/cancel/` | Customer | ยกเลิกคำสั่งซื้อที่ยังไม่ชำระเงิน |
-| POST | `/orders/<id>/sub-orders/<sub_id>/cancel/` | Customer | ยกเลิกสินค้าเฉพาะของร้านใดร้านหนึ่ง |
-| POST | `/orders/<id>/sub-orders/<sub_id>/dispute/` | Customer | เปิดข้อพิพาทขอคืนสินค้า RMA (เฉพาะรายการที่จัดส่งแล้วเท่านั้น) |
+| POST | `/orders/<id>/sub-orders/<sub_id>/cancel/` | Customer | ยกเลิกสินค้าเฉพาะของร้านใดร้านหนึ่ง รวมถึงรายการที่แพ็กแล้วหากช้าเกิน 5 วันหรือร้านถูกระงับ |
+| POST | `/orders/<id>/sub-orders/<sub_id>/dispute/` | Customer | แจ้งปัญหา: ภายใน 7 วันหลังได้รับ หรือหลังอยู่ระหว่างขนส่งครบ 14 วัน |
+| POST | `/orders/<id>/sub-orders/<sub_id>/confirm-receipt/` | Customer | ยืนยันว่าได้รับพัสดุเรียบร้อย และปล่อยเงินให้ผู้ขาย |
 | GET | `/orders/disputes/` | Customer | ข้อพิพาทของฉัน |
 | GET | `/orders/seller/sub-orders/` | Seller | คิวการจัดส่งแบบแบ่งหน้า |
 | POST | `/orders/seller/sub-orders/<id>/fulfillment/` | Seller | อัปเดตสถานะ `packed` / `shipped` / `delivered` |
@@ -182,7 +187,7 @@ assert schema_path.read_text(encoding="utf-8").strip() == buf.getvalue().strip()
 
 | เมธอด | เส้นทาง | สิทธิ์เข้าถึง | วัตถุประสงค์ |
 | :--- | :--- | :--- | :--- |
-| GET | `/payouts/seller/wallet/` | Seller | ยอดคงเหลือ รายการบัญชี และคำขอถอนเงิน |
+| GET | `/payouts/seller/wallet/` | Seller | ยอดคงเหลือ (`held_satang` คือ[ยอดที่พักไว้](../concept/payouts.md)) รายการบัญชี และคำขอถอนเงิน |
 | POST | `/payouts/seller/requests/` | Seller | ยื่นคำขอถอนเงิน |
 | GET | `/payouts/admin/requests/` | Admin | คำขอถอนเงินทั้งหมด |
 | POST | `/payouts/admin/requests/<id>/review/` | Admin | อนุมัติ (`approve`) หรือปฏิเสธ (`reject`) |
@@ -200,6 +205,13 @@ assert schema_path.read_text(encoding="utf-8").strip() == buf.getvalue().strip()
 | GET | `/notifications/` | Auth | ฟีดการแจ้งเตือน |
 | POST | `/notifications/<id>/read/` | Auth | ทำเครื่องหมายว่าอ่านแล้วหนึ่งรายการ |
 | POST | `/notifications/read-all/` | Auth | ทำเครื่องหมายว่าอ่านแล้วทั้งหมด |
+| GET | `/notifications/stream/` | Auth | Server-sent events เมื่อมีข่าวใหม่ ตอบ `204` เมื่อเซิร์ฟเวอร์ส่งข่าวเองไม่ได้ |
+
+## audit — `/audit/`
+
+| เมธอด | เส้นทาง | สิทธิ์เข้าถึง | วัตถุประสงค์ |
+| :--- | :--- | :--- | :--- |
+| GET | `/audit/admin/entries/` | Admin | [ประวัติการทำงานของแอดมิน](../concept/admin-history.md) ใหม่สุดก่อน แบบแบ่งหน้า |
 
 ## การทำให้ฝั่งฟรอนต์เอนด์ตรงกันอยู่เสมอ
 

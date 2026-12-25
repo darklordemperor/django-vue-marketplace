@@ -75,7 +75,7 @@ Start with the [business walkthrough](docs/concepts.md) or open a specific imple
 | --- | --- |
 | Marketplace | [Domain overview](docs/concept/domain-overview.md) · [Account credentials](docs/concept/credentials.md) · [Sign-in and token renewal](docs/concept/session.md) · [Store approval and ownership](docs/concept/vendor-approval.md) |
 | Marketplace | [Search and suggestions](docs/concept/search.md) · [Variant filters](docs/concept/filters.md) · [Pages and cursor loading](docs/concept/pagination.md) · [Product images](docs/concept/images.md) |
-| Marketplace | [Editing a product](docs/concept/product-editing.md) · [Seller CSV imports](docs/concept/csv-import.md) · [Wishlist restock alerts](docs/concept/wishlist.md) · [Guest cart and sign-in](docs/concept/cart.md) · [Saved addresses](docs/concept/addresses.md) |
+| Marketplace | [Editing a product](docs/concept/product-editing.md) · [Seller CSV imports](docs/concept/csv-import.md) · [Wishlist restock alerts](docs/concept/wishlist.md) · [Guest cart and sign-in](docs/concept/cart.md) · [Saved addresses](docs/concept/addresses.md) · [Shop details and shipping fees](docs/concept/shipping.md) |
 | Marketplace | [Atomic checkout](docs/concept/checkout.md) · [Duplicate checkout requests](docs/concept/retries.md) · [Stock reservations and locks](docs/concept/stock.md) · [Many requests at once](docs/concept/concurrency.md) · [Coupon allocation](docs/concept/coupons.md) |
 | Marketplace | [Flash sale quotas](docs/concept/flash-sales.md) · [Mock payment attempts](docs/concept/payments.md) · [Order and shipment states](docs/concept/state-machines.md) · [Unpaid order expiry](docs/concept/expiry.md) |
 | Marketplace | [Cancellation and refunds](docs/concept/refunds.md) · [Verified purchase reviews](docs/concept/reviews.md) · [Returns and disputes](docs/concept/disputes.md) · [Commission and payouts](docs/concept/payouts.md) |
@@ -90,4 +90,4 @@ Start with the [business walkthrough](docs/concepts.md) or open a specific imple
 
 ## Known limitations
 
-Live push and an unchangeable admin audit log remain [backlog items](docs/README.md). Only test card payments are possible. Daily verified backups are stored locally in `BACKUP_DIR`; copying backups to another machine and point-in-time recovery between daily dumps are not included. The [review findings](docs/concepts.md#operational-checks) distinguish observed failures from risks inferred from source.
+Only test card payments are possible. Seller withdrawals are recorded, but no money is sent to a bank. Shipping fees are one amount per shop, without weight, distance or a courier’s tracking. Daily verified backups are stored locally in `BACKUP_DIR`; copying backups to another machine and point-in-time recovery between daily dumps are not included. The [review findings](docs/concepts.md#operational-checks) distinguish observed failures from risks inferred from source.

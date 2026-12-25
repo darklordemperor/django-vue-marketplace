@@ -4,45 +4,63 @@
 
 ## Who can approve a refund after delivery?
 
-Mali receives a damaged kettle. A return ticket records her reason for one delivered shipment. The seller can respond and an administrator decides.
+Mali receives a damaged kettle. A return ticket records her reason for one shipment. The seller can respond and an administrator decides.
 
 ```mermaid
 flowchart TD
-    A["Delivered parcel"] --> B["Buyer ticket"] --> C["Admin decision"] --> D["Reject or refund"]
+    A["Delivered or lost parcel"] --> B["Buyer ticket"] --> C["Admin decision"] --> D["Reject or refund"]
 ```
 
-[backend/apps/orders/application/use_cases/disputes.py · L135–140](../../backend/apps/orders/application/use_cases/disputes.py#L135-L140)
+[backend/apps/orders/domain/entities.py · L190–196](../../backend/apps/orders/domain/entities.py#L190-L196)
 
 ```python
-if target_sub.fulfillment_status != FulfillmentStatus.DELIVERED:
-    raise InvalidOrderStateTransitionError(
-        "Disputes can only be opened after shipment is DELIVERED."
+def can_buyer_report_problem(self, *, now: datetime) -> bool:
+    if self.fulfillment_status == FulfillmentStatus.SHIPPED:
+        return now >= (self.shipped_at or self.created_at) + LOST_AFTER
+    if self.fulfillment_status == FulfillmentStatus.DELIVERED:
+        ends_at = self.return_window_ends_at
+        return ends_at is None or now < ends_at
+    return False
+```
+
+Opening a ticket checks these dates and rejects duplicates. A response must come from the shop that owns it. The administrator can resolve open or answered tickets.
+
+[backend/apps/orders/application/use_cases/disputes.py · L260–276](../../backend/apps/orders/application/use_cases/disputes.py#L260-L276)
+
+```python
+# A lost parcel never came back to the shelf, and its seller was never paid
+if target_sub.fulfillment_status == FulfillmentStatus.DELIVERED:
+    sku_quantities: dict[UUID, int] = defaultdict(int)
+    for item in target_sub.items:
+        sku_quantities[item.sku_id] += item.quantity
+    self._inventory_port.restock_refund(
+        sku_quantities=dict(sku_quantities),
+        actor_user_id=admin_user_id,
+        reason=f"RMA dispute refund for {order.order_number}",
     )
-if self._dispute_repo.exists_for_sub_order(sub_order_id):
-    raise ConflictDomainError("A dispute ticket already exists for this shipment.")
+    self._payout_port.record_refund_clawback(
+        store_id=target_sub.store_id,
+        sub_order_id=target_sub.id,
+        goods_satang=target_sub.goods_paid_satang,
+        shipping_fee_satang=target_sub.shipping_fee_satang,
+        order_number=order.order_number,
+    )
 ```
 
-Opening a ticket checks delivery and rejects duplicates. A response must come from the approved shop that owns it. The administrator can resolve open or answered tickets.
+Approval refunds everything the buyer paid that shop, including shipping. For a delivered parcel it also restocks the lines and records a clawback, a deduction from seller earnings. The parent becomes refunded only when the other shipments are terminal.
 
-[backend/apps/orders/application/use_cases/disputes.py · L260–272](../../backend/apps/orders/application/use_cases/disputes.py#L260-L272)
+## What if the parcel is late or never arrives?
 
-```python
-self._payment_refund_port.issue_partial_refund(
-    order_id=order.id,
-    sub_order_id=target_sub.id,
-    buyer_user_id=order.buyer_user_id,
-    amount_satang=refund_satang,
-    currency=order.currency,
-)
-self._payout_port.record_refund_clawback(
-    store_id=target_sub.store_id,
-    sub_order_id=target_sub.id,
-    refund_satang=refund_satang,
-    order_number=order.order_number,
-)
-```
+| What happened | What the buyer can do |
+| --- | --- |
+| Packed, but not shipped 5 days after the order | [Cancel it](refunds.md) and get the money back |
+| On its way for 14 days | Report that it never arrived |
+| Arrived and fine | Press **I Received It**. The seller is [paid right away](payouts.md) and the time to report a problem ends |
+| Arrived with a problem | Report it within 7 days of delivery |
 
-Approval restocks the lines, requests the partial refund and records a clawback, a deduction from seller earnings. The parent becomes refunded only when the other shipments are terminal.
+A lost parcel is refunded without restocking, because nothing came back, and without a clawback, because the seller was never paid for it.
+
+A lost parcel can still turn up. If an admin rejected the report and the parcel then arrives broken, the buyer can open one more ticket. In every other case a shipment gets a single decision.
 
 ## Failure and recovery
 
@@ -50,7 +68,7 @@ A rejected or already resolved ticket cannot be resolved again. Check the ticket
 
 ## How to check
 
-From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/wave5`. Expect the suite to pass. Inspect the task-specific assertions for imports, commissions, disputes and sale limits.
+From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/wave5 tests/wave8/test_order_problems.py`. Expect the suite to pass. The second file walks through every row of the table above.
 
 Related · [Seller CSV imports](../concept/csv-import.md)
 

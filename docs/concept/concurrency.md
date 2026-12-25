@@ -22,7 +22,7 @@ A transaction alone does not stop this. It makes one request all-or-nothing. Pos
 
 ## Tool 1: lock the row that everyone shares
 
-[backend/apps/orders/application/use_cases/place_order.py · L70–78](../../backend/apps/orders/application/use_cases/place_order.py#L70-L78)
+[backend/apps/orders/application/use_cases/place_order.py · L73–81](../../backend/apps/orders/application/use_cases/place_order.py#L73-L81)
 
 ```python
 # Locked first, so a double click or second tab waits and then finds the first
@@ -42,7 +42,7 @@ The place matters: a lock taken after the read protects nothing. The same idea p
 
 ## Tool 2: lock an idea that has no row
 
-[backend/apps/payouts/infrastructure/persistence/repositories.py · L57–67](../../backend/apps/payouts/infrastructure/persistence/repositories.py#L57-L67)
+[backend/apps/payouts/infrastructure/persistence/repositories.py · L59–69](../../backend/apps/payouts/infrastructure/persistence/repositories.py#L59-L69)
 
 ```python
 def _lock_wallet(store_id: UUID) -> None:

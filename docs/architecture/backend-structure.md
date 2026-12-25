@@ -19,7 +19,7 @@ cmd = PlaceOrderCommand(
 
 The view reads the authenticated identity and validated data. Invalid input can stop here without reserving anything.
 
-[backend/apps/orders/container.py · L68–77](../../backend/apps/orders/container.py#L68-L77)
+[backend/apps/orders/container.py · L69–79](../../backend/apps/orders/container.py#L69-L79)
 
 ```python
 def place_order_use_case() -> PlaceOrderUseCase:
@@ -29,6 +29,7 @@ def place_order_use_case() -> PlaceOrderUseCase:
         cart_port=OrderCartAdapter(),
         catalog_port=OrderCatalogAdapter(),
         inventory_port=OrderInventoryAdapter(),
+        vendor_port=OrderVendorAdapter(),
         coupon_repo=DjangoCouponRepository(),
         flash_sale_port=OrderFlashSaleAdapter(),
     )

@@ -11,7 +11,7 @@ flowchart TD
     A["ผู้ซื้อและคีย์เดิม"] --> B["ค้นหาคำสั่งซื้อที่บันทึกไว้"] --> C["คืนผลลัพธ์เดิม"]
 ```
 
-[backend/apps/orders/application/use_cases/place_order.py · L69–78](../../../backend/apps/orders/application/use_cases/place_order.py#L69-L78)
+[backend/apps/orders/application/use_cases/place_order.py · L72–81](../../../backend/apps/orders/application/use_cases/place_order.py#L72-L81)
 
 ```python
 with self._uow:

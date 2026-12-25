@@ -6,7 +6,7 @@
 
 Mali buys a kettle and shoes from different stores. A SKU identifies one sellable variant. The buyer sees one order while each shop gets its own work list.
 
-[backend/apps/orders/application/use_cases/place_order.py · L107–124](../../backend/apps/orders/application/use_cases/place_order.py#L107-L124)
+[backend/apps/orders/application/use_cases/place_order.py · L110–127](../../backend/apps/orders/application/use_cases/place_order.py#L110-L127)
 
 ```python
 # Split items per vendor store with immutable price/attribute snapshots
@@ -31,7 +31,7 @@ for sku_id, qty in cart_quantities.items():
 
 The checkout loop uses the store identifier to collect lines. Two variants from the same shop stay together.
 
-[backend/apps/orders/infrastructure/persistence/models.py · L95–98](../../backend/apps/orders/infrastructure/persistence/models.py#L95-L98)
+[backend/apps/orders/infrastructure/persistence/models.py · L99–102](../../backend/apps/orders/infrastructure/persistence/models.py#L99-L102)
 
 ```python
 models.UniqueConstraint(
@@ -72,13 +72,13 @@ Each context is a Django app under `backend/apps/` and owns its own tables. No m
 | Module | Owns | Key concepts |
 | :--- | :--- | :--- |
 | `accounts` | `users`, `shipping_addresses` | Registration, JWT login/refresh/logout, password reset, email confirmation, roles, address book |
-| `vendors` | `vendor_stores` | Store application, approval/suspension, public store page |
+| `vendors` | `vendor_stores` | Store application, approval/suspension, public store page, shipping fee |
 | `catalog` | `categories`, `products`, `product_skus`, `product_images`, `wishlist_items`, `product_import_jobs`, `flash_sale_campaigns`, `flash_sale_items` | Products with JSONB SKU variants, search, facets, autocomplete, wishlist, CSV import, flash sales |
 | `inventory` | `stock_items`, `stock_movements`, `stock_reservations` | Available/reserved stock, stock movement history, TTL reservations |
 | `cart` | `carts`, `cart_items` | Server cart, guest cart merge on login |
 | `orders` | `orders`, `seller_sub_orders`, `order_items`, `coupons`, `dispute_tickets` | Checkout, per-store order splitting, fulfillment, coupons, RMA disputes, analytics |
 | `payments` | `payment_transactions`, `gateway_refunds` | Simulated payments or Stripe test mode, idempotent payment, full and partial refunds |
-| `payouts` | `payout_ledger_entries`, `payout_requests` | 5% commission, seller wallet, withdrawal requests, refund clawbacks |
+| `payouts` | `payout_ledger_entries`, `payout_earnings_holds`, `payout_requests` | 5% commission, seller wallet, 7-day hold, withdrawal requests, refund clawbacks |
 | `reviews` | `product_reviews` | Verified-purchase reviews |
 | `notifications` | `outbox_events`, `notifications` | Transactional outbox and in-app notification feed |
 

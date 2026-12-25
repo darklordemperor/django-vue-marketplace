@@ -4,45 +4,63 @@
 
 ## ใครสามารถอนุมัติการคืนเงินหลังส่งสินค้าถึงมือแล้วได้?
 
-มะลิได้รับกาน้ำร้อนที่ชำรุด ใบคำร้องขอคืนสินค้า (return ticket) จะบันทึกเหตุผลของเธอสำหรับรายการจัดส่งที่ถึงมือแล้วหนึ่งรายการ ผู้ขายสามารถตอบกลับได้ และผู้ดูแลระบบจะเป็นผู้ตัดสินใจ
+มะลิได้รับกาน้ำร้อนที่ชำรุด ใบคำร้องขอคืนสินค้า (return ticket) จะบันทึกเหตุผลของเธอสำหรับรายการจัดส่งหนึ่งรายการ ผู้ขายสามารถตอบกลับได้ และผู้ดูแลระบบจะเป็นผู้ตัดสินใจ
 
 ```mermaid
 flowchart TD
-    A["พัสดุส่งถึงมือแล้ว"] --> B["ใบคำร้องของผู้ซื้อ"] --> C["การตัดสินใจของแอดมิน"] --> D["ปฏิเสธหรือคืนเงิน"]
+    A["พัสดุถึงมือแล้วหรือสูญหาย"] --> B["ใบคำร้องของผู้ซื้อ"] --> C["การตัดสินใจของแอดมิน"] --> D["ปฏิเสธหรือคืนเงิน"]
 ```
 
-[backend/apps/orders/application/use_cases/disputes.py · L135–140](../../../backend/apps/orders/application/use_cases/disputes.py#L135-L140)
+[backend/apps/orders/domain/entities.py · L190–196](../../../backend/apps/orders/domain/entities.py#L190-L196)
 
 ```python
-if target_sub.fulfillment_status != FulfillmentStatus.DELIVERED:
-    raise InvalidOrderStateTransitionError(
-        "Disputes can only be opened after shipment is DELIVERED."
+def can_buyer_report_problem(self, *, now: datetime) -> bool:
+    if self.fulfillment_status == FulfillmentStatus.SHIPPED:
+        return now >= (self.shipped_at or self.created_at) + LOST_AFTER
+    if self.fulfillment_status == FulfillmentStatus.DELIVERED:
+        ends_at = self.return_window_ends_at
+        return ends_at is None or now < ends_at
+    return False
+```
+
+การเปิดใบคำร้องจะตรวจสอบวันที่เหล่านี้และปฏิเสธใบคำร้องซ้ำ การตอบกลับต้องมาจากร้านค้าที่เป็นเจ้าของรายการนั้น ผู้ดูแลระบบสามารถตัดสินใบคำร้องที่ยังเปิดอยู่หรือที่ผู้ขายตอบกลับแล้วได้
+
+[backend/apps/orders/application/use_cases/disputes.py · L260–276](../../../backend/apps/orders/application/use_cases/disputes.py#L260-L276)
+
+```python
+# A lost parcel never came back to the shelf, and its seller was never paid
+if target_sub.fulfillment_status == FulfillmentStatus.DELIVERED:
+    sku_quantities: dict[UUID, int] = defaultdict(int)
+    for item in target_sub.items:
+        sku_quantities[item.sku_id] += item.quantity
+    self._inventory_port.restock_refund(
+        sku_quantities=dict(sku_quantities),
+        actor_user_id=admin_user_id,
+        reason=f"RMA dispute refund for {order.order_number}",
     )
-if self._dispute_repo.exists_for_sub_order(sub_order_id):
-    raise ConflictDomainError("A dispute ticket already exists for this shipment.")
+    self._payout_port.record_refund_clawback(
+        store_id=target_sub.store_id,
+        sub_order_id=target_sub.id,
+        goods_satang=target_sub.goods_paid_satang,
+        shipping_fee_satang=target_sub.shipping_fee_satang,
+        order_number=order.order_number,
+    )
 ```
 
-การเปิดใบคำร้องจะตรวจสอบว่าจัดส่งถึงมือแล้วและปฏิเสธใบคำร้องซ้ำ การตอบกลับต้องมาจากร้านค้าที่ได้รับอนุมัติและเป็นเจ้าของรายการนั้น ผู้ดูแลระบบสามารถตัดสินใบคำร้องที่ยังเปิดอยู่หรือที่ผู้ขายตอบกลับแล้วได้
+การอนุมัติจะคืนเงินทั้งหมดที่ผู้ซื้อจ่ายให้ร้านนั้นรวมค่าจัดส่ง หากพัสดุถึงมือแล้ว ระบบจะคืนสต็อกและบันทึก clawback ซึ่งเป็นการหักเงินคืนจากรายได้ของผู้ขายด้วย คำสั่งซื้อหลักจะเปลี่ยนสถานะเป็นคืนเงินแล้ว (refunded) ก็ต่อเมื่อรายการจัดส่งอื่นทั้งหมดอยู่ในสถานะสิ้นสุดแล้ว
 
-[backend/apps/orders/application/use_cases/disputes.py · L260–272](../../../backend/apps/orders/application/use_cases/disputes.py#L260-L272)
+## ถ้าพัสดุล่าช้าหรือไม่มาถึงเลยล่ะ?
 
-```python
-self._payment_refund_port.issue_partial_refund(
-    order_id=order.id,
-    sub_order_id=target_sub.id,
-    buyer_user_id=order.buyer_user_id,
-    amount_satang=refund_satang,
-    currency=order.currency,
-)
-self._payout_port.record_refund_clawback(
-    store_id=target_sub.store_id,
-    sub_order_id=target_sub.id,
-    refund_satang=refund_satang,
-    order_number=order.order_number,
-)
-```
+| สิ่งที่เกิดขึ้น | สิ่งที่ผู้ซื้อทำได้ |
+| --- | --- |
+| แพ็กแล้วแต่ยังไม่ส่งภายใน 5 วันหลังสั่งซื้อ | [ยกเลิก](refunds.md)และรับเงินคืน |
+| อยู่ระหว่างขนส่งครบ 14 วัน | แจ้งว่าสินค้าไม่มาถึง |
+| ได้รับแล้วและเรียบร้อยดี | กด **ได้รับสินค้าแล้ว** ผู้ขายจะ[ได้รับเงินทันที](payouts.md) และหมดเวลาแจ้งปัญหา |
+| ได้รับแล้วแต่มีปัญหา | แจ้งภายใน 7 วันหลังได้รับ |
 
-การอนุมัติจะคืนสต็อก ส่งคำขอคืนเงินบางส่วน และบันทึก clawback ซึ่งเป็นการหักเงินคืนจากรายได้ของผู้ขาย คำสั่งซื้อหลักจะเปลี่ยนสถานะเป็นคืนเงินแล้ว (refunded) ก็ต่อเมื่อรายการจัดส่งอื่นทั้งหมดอยู่ในสถานะสิ้นสุดแล้ว
+พัสดุที่สูญหายจะได้รับเงินคืนโดยไม่คืนสต็อก เพราะไม่มีสินค้ากลับมา และไม่มี clawback เพราะผู้ขายยังไม่เคยได้รับเงินก้อนนั้น
+
+พัสดุที่คิดว่าหายอาจมาถึงในภายหลัง หากแอดมินปฏิเสธคำร้องไปแล้วและต่อมาพัสดุมาถึงในสภาพเสียหาย ผู้ซื้อเปิดใบคำร้องได้อีกหนึ่งใบ กรณีอื่นๆ แต่ละรายการจัดส่งตัดสินได้เพียงครั้งเดียว
 
 ## ความล้มเหลวและการกู้คืน
 
@@ -50,7 +68,7 @@ self._payout_port.record_refund_clawback(
 
 ## วิธีตรวจสอบ
 
-จากโฟลเดอร์ `backend/` โดยใช้ [บริการทดสอบแบบแยกส่วน](../infrastructure/local-environment.md) ให้รัน `uv run pytest tests/wave5` โดยคาดหวังให้ชุดทดสอบผ่านทั้งหมด ลองตรวจสอบ assertion เฉพาะงานของการนำเข้าไฟล์ ค่าคอมมิชชัน ข้อพิพาท และขีดจำกัดแฟลชเซล
+จากโฟลเดอร์ `backend/` โดยใช้ [บริการทดสอบแบบแยกส่วน](../infrastructure/local-environment.md) ให้รัน `uv run pytest tests/wave5 tests/wave8/test_order_problems.py` โดยคาดหวังให้ชุดทดสอบผ่านทั้งหมด ไฟล์ที่สองทดสอบทุกแถวของตารางด้านบน
 
 ที่เกี่ยวข้อง · [การนำเข้า CSV ของผู้ขาย](../concept/csv-import.md)
 

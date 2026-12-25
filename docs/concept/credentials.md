@@ -46,11 +46,14 @@ The use case checks active state before issuing a token pair. Registration creat
 The test profile uses a fast hasher. Its timings say little about real login performance. Sign-in, registration and reset requests are [limited per address](../api/api-reference.md#rate-limits). There is no account lockout or second factor.
 
 A forgotten password is replaced through a link that works once and expires in an hour. The answer is the same whether or not the email has an account. A password change signs out every device. New accounts also get a link to confirm their email. Buying is not blocked while it is unconfirmed.
- Keep demo accounts local.
+
+A signed-in user changes the password on the **Account** page (`/account`). It asks for the current password, so someone who finds an unlocked phone can’t take over the account. The other devices are signed out and this one stays signed in, because the answer contains new tokens. A wrong current password gives `400`, not `401`: the browser would take a `401` as an ended session.
+
+Keep demo accounts local.
 
 ## How to check
 
-From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/accounts`. Expect the suite to pass. Compare the login rejection and authenticated API cases.
+From `backend/` with [isolated test services](../infrastructure/local-environment.md), run `uv run pytest tests/accounts tests/wave8/test_change_password.py`. Expect the suite to pass. Compare the login rejection and authenticated API cases.
 
 Related · [HTTP errors and recovery](../api/errors.md)
 

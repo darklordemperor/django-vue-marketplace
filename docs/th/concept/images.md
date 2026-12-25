@@ -27,10 +27,15 @@ if len(product.images) >= MAX_IMAGES_PER_PRODUCT:
 
 use case จะตรวจสอบก่อนว่าสินค้ามีอยู่จริงและเป็นของร้านค้าที่ได้รับอนุมัติแล้วก่อนจะยอมรับการอัปโหลด
 
-[backend/apps/catalog/application/use_cases/manage_product_images.py · L55–68](../../../backend/apps/catalog/application/use_cases/manage_product_images.py#L55-L68)
+[backend/apps/catalog/application/use_cases/manage_product_images.py · L55–75](../../../backend/apps/catalog/application/use_cases/manage_product_images.py#L55-L75)
 
 ```python
+thumbnail_path = ""
 try:
+    if cmd.thumbnail_bytes is not None:
+        thumbnail_path = self._media_storage.save_product_thumbnail(
+            product_id=product.id, raw_bytes=cmd.thumbnail_bytes
+        )
     with self._uow:
         created = self._catalog_repo.add_product_image(
             product_id=product.id,
@@ -40,13 +45,21 @@ try:
             is_primary=is_primary,
             content_type=stored.content_type,
             byte_size=stored.byte_size,
+            thumbnail_path=thumbnail_path,
         )
 except Exception:
     self._media_storage.delete_file(stored.file_path)
+    self._media_storage.delete_file(thumbnail_path)
     raise
 ```
 
-เส้นทางจัดการข้อผิดพลาดจะพยายามลบไฟล์ทิ้งหากการบันทึกเมทาดาทาล้มเหลว เพราะการ rollback ฐานข้อมูลเพียงอย่างเดียวไม่สามารถยกเลิกการเขียนไฟล์บนระบบไฟล์ได้
+เส้นทางจัดการข้อผิดพลาดจะพยายามลบทั้งสองไฟล์ทิ้งหากการบันทึกเมทาดาทาล้มเหลว เพราะการ rollback ฐานข้อมูลเพียงอย่างเดียวไม่สามารถยกเลิกการเขียนไฟล์บนระบบไฟล์ได้
+
+## ทำไมถึงมีสองไฟล์?
+
+รูปถ่ายจากโทรศัพท์อาจใหญ่ถึง 5 MiB และหน้ารายการแสดงสินค้าหลายชิ้นพร้อมกัน เบราว์เซอร์ของผู้ขายจึงสร้างรูปขนาดเล็ก (กว้าง 640 พิกเซล แบบ WebP) แล้วอัปโหลดทั้งสองไฟล์ หน้ารายการใช้รูปขนาดเล็ก ส่วนหน้าสินค้าใช้รูปเต็ม เซิร์ฟเวอร์จึงไม่ต้องใช้ไลบรารีจัดการรูปภาพ
+
+[โค้ดที่สร้างรูปขนาดเล็ก](../../../frontend/src/core/images/make-thumbnail.ts) จะข้ามไปเงียบๆ เมื่อเบราว์เซอร์ทำไม่ได้หรือรูปใหม่ไม่ได้เล็กลง กรณีนั้นและรูปที่อัปโหลดก่อนมีฟีเจอร์นี้ หน้ารายการจะใช้รูปเต็ม เซิร์ฟเวอร์ตรวจรูปขนาดเล็กเหมือนการอัปโหลดทั่วไป โดยจำกัดไว้ที่ 300 KB
 
 ## ความล้มเหลวและการกู้คืน
 
@@ -54,10 +67,10 @@ except Exception:
 
 ## วิธีตรวจสอบ
 
-จากโฟลเดอร์ `backend/` โดยใช้ [สภาพแวดล้อมทดสอบแบบแยกส่วน](../infrastructure/local-environment.md) ให้รัน `uv run pytest tests/wave1` ผลลัพธ์ควรผ่านทั้งหมด ลองดูโฟลเดอร์สื่อชั่วคราวและ assertion สำหรับตัวกรองหน้าร้าน
+จากโฟลเดอร์ `backend/` โดยใช้ [สภาพแวดล้อมทดสอบแบบแยกส่วน](../infrastructure/local-environment.md) ให้รัน `uv run pytest tests/wave1 tests/wave8/test_small_images.py` ผลลัพธ์ควรผ่านทั้งหมด ลองดูโฟลเดอร์สื่อชั่วคราวและ assertion สำหรับตัวกรองหน้าร้าน
 
 ที่เกี่ยวข้อง · [ตัวกรองตัวเลือกสินค้า](../concept/filters.md)
 
 ---
 
-ก่อนหน้า · [การเลื่อนโหลดแบบไม่สิ้นสุด](../architecture/infinite-scroll.md) · ถัดไป · [การนำเข้า CSV ของผู้ขาย](../concept/csv-import.md)
+ก่อนหน้า · [การเลื่อนโหลดแบบไม่สิ้นสุด](../architecture/infinite-scroll.md) · ถัดไป · [การแก้ไขสินค้า](product-editing.md)

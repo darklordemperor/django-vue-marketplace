@@ -11,7 +11,7 @@ flowchart TD
     A["อัปโหลด CSV"] --> B["ตรวจสอบและบันทึกงาน"] --> C["Worker นำเข้าทีละแถว"] --> D["สรุปผลการทำงาน"]
 ```
 
-[backend/apps/catalog/presentation/views.py · L577–581](../../../backend/apps/catalog/presentation/views.py#L577-L581)
+[backend/apps/catalog/presentation/views.py · L579–583](../../../backend/apps/catalog/presentation/views.py#L579-L583)
 
 ```python
 result = CatalogContainer.start_seller_csv_import_use_case().execute(
@@ -67,4 +67,4 @@ def _process_next_row(
 
 ---
 
-ก่อนหน้า · [รูปภาพสินค้า](../concept/images.md) · ถัดไป · [การแจ้งเตือนเมื่อสินค้าในรายการโปรดกลับมาพร้อมขาย](../concept/wishlist.md)
+ก่อนหน้า · [การแก้ไขสินค้า](product-editing.md) · ถัดไป · [การแจ้งเตือนเมื่อสินค้าในรายการโปรดกลับมาพร้อมขาย](../concept/wishlist.md)

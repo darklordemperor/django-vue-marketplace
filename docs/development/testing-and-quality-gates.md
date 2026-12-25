@@ -44,6 +44,8 @@ The Redis connectivity test builds a client directly. A successful ping says not
 
 Run the browser test against an isolated seeded store. The [CI workflow](../../.github/workflows/ci.yml) runs all of these on every push to `develop` or `main` and on every pull request. It also builds and starts the [production images](../infrastructure/production.md).
 
+A second workflow, [Package security](../../.github/workflows/security.yml), compares the installed packages with lists of known security problems, every Monday and when a lock file changes. Packages that reach buyers must have none. [Dependabot](../../.github/dependabot.yml) opens the pull requests that update them.
+
 ## Reference
 
 These are local checks. Schema generation writes tracked files and is only needed when updating the contract. Results for each task are recorded in [TASK_LOG.md](../TASK_LOG.md).
@@ -109,6 +111,7 @@ npm run test:e2e              # Playwright (first time: npx playwright install c
 | `features/cart/...` | Cart store |
 | `features/catalog/...` | Mappers, live-search race handling, `useCountdown` |
 | `features/orders/...` | Order mapper |
+| `features/seller/...` | CSV import progress, what a suspended shop sees |
 
 ### Browser tests (`frontend/e2e/`)
 
@@ -118,6 +121,8 @@ npm run test:e2e              # Playwright (first time: npx playwright install c
 | `account-recovery.spec.ts` | Sign up, confirm email, reset password. Needs `EMAIL_FILE_PATH` and the same folder in `E2E_MAIL_DIR` |
 | `seller-csv-import.spec.ts` | Import a CSV in the background |
 | `language.spec.ts` | Use the shop in Thai |
+| `edit-product.spec.ts` | Edit a product, and refuse an edit from an old page |
+| `delivery.spec.ts` | Pay for shipping, confirm the parcel, release the seller’s money |
 | `card-payment.spec.ts` | Pay on the provider page and get a refund. Only runs with `E2E_PAYMENT_PROVIDER=stripe` and the stand-in, as in the CI file |
 
 ## Recommended order

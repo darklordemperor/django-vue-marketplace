@@ -20,7 +20,7 @@ Dao adds a kettle variant with its own code and stock. A [CSV job](concept/csv-i
 
 ## Place a split order
 
-At [checkout](../frontend/src/features/orders/presentation/pages/CheckoutPage.vue), Mali enters a shipping address and previews a hypothetical 10% marketplace coupon. The preview does not reserve a redemption. Her example assumes both shops qualify and no flash sale applies.
+At [checkout](../frontend/src/features/orders/presentation/pages/CheckoutPage.vue), Mali enters a shipping address and previews a hypothetical 10% marketplace coupon. The preview does not reserve a redemption. Her example assumes both shops qualify, ship for free and have no flash sale. See [shipping fees](concept/shipping.md) for a shop that charges.
 
 | Amount | Kettle | Shoes | Total |
 | --- | ---: | ---: | ---: |
@@ -54,13 +54,13 @@ sequenceDiagram
     O-->>V: 201 and order detail
 ```
 
-The [view](../backend/apps/orders/presentation/views.py#L51-L73) takes buyer identity from the authenticated request. The [use case](../backend/apps/orders/application/use_cases/place_order.py) checks the key before reading the cart, validates sellable variants, creates holds and saves immutable line details. Vue clears its cart state and opens the new order. The diagram follows success. A raised error unwinds SQL, including the cart deletion. A saved address can survive. A surviving [Redis increment](concept/flash-sales.md) is corrected on the next claim.
+The [view](../backend/apps/orders/presentation/views.py#L53-L75) takes buyer identity from the authenticated request. The [use case](../backend/apps/orders/application/use_cases/place_order.py) checks the key before reading the cart, validates sellable variants, creates holds and saves immutable line details. Vue clears its cart state and opens the new order. The diagram follows success. A raised error unwinds SQL, including the cart deletion. A saved address can survive. A surviving [Redis increment](concept/flash-sales.md) is corrected on the next claim.
 
 ## Pay and deliver
 
 Mali chooses Pay Now in [order detail](../frontend/src/features/orders/presentation/pages/OrderDetailPage.vue). The mock `POST /api/v1/payments/checkout/` uses an order identifier, outcome and separate key. Success records an attempt, commits active holds and moves shipments to processing. The order now reads paid. The [inbox](concept/inbox.md) gets its own row after commit and queues an [order email](concept/order-emails.md) with automatic backoff retries. A failed attempt leaves payment pending.
 
-Dao packs her shipment, supplies tracking when shipping and marks it delivered through the [seller action](../backend/apps/orders/application/use_cases/order_lifecycle.py#L166-L204). She can request ฿513 assuming no prior balance or pending deductions. Admin approval re-checks the current net ledger under lock and records a debit. The second shop can still be packing. [Gross sales](concept/analytics.md) and [available funds](concept/payouts.md) answer different questions.
+Dao packs her shipment, supplies tracking when shipping and marks it delivered through the [seller action](../backend/apps/orders/application/use_cases/order_lifecycle.py#L239-L278). Mali presses **I Received It**, and Dao can request ฿513 assuming no prior balance or pending deductions. Without that click the money is [on hold](concept/payouts.md) for 7 days, the time Mali has to report a problem. Admin approval re-checks the current net ledger under lock and records a debit. The second shop can still be packing. [Gross sales](concept/analytics.md) and [available funds](concept/payouts.md) answer different questions.
 
 ## Resolve a problem
 
@@ -69,6 +69,7 @@ Dao packs her shipment, supplies tracking when shipping and marks it delivered t
 | No response after placing the order | Open Orders before retrying. [One checkout key](concept/retries.md) can recover a completed request. Reloading the form changes it. |
 | Stock held past 15 minutes | Check the [worker and sweep](concept/expiry.md). A schedule does not guarantee immediate release. |
 | Shoes still processing | A [partial cancellation](concept/refunds.md) can refund that store while leaving the other shipment intact. |
+| Parcel is late or never arrives | [Cancel or report it](concept/disputes.md). Which one depends on how far it got. |
 | Kettle arrives damaged | Open a [dispute](concept/disputes.md) for that shipment. Dao can respond. Admin approval refunds ฿540, restocks the kettle and deducts ฿513 from earnings in this example. |
 | Kettle works well | A [verified review](concept/reviews.md) requires a delivered purchase. A second review for the same buyer and product is rejected. |
 | Confirmation missing | Check order status first, then the notification feed. A missing message alone gives no reason to pay again. |
@@ -87,7 +88,7 @@ Start with the response status and redacted error code in browser Network tools.
 | --- | --- |
 | Marketplace | [Domain overview](concept/domain-overview.md) · [Account credentials](concept/credentials.md) · [Sign-in and token renewal](concept/session.md) · [Store approval and ownership](concept/vendor-approval.md) |
 | Marketplace | [Search and suggestions](concept/search.md) · [Variant filters](concept/filters.md) · [Pages and cursor loading](concept/pagination.md) · [Product images](concept/images.md) |
-| Marketplace | [Editing a product](concept/product-editing.md) · [Seller CSV imports](concept/csv-import.md) · [Wishlist restock alerts](concept/wishlist.md) · [Guest cart and sign-in](concept/cart.md) · [Saved addresses](concept/addresses.md) |
+| Marketplace | [Editing a product](concept/product-editing.md) · [Seller CSV imports](concept/csv-import.md) · [Wishlist restock alerts](concept/wishlist.md) · [Guest cart and sign-in](concept/cart.md) · [Saved addresses](concept/addresses.md) · [Shop details and shipping fees](concept/shipping.md) |
 | Marketplace | [Atomic checkout](concept/checkout.md) · [Duplicate checkout requests](concept/retries.md) · [Stock reservations and locks](concept/stock.md) · [Many requests at once](concept/concurrency.md) · [Coupon allocation](concept/coupons.md) |
 | Marketplace | [Flash sale quotas](concept/flash-sales.md) · [Mock payment attempts](concept/payments.md) · [Order and shipment states](concept/state-machines.md) · [Unpaid order expiry](concept/expiry.md) |
 | Marketplace | [Cancellation and refunds](concept/refunds.md) · [Verified purchase reviews](concept/reviews.md) · [Returns and disputes](concept/disputes.md) · [Commission and payouts](concept/payouts.md) |

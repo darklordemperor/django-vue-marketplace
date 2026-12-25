@@ -11,7 +11,7 @@ flowchart TD
     A["Quantity edit"] --> B["Replace cart view"] --> C["Recompute badge and totals"]
 ```
 
-[frontend/src/features/cart/presentation/stores/cart.store.ts · L8–15](../../frontend/src/features/cart/presentation/stores/cart.store.ts#L8-L15)
+[frontend/src/features/cart/presentation/stores/cart.store.ts · L8–17](../../frontend/src/features/cart/presentation/stores/cart.store.ts#L8-L17)
 
 ```ts
 export const useCartStore = defineStore('cart', () => {
@@ -21,6 +21,8 @@ export const useCartStore = defineStore('cart', () => {
 
   const totalItems = computed(() => cartView.value.totalItems)
   const subtotalSatang = computed(() => cartView.value.subtotalSatang)
+  const shippingFeeSatang = computed(() => cartView.value.shippingFeeSatang)
+  const totalSatang = computed(() => cartView.value.totalSatang)
   const vendorGroups = computed(() => cartView.value.vendorGroups)
 ```
 

@@ -11,7 +11,7 @@ flowchart TD
     A["Order records"] --> B["Status filters"] --> C["Dashboard totals"]
 ```
 
-[backend/apps/orders/infrastructure/persistence/repositories.py · L261–271](../../backend/apps/orders/infrastructure/persistence/repositories.py#L261-L271)
+[backend/apps/orders/infrastructure/persistence/repositories.py · L265–275](../../backend/apps/orders/infrastructure/persistence/repositories.py#L265-L275)
 
 ```python
 settled_statuses = [
@@ -29,7 +29,7 @@ agg = SellerSubOrderModel.objects.filter(store_id=store_id).aggregate(
 
 The seller query scopes shipment subtotals to a store and selects qualifying fulfillment states. Fees and withdrawals are separate ledger events.
 
-[backend/apps/orders/infrastructure/persistence/repositories.py · L310–316](../../backend/apps/orders/infrastructure/persistence/repositories.py#L310-L316)
+[backend/apps/orders/infrastructure/persistence/repositories.py · L314–320](../../backend/apps/orders/infrastructure/persistence/repositories.py#L314-L320)
 
 ```python
 agg = OrderModel.objects.aggregate(

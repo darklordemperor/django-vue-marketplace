@@ -72,6 +72,7 @@ Counted per address, or per user when signed in. Over the limit the answer is 42
 | Register | 20 an hour |
 | Refresh tokens | 120 a minute |
 | Ask for a password reset | 10 an hour |
+| Change the password | 10 an hour |
 | Other account email actions | 60 an hour |
 | Coupon preview, payment | 30 a minute each |
 
@@ -85,6 +86,7 @@ Counted per address, or per user when signed in. Over the limit the answer is 42
 | POST | `/auth/logout/` | Auth | Blacklist the refresh token |
 | POST | `/auth/password-reset/` | Public | Email a reset link. Always 202, so it doesn’t reveal who has an account |
 | POST | `/auth/password-reset/confirm/` | Public | Set a new password with the link’s token |
+| POST | `/auth/password/change/` | Auth | Change the password. Needs the current one, returns new tokens |
 | POST | `/auth/email/verify/` | Public | Confirm an email with the link’s token |
 | POST | `/auth/email/resend/` | Auth | Send the confirmation link again |
 | GET | `/auth/me/` | Auth | Current user |
@@ -98,6 +100,7 @@ Counted per address, or per user when signed in. Over the limit the answer is 42
 | :--- | :--- | :--- | :--- |
 | POST | `/vendors/apply/` | Customer | Apply for a store |
 | GET | `/vendors/me/` | Auth | My store |
+| PUT | `/vendors/me/` | Seller | Edit [name, description and shipping fee](../concept/shipping.md) |
 | GET | `/vendors/stores/<slug>/` | Public | Public store profile (cached) |
 | GET | `/vendors/admin/stores/` | Staff/Admin | All stores |
 | POST | `/vendors/admin/stores/<id>/review/` | Admin | Approve or suspend |
@@ -120,7 +123,7 @@ Counted per address, or per user when signed in. Over the limit the answer is 42
 | GET, POST | `/catalog/seller/products/` | Seller | List or create own products |
 | PATCH | `/catalog/seller/products/<id>/` | Seller | Edit name, description, category and prices. Needs the `version` that was opened |
 | PATCH | `/catalog/seller/products/<id>/status/` | Seller | Publish / archive |
-| POST | `/catalog/seller/products/<id>/images/` | Seller | Upload image (multipart) |
+| POST | `/catalog/seller/products/<id>/images/` | Seller | Upload image (multipart), with an optional small copy in `thumbnail` |
 | DELETE | `/catalog/seller/products/<id>/images/<image_id>/` | Seller | Delete image |
 | GET, POST | `/catalog/seller/imports/` | Seller | CSV import jobs (multipart `file` or JSON `csv_text`). A new job can still be `pending`, so read the list again for its result |
 | GET | `/catalog/seller/exports/products.csv` | Seller | Streaming CSV export |
@@ -152,8 +155,9 @@ Counted per address, or per user when signed in. Over the limit the answer is 42
 | GET | `/orders/` | Customer | My orders, in pages |
 | GET | `/orders/<id>/` | Customer | Order detail |
 | POST | `/orders/<id>/cancel/` | Customer | Cancel unpaid order |
-| POST | `/orders/<id>/sub-orders/<sub_id>/cancel/` | Customer | Cancel one store's items |
-| POST | `/orders/<id>/sub-orders/<sub_id>/dispute/` | Customer | Open RMA dispute (delivered only) |
+| POST | `/orders/<id>/sub-orders/<sub_id>/cancel/` | Customer | Cancel one store's items. Also when packed, if 5 days late or the shop is suspended |
+| POST | `/orders/<id>/sub-orders/<sub_id>/dispute/` | Customer | Report a problem: within 7 days of delivery, or after 14 days on its way |
+| POST | `/orders/<id>/sub-orders/<sub_id>/confirm-receipt/` | Customer | The parcel arrived and is fine. Releases the seller’s money |
 | GET | `/orders/disputes/` | Customer | My disputes |
 | GET | `/orders/seller/sub-orders/` | Seller | Shipment queue, in pages |
 | POST | `/orders/seller/sub-orders/<id>/fulfillment/` | Seller | `packed` / `shipped` / `delivered` |
@@ -183,7 +187,7 @@ Counted per address, or per user when signed in. Over the limit the answer is 42
 
 | Method | Path | Access | Purpose |
 | :--- | :--- | :--- | :--- |
-| GET | `/payouts/seller/wallet/` | Seller | Balances, ledger entries, requests |
+| GET | `/payouts/seller/wallet/` | Seller | Balances (`held_satang` is [on hold](../concept/payouts.md)), ledger entries, requests |
 | POST | `/payouts/seller/requests/` | Seller | Request withdrawal |
 | GET | `/payouts/admin/requests/` | Admin | All payout requests |
 | POST | `/payouts/admin/requests/<id>/review/` | Admin | `approve` or `reject` |

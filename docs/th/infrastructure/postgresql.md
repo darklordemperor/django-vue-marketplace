@@ -20,7 +20,7 @@ created_at = models.DateTimeField(auto_now_add=True)
 
 โมเดลพื้นฐานรองรับ UUIDv7 ทั้งจากฝั่ง Python และค่าเริ่มต้นระดับฐานข้อมูล ตัวระบุมักเรียงตามเวลาที่สร้าง แต่ไม่ได้พิสูจน์ลำดับการชำระเงินหรือลำดับการคอมมิตธุรกรรม
 
-[backend/apps/orders/infrastructure/persistence/models.py · L114–135](../../../backend/apps/orders/infrastructure/persistence/models.py#L114-L135)
+[backend/apps/orders/infrastructure/persistence/models.py · L122–143](../../../backend/apps/orders/infrastructure/persistence/models.py#L122-L143)
 
 ```python
 sku_id = models.UUIDField()
@@ -82,7 +82,7 @@ class Meta:
 | cart | `carts`, `cart_items` |
 | orders | `orders`, `seller_sub_orders`, `order_items`, `coupons`, `dispute_tickets` |
 | payments | `payment_transactions`, `gateway_refunds` |
-| payouts | `payout_ledger_entries`, `payout_requests` |
+| payouts | `payout_ledger_entries`, `payout_earnings_holds`, `payout_requests` |
 | reviews | `product_reviews` |
 | notifications | `outbox_events`, `notifications`, `notification_emails` |
 

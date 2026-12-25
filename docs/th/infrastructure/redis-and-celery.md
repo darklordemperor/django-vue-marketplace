@@ -6,7 +6,7 @@
 
 ร้านค้าอาจแสดงตัวกรองที่ล้าสมัยในขณะที่เวิร์กเกอร์กำลังรองานในคิว ค่าในแคช ตัวนับโควตาการขาย และข้อความของ Celery ใช้ตำแหน่ง Redis เดียวกันที่กำหนดไว้
 
-[backend/config/settings/base.py · L205–216](../../../backend/config/settings/base.py#L205-L216)
+[backend/config/settings/base.py · L206–217](../../../backend/config/settings/base.py#L206-L217)
 
 ```python
 REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6380/0")

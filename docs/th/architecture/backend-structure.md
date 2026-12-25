@@ -19,7 +19,7 @@ cmd = PlaceOrderCommand(
 
 view จะอ่านตัวตนของผู้ใช้ที่ยืนยันตัวตนแล้วและข้อมูลที่ผ่านการตรวจสอบ ข้อมูลที่ไม่ถูกต้องจะถูกหยุดไว้ตรงนี้โดยยังไม่จองสต็อกใดๆ
 
-[backend/apps/orders/container.py · L68–77](../../../backend/apps/orders/container.py#L68-L77)
+[backend/apps/orders/container.py · L69–79](../../../backend/apps/orders/container.py#L69-L79)
 
 ```python
 def place_order_use_case() -> PlaceOrderUseCase:
@@ -29,6 +29,7 @@ def place_order_use_case() -> PlaceOrderUseCase:
         cart_port=OrderCartAdapter(),
         catalog_port=OrderCatalogAdapter(),
         inventory_port=OrderInventoryAdapter(),
+        vendor_port=OrderVendorAdapter(),
         coupon_repo=DjangoCouponRepository(),
         flash_sale_port=OrderFlashSaleAdapter(),
     )

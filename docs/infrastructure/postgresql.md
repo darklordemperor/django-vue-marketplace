@@ -20,7 +20,7 @@ created_at = models.DateTimeField(auto_now_add=True)
 
 The base model supports UUIDv7 from Python and a database default. Identifiers usually follow creation time but do not prove payment or commit order.
 
-[backend/apps/orders/infrastructure/persistence/models.py · L114–135](../../backend/apps/orders/infrastructure/persistence/models.py#L114-L135)
+[backend/apps/orders/infrastructure/persistence/models.py · L122–143](../../backend/apps/orders/infrastructure/persistence/models.py#L122-L143)
 
 ```python
 sku_id = models.UUIDField()
@@ -82,7 +82,7 @@ Image: `postgres:18-alpine` (container `dvm-postgres18`, volume `dvm_pg18_data`)
 | cart | `carts`, `cart_items` |
 | orders | `orders`, `seller_sub_orders`, `order_items`, `coupons`, `dispute_tickets` |
 | payments | `payment_transactions`, `gateway_refunds` |
-| payouts | `payout_ledger_entries`, `payout_requests` |
+| payouts | `payout_ledger_entries`, `payout_earnings_holds`, `payout_requests` |
 | reviews | `product_reviews` |
 | notifications | `outbox_events`, `notifications`, `notification_emails` |
 

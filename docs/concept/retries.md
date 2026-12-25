@@ -11,7 +11,7 @@ flowchart TD
     A["Same buyer and key"] --> B["Look up saved order"] --> C["Return previous result"]
 ```
 
-[backend/apps/orders/application/use_cases/place_order.py · L69–78](../../backend/apps/orders/application/use_cases/place_order.py#L69-L78)
+[backend/apps/orders/application/use_cases/place_order.py · L72–81](../../backend/apps/orders/application/use_cases/place_order.py#L72-L81)
 
 ```python
 with self._uow:

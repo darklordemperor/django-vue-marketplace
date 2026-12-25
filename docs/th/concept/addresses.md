@@ -29,7 +29,7 @@ await addressRepository
 
 การบันทึกลงสมุดที่อยู่เป็นคำขอเสริมที่แยกต่างหาก ข้อผิดพลาดจากคำขอนี้จะถูกกลืนไว้ที่นี่ เพื่อให้การเช็กเอาต์ดำเนินต่อไปได้แม้ไม่ได้บันทึกที่อยู่ลงสมุด
 
-[backend/apps/orders/application/use_cases/place_order.py · L61–67](../../../backend/apps/orders/application/use_cases/place_order.py#L61-L67)
+[backend/apps/orders/application/use_cases/place_order.py · L64–70](../../../backend/apps/orders/application/use_cases/place_order.py#L64-L70)
 
 ```python
 address = ShippingAddressSnapshot(
@@ -55,4 +55,4 @@ address = ShippingAddressSnapshot(
 
 ---
 
-ก่อนหน้า · [สถานะตะกร้าที่ใช้ร่วมกัน](../architecture/cart-state.md) · ถัดไป · [การเช็กเอาต์แบบอะตอมมิก](../concept/checkout.md)
+ก่อนหน้า · [สถานะตะกร้าที่ใช้ร่วมกัน](../architecture/cart-state.md) · ถัดไป · [ข้อมูลร้านและค่าจัดส่ง](shipping.md)

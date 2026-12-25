@@ -6,7 +6,7 @@
 
 The orders team needs a reservation without duplicating stock calculations. A port describes the request and an adapter forwards it to the owning module.
 
-[backend/apps/orders/application/use_cases/place_order.py · L94–99](../../backend/apps/orders/application/use_cases/place_order.py#L94-L99)
+[backend/apps/orders/application/use_cases/place_order.py · L97–102](../../backend/apps/orders/application/use_cases/place_order.py#L97-L102)
 
 ```python
 self._inventory_port.reserve_stock(
@@ -19,7 +19,7 @@ self._inventory_port.reserve_stock(
 
 Checkout passes an order identifier, deadline and quantities. These are internal arguments, with no second HTTP session.
 
-[backend/apps/orders/infrastructure/adapters/module_adapters.py · L66–71](../../backend/apps/orders/infrastructure/adapters/module_adapters.py#L66-L71)
+[backend/apps/orders/infrastructure/adapters/module_adapters.py · L67–72](../../backend/apps/orders/infrastructure/adapters/module_adapters.py#L67-L72)
 
 ```python
 InventoryContainer.reserve_order_stock_use_case().execute(
@@ -113,7 +113,7 @@ sequenceDiagram
 - If the transaction rolls back, the event row disappears too, so no "ghost" notifications are sent.
 - On commit the Celery task `notifications.process_outbox_event` is queued. If that is lost, `notifications.redeliver_outbox_events` finds the saved event within about a minute.
 
-Topics currently emitted: `order.paid`, `sub_order.fulfillment_updated`, `dispute.resolved`, and back-in-stock alerts from `inventory` → `catalog` wishlist subscribers.
+Topics currently emitted: `order.paid`, `sub_order.fulfillment_updated`, `dispute.resolved`, `inventory.low_stock`, and back-in-stock alerts from `inventory` → `catalog` wishlist subscribers.
 
 ## When to extract a microservice
 

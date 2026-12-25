@@ -6,7 +6,7 @@
 
 Payment and shipping have different states. A state machine lists which change is allowed next. One shop can deliver while another is still packing.
 
-[backend/apps/orders/domain/entities.py · L158–170](../../backend/apps/orders/domain/entities.py#L158-L170)
+[backend/apps/orders/domain/entities.py · L235–247](../../backend/apps/orders/domain/entities.py#L235-L247)
 
 ```python
 """Validate and apply seller fulfillment transition."""
@@ -26,28 +26,19 @@ if target_status == FulfillmentStatus.SHIPPED and len(cleaned_tracking) < 3:
 
 The domain compares the requested step with the allowed successor. Shipping requires at least three trimmed tracking characters.
 
-[backend/apps/orders/application/use_cases/order_lifecycle.py · L177–188](../../backend/apps/orders/application/use_cases/order_lifecycle.py#L177-L188)
+[backend/apps/orders/application/use_cases/order_lifecycle.py · L253–255](../../backend/apps/orders/application/use_cases/order_lifecycle.py#L253-L255)
 
 ```python
 saved = self._order_repo.save_sub_order_fulfillment(transitioned)
-if (
-    saved.fulfillment_status == FulfillmentStatus.DELIVERED
-    and self._payout_port is not None
-):
-    net_sale_satang = max(1, saved.subtotal_satang - saved.discount_satang)
-    self._payout_port.record_delivered_sale(
-        store_id=saved.store_id,
-        sub_order_id=saved.id,
-        net_sale_satang=net_sale_satang,
-        order_number=saved.order_number,
-    )
+if saved.fulfillment_status == FulfillmentStatus.DELIVERED:
+    _credit_seller(self._payout_port, saved, release_at=now + RETURN_WINDOW)
 ```
 
-Delivery records the discounted sale through the payout port. The parent remains paid while shipments advance independently.
+Delivery records the sale through the payout port. The seller can withdraw it when the [return window](payouts.md) ends. The parent remains paid while shipments advance independently.
 
 ## Failure and recovery
 
-Reload before retrying a stale transition. A second click can be invalid after the first succeeds. A delivered item requires the dispute workflow for a refund.
+Reload before retrying a stale transition. A second click can be invalid after the first succeeds. A delivered or lost item requires the [dispute workflow](disputes.md) for a refund.
 
 ## Reference
 
@@ -76,8 +67,10 @@ stateDiagram-v2
   awaiting_payment --> cancelled: buyer cancels store items (stock released)
   processing --> refunded: partial refund + restock
   processing --> packed: seller
+  packed --> refunded: buyer cancels, 5 days late or shop suspended
   packed --> shipped: seller adds tracking
-  shipped --> delivered: seller
+  shipped --> delivered: seller, or buyer confirms receipt
+  shipped --> refunded: admin approves a lost parcel report
   delivered --> refunded: admin approves RMA dispute
 ```
 
@@ -86,9 +79,10 @@ Side effects:
 | Transition | Side effect |
 | :--- | :--- |
 | `awaiting_payment → processing` | Inventory commits reservations, outbox notification `order.paid` |
-| `processing → refunded` (buyer partial cancel) | Restock, idempotent partial refund in `payments` |
+| `processing` or `packed → refunded` (buyer partial cancel) | Restock, idempotent partial refund in `payments` |
 | `awaiting_payment → cancelled` (buyer or expiry) | Stock, flash-sale quota and, when no discounted store remains, the coupon use are returned |
-| `* → delivered` | `payouts` records `sale_credit` and `platform_fee` (5%) |
+| `* → delivered` | `payouts` records `sale_credit` and `platform_fee` (5% of the products), on hold for 7 days or until the buyer confirms receipt |
+| `shipped → refunded` (lost parcel) | Partial refund and outbox `dispute.resolved`. No restock and no clawback |
 | `delivered → refunded` (RMA) | Restock, partial refund, `refund_clawback` ledger entry, outbox `dispute.resolved` |
 | Every seller transition | Outbox notification `sub_order.fulfillment_updated` to the buyer |
 
@@ -111,7 +105,7 @@ Enum: `PaymentStatusEnum` = `succeeded | failed | refunded`. With Stripe the buy
 
 ```mermaid
 stateDiagram-v2
-  [*] --> open: buyer, shipment must be delivered
+  [*] --> open: buyer, shipment delivered or 14 days on its way
   open --> seller_responded: seller responds
   open --> approved_refund: admin approves
   open --> rejected: admin rejects
@@ -119,7 +113,7 @@ stateDiagram-v2
   seller_responded --> rejected: admin rejects
 ```
 
-Only one dispute is allowed per sub-order (one-to-one constraint).
+A sub-order can have one open dispute at a time (a database constraint). A second one is only possible when a parcel reported as lost [arrives later](disputes.md).
 
 ## Payout request (`payout_requests.status`)
 
@@ -130,11 +124,11 @@ stateDiagram-v2
   pending --> rejected: admin rejects
 ```
 
-Ledger entry types: `sale_credit` (+), `platform_fee` (−), `payout_settlement` (−), `refund_clawback` (−). The available balance is the sum of entries minus pending requests.
+Ledger entry types: `sale_credit` (+), `platform_fee` (−), `payout_settlement` (−), `refund_clawback` (−). The available balance is the sum of entries minus money on hold and pending requests.
 
 ## Vendor store (`vendor_stores.status`)
 
-Enum: `VendorStatusEnum` = `pending | approved | suspended`. Only `approved` stores can sell. Checkout ignores SKUs from stores that are not approved.
+Enum: `VendorStatusEnum` = `pending | approved | suspended`. Only `approved` stores can sell. Checkout ignores SKUs from stores that are not approved. A `suspended` store can still [finish its orders](vendor-approval.md).
 
 ## Product (`products.status`)
 

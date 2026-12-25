@@ -289,4 +289,27 @@ Found while testing, and fixed: reloading `/admin` in production opened Django a
 
 New migrations: audit `0001` and `0002`, catalog `0006`, notifications `0002`. Run `uv run python manage.py migrate`.
 
-Not covered: `docs/th/` doesn't have the guides on product editing and admin history yet, and its notification bell guide doesn't describe live updates.
+The Thai guides for product editing, admin history and live updates were added with the next ten tasks.
+
+## Ten shop and order tasks (`2026-12-25`)
+
+| Task | Result |
+| --- | --- |
+| Docs | Thai guides for product editing, admin history and live updates. Guides in both languages for everything below |
+| [Change password](concept/credentials.md) | For signed-in users, on the new Account page. Signs out the other devices |
+| [Low stock alerts](concept/stock.md) | One notification at 3 units or fewer, one more when sold out |
+| [Shop details](concept/shipping.md) | Sellers edit the name, description and shipping fee |
+| [Package checks](development/testing-and-quality-gates.md) | Weekly check for known security problems, and Dependabot updates |
+| [Small images](concept/images.md) | The browser makes a small copy for product lists |
+| [Suspended shops](concept/vendor-approval.md) | They can finish their orders, but not sell or withdraw |
+| [Late or lost parcels](concept/disputes.md) | Cancel after 5 days, report as lost after 14 days, confirm receipt |
+| [Safer payouts](concept/payouts.md) | **Earnings wait 7 days after delivery**, or until the buyer confirms receipt. An open dispute keeps them on hold |
+| [Shipping fees](concept/shipping.md) | One fee per shop in the cart, checkout, refunds and payouts. No commission on it |
+
+New migrations: catalog `0007`, orders `0006`, payouts `0002`, vendors `0002`. Run `uv run python manage.py migrate`. Sales from before the update are not put on hold, and existing shops start with free shipping.
+
+Changed on purpose: the CSV export of shipments has a new last column `shipping_fee_thb`. Three older tests now confirm receipt first, or describe a sale from before the hold, because a delivered sale can no longer be withdrawn at once.
+
+Results: Ruff, mypy (405 files), migration check and API types passed. 176 backend tests, 40 Vitest tests and the build passed. Seven browser journeys passed with a real Celery worker, one of them against the Stripe stand-in. The new pages were also checked in Thai at phone width, without errors or sideways scrolling.
+
+Not covered: `npm audit` still lists five moderate findings in test tools that never reach buyers and have no fix yet. The package checks and Dependabot have not run on GitHub yet.

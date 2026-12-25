@@ -11,7 +11,7 @@ flowchart TD
     A["ข้อมูลคำสั่งซื้อ"] --> B["ตัวกรองสถานะ"] --> C["ยอดรวมบนแดชบอร์ด"]
 ```
 
-[backend/apps/orders/infrastructure/persistence/repositories.py · L261–271](../../../backend/apps/orders/infrastructure/persistence/repositories.py#L261-L271)
+[backend/apps/orders/infrastructure/persistence/repositories.py · L265–275](../../../backend/apps/orders/infrastructure/persistence/repositories.py#L265-L275)
 
 ```python
 settled_statuses = [
@@ -29,7 +29,7 @@ agg = SellerSubOrderModel.objects.filter(store_id=store_id).aggregate(
 
 คิวรีของผู้ขายจะกรองยอดรวมย่อยของการจัดส่งเฉพาะร้านค้านั้นและเลือกเฉพาะสถานะการจัดส่งที่เข้าเงื่อนไข ส่วนค่าธรรมเนียมและการถอนเงินเป็นเหตุการณ์แยกต่างหากในบัญชีแยกประเภท
 
-[backend/apps/orders/infrastructure/persistence/repositories.py · L310–316](../../../backend/apps/orders/infrastructure/persistence/repositories.py#L310-L316)
+[backend/apps/orders/infrastructure/persistence/repositories.py · L314–320](../../../backend/apps/orders/infrastructure/persistence/repositories.py#L314-L320)
 
 ```python
 agg = OrderModel.objects.aggregate(
@@ -55,4 +55,4 @@ agg = OrderModel.objects.aggregate(
 
 ---
 
-ก่อนหน้า · [ข้อความที่ยังไม่ได้อ่าน](../concept/notification-bell.md) · ถัดไป · [โครงสร้างพื้นฐานในเครื่อง](../infrastructure/infra-overview.md)
+ก่อนหน้า · [ข้อความที่ยังไม่ได้อ่าน](../concept/notification-bell.md) · ถัดไป · [ประวัติการทำงานของแอดมิน](admin-history.md)

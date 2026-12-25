@@ -29,7 +29,7 @@ await addressRepository
 
 Saving to the address book is a separate optional request. Its error is swallowed here, so checkout can continue without a saved entry.
 
-[backend/apps/orders/application/use_cases/place_order.py · L61–67](../../backend/apps/orders/application/use_cases/place_order.py#L61-L67)
+[backend/apps/orders/application/use_cases/place_order.py · L64–70](../../backend/apps/orders/application/use_cases/place_order.py#L64-L70)
 
 ```python
 address = ShippingAddressSnapshot(
@@ -55,4 +55,4 @@ Related · [Coupon allocation](../concept/coupons.md)
 
 ---
 
-Previous · [Shared cart state](../architecture/cart-state.md) · Next · [Atomic checkout](../concept/checkout.md)
+Previous · [Shared cart state](../architecture/cart-state.md) · Next · [Shop details and shipping fees](shipping.md)

@@ -11,7 +11,7 @@ flowchart TD
     A["Eligible subtotal"] --> B["Calculate and cap discount"] --> C["Distribute remainder"]
 ```
 
-[backend/apps/orders/domain/entities.py · L93–100](../../backend/apps/orders/domain/entities.py#L93-L100)
+[backend/apps/orders/domain/entities.py · L96–103](../../backend/apps/orders/domain/entities.py#L96-L103)
 
 ```python
 if coupon.discount_type == CouponDiscountType.PERCENTAGE:
@@ -26,7 +26,7 @@ total_discount = max(0, min(raw_discount, max_allowed))
 
 A percentage uses integer division. The total cap subtracts the number of eligible stores. A store-specific coupon uses only that store for the minimum and allocation.
 
-[backend/apps/orders/application/use_cases/place_order.py · L134–145](../../backend/apps/orders/application/use_cases/place_order.py#L134-L145)
+[backend/apps/orders/application/use_cases/place_order.py · L137–148](../../backend/apps/orders/application/use_cases/place_order.py#L137-L148)
 
 ```python
 if raw_coupon_code:

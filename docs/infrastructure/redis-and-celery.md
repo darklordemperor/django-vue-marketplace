@@ -6,7 +6,7 @@
 
 A store can show stale filters while a worker waits for queued work. Cache values, sale counters and Celery messages use the same configured Redis location.
 
-[backend/config/settings/base.py · L205–216](../../backend/config/settings/base.py#L205-L216)
+[backend/config/settings/base.py · L206–217](../../backend/config/settings/base.py#L206-L217)
 
 ```python
 REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6380/0")

@@ -11,7 +11,7 @@ flowchart TD
     A["Deadline passes"] --> B["Scheduled sweep"] --> C["Lock and recheck"] --> D["Release if still overdue"]
 ```
 
-[backend/config/settings/base.py · L234–238](../../backend/config/settings/base.py#L234-L238)
+[backend/config/settings/base.py · L235–239](../../backend/config/settings/base.py#L235-L239)
 
 ```python
 CELERY_BEAT_SCHEDULE = {

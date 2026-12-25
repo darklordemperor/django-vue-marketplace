@@ -6,7 +6,7 @@
 
 ทีมที่ดูแลคำสั่งซื้อต้องจองสต็อกโดยไม่เขียนตรรกะคำนวณสต็อกซ้ำ port จะทำหน้าที่กำหนดรูปแบบคำขอ ส่วน adapter จะส่งต่อคำขอนั้นไปยังโมดูลที่เป็นเจ้าของข้อมูล
 
-[backend/apps/orders/application/use_cases/place_order.py · L94–99](../../../backend/apps/orders/application/use_cases/place_order.py#L94-L99)
+[backend/apps/orders/application/use_cases/place_order.py · L97–102](../../../backend/apps/orders/application/use_cases/place_order.py#L97-L102)
 
 ```python
 self._inventory_port.reserve_stock(
@@ -19,7 +19,7 @@ self._inventory_port.reserve_stock(
 
 กระบวนการเช็กเอาต์จะส่งรหัสคำสั่งซื้อ กำหนดเวลาหมดอายุ และจำนวนสินค้าเข้ามา ทั้งหมดเป็นอาร์กิวเมนต์ภายในโปรเซสโดยไม่ต้องเปิด HTTP session รอบสอง
 
-[backend/apps/orders/infrastructure/adapters/module_adapters.py · L66–71](../../../backend/apps/orders/infrastructure/adapters/module_adapters.py#L66-L71)
+[backend/apps/orders/infrastructure/adapters/module_adapters.py · L67–72](../../../backend/apps/orders/infrastructure/adapters/module_adapters.py#L67-L72)
 
 ```python
 InventoryContainer.reserve_order_stock_use_case().execute(
@@ -113,7 +113,7 @@ sequenceDiagram
 - หากธุรกรรมเกิด roll back แถวเหตุการณ์จะหายไปด้วย จึงไม่มีการแจ้งเตือน "ผี" ถูกส่งออกไป
 - เมื่อ commit สำเร็จ งาน Celery ชื่อ `notifications.process_outbox_event` จะถูกเข้าคิว หากงานนั้นตกหล่น งาน `notifications.redeliver_outbox_events` จะมาค้นหาเหตุการณ์ที่บันทึกไว้ภายในราวหนึ่งนาที
 
-หัวข้อ (topics) ที่ส่งออกในปัจจุบัน ได้แก่ `order.paid`, `sub_order.fulfillment_updated`, `dispute.resolved` และการแจ้งเตือนสินค้ากลับมามีสต็อกจากการเชื่อมต่อ `inventory` → ผู้กดติดตามรายการโปรดใน `catalog`
+หัวข้อ (topics) ที่ส่งออกในปัจจุบัน ได้แก่ `order.paid`, `sub_order.fulfillment_updated`, `dispute.resolved`, `inventory.low_stock` และการแจ้งเตือนสินค้ากลับมามีสต็อกจากการเชื่อมต่อ `inventory` → ผู้กดติดตามรายการโปรดใน `catalog`
 
 ## เมื่อต้องการแยกออกไปเป็น Microservice
 

@@ -11,7 +11,7 @@ flowchart TD
     A["ยอดรวมย่อยที่เข้าเงื่อนไข"] --> B["คำนวณและจำกัดเพดานส่วนลด"] --> C["กระจายเศษที่เหลือ"]
 ```
 
-[backend/apps/orders/domain/entities.py · L93–100](../../../backend/apps/orders/domain/entities.py#L93-L100)
+[backend/apps/orders/domain/entities.py · L96–103](../../../backend/apps/orders/domain/entities.py#L96-L103)
 
 ```python
 if coupon.discount_type == CouponDiscountType.PERCENTAGE:
@@ -26,7 +26,7 @@ total_discount = max(0, min(raw_discount, max_allowed))
 
 ส่วนลดแบบเปอร์เซ็นต์ใช้การหารปัดลงเป็นจำนวนเต็ม เพดานส่วนลดรวมจะหักออกด้วยจำนวนร้านค้าที่เข้าเงื่อนไข (เพื่อให้แต่ละคำสั่งซื้อย่อยยังมียอดที่ต้องชำระอย่างน้อย 1 สตางค์) ส่วนคูปองเฉพาะร้านค้าจะใช้เฉพาะยอดของร้านนั้นในการตรวจยอดขั้นต่ำและการจัดสรรส่วนลด
 
-[backend/apps/orders/application/use_cases/place_order.py · L134–145](../../../backend/apps/orders/application/use_cases/place_order.py#L134-L145)
+[backend/apps/orders/application/use_cases/place_order.py · L137–148](../../../backend/apps/orders/application/use_cases/place_order.py#L137-L148)
 
 ```python
 if raw_coupon_code:

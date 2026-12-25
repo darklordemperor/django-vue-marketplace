@@ -11,7 +11,7 @@ flowchart TD
     A["สิทธิ์และ DTO"] --> B["Use case และ port"] --> C["Adapter"] --> D["สัญญา API และ UI"]
 ```
 
-[backend/apps/orders/presentation/views.py · L252–262](../../../backend/apps/orders/presentation/views.py#L252-L262)
+[backend/apps/orders/presentation/views.py · L272–282](../../../backend/apps/orders/presentation/views.py#L272-L282)
 
 ```python
 class SellerAdvanceFulfillmentAPIView(APIView):
@@ -29,7 +29,7 @@ class SellerAdvanceFulfillmentAPIView(APIView):
 
 Endpoint จัดการสถานะจัดส่งที่มีอยู่แล้วจำกัดสิทธิ์ตามบทบาทและอธิบายโครงสร้างคำขอไว้ชัดเจน การกระทำใหม่ต้องมีการทดสอบความเป็นเจ้าของระดับเรคคอร์ดด้วยเช่นกัน
 
-[backend/apps/orders/container.py · L115–122](../../../backend/apps/orders/container.py#L115-L122)
+[backend/apps/orders/container.py · L128–136](../../../backend/apps/orders/container.py#L128-L136)
 
 ```python
 def advance_sub_order_fulfillment_use_case() -> AdvanceSubOrderFulfillmentUseCase:
@@ -37,8 +37,9 @@ def advance_sub_order_fulfillment_use_case() -> AdvanceSubOrderFulfillmentUseCas
         uow=DjangoUnitOfWork(),
         order_repo=DjangoOrderRepository(),
         vendor_port=OrderVendorAdapter(),
-        notification_port=OrderNotificationAdapter(),
         payout_port=OrderPayoutAdapter(),
+        dispute_repo=DjangoDisputeRepository(),
+        notification_port=OrderNotificationAdapter(),
     )
 ```
 

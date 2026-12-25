@@ -11,7 +11,7 @@ flowchart TD
     A["CSV upload"] --> B["Validate and save the job"] --> C["Worker imports each row"] --> D["Job summary"]
 ```
 
-[backend/apps/catalog/presentation/views.py · L577–581](../../backend/apps/catalog/presentation/views.py#L577-L581)
+[backend/apps/catalog/presentation/views.py · L579–583](../../backend/apps/catalog/presentation/views.py#L579-L583)
 
 ```python
 result = CatalogContainer.start_seller_csv_import_use_case().execute(

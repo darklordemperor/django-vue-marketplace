@@ -11,7 +11,7 @@ flowchart TD
     A["รายการในเครื่อง"] --> B["รวมตะกร้าหลังยืนยันตัวตน"] --> C["จำนวนที่พร้อมขาย"]
 ```
 
-[frontend/src/features/cart/presentation/stores/cart.store.ts · L61–72](../../../frontend/src/features/cart/presentation/stores/cart.store.ts#L61-L72)
+[frontend/src/features/cart/presentation/stores/cart.store.ts · L63–74](../../../frontend/src/features/cart/presentation/stores/cart.store.ts#L63-L74)
 
 ```ts
 async function mergeAfterAuth(): Promise<void> {
@@ -30,7 +30,7 @@ async function mergeAfterAuth(): Promise<void> {
 
 store จะส่งต่องานไปยัง use case สำหรับรวมตะกร้า หากเกิดข้อผิดพลาด ระบบจะลองโหลดตะกร้าจากเซิร์ฟเวอร์แทน ดังนั้นการเห็นตะกร้าแสดงผลได้เพียงอย่างเดียวจึงไม่ได้พิสูจน์ว่าการรวมตะกร้าสำเร็จ
 
-[backend/apps/cart/application/use_cases/cart_operations.py · L189–202](../../../backend/apps/cart/application/use_cases/cart_operations.py#L189-L202)
+[backend/apps/cart/application/use_cases/cart_operations.py · L215–228](../../../backend/apps/cart/application/use_cases/cart_operations.py#L215-L228)
 
 ```python
 final_quantities: dict[UUID, int] = {}

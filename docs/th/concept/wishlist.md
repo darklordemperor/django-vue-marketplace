@@ -28,7 +28,7 @@ if (
 
 การปรับสต็อกของผู้ขายจะตรวจสอบการเปลี่ยนสถานะจากหมดเป็นพร้อมขายก่อนส่งแจ้งเตือน การเพิ่มจำนวนจากยอดคงเหลือที่มากกว่าศูนย์อยู่แล้วจะไม่เข้าเงื่อนไข
 
-[backend/apps/catalog/infrastructure/persistence/repositories.py · L611–620](../../../backend/apps/catalog/infrastructure/persistence/repositories.py#L611-L620)
+[backend/apps/catalog/infrastructure/persistence/repositories.py · L613–622](../../../backend/apps/catalog/infrastructure/persistence/repositories.py#L613-L622)
 
 ```python
     WishlistItemModel.objects.select_for_update()

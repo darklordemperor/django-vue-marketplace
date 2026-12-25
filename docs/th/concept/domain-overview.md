@@ -6,7 +6,7 @@
 
 มะลิซื้อกาน้ำร้อนและรองเท้าจากคนละร้านค้า SKU คือตัวระบุตัวเลือกสินค้าหนึ่งรายการที่พร้อมขาย ผู้ซื้อจะเห็นเป็นคำสั่งซื้อเดียว ในขณะที่แต่ละร้านค้าจะได้รับรายการงานของตนเองแยกกัน
 
-[backend/apps/orders/application/use_cases/place_order.py · L107–124](../../../backend/apps/orders/application/use_cases/place_order.py#L107-L124)
+[backend/apps/orders/application/use_cases/place_order.py · L110–127](../../../backend/apps/orders/application/use_cases/place_order.py#L110-L127)
 
 ```python
 # Split items per vendor store with immutable price/attribute snapshots
@@ -31,7 +31,7 @@ for sku_id, qty in cart_quantities.items():
 
 ลูปขั้นตอนเช็กเอาต์ใช้รหัสร้านค้าในการรวบรวมรายการสินค้า ตัวเลือกสินค้าสองรายการจากร้านเดียวกันจะถูกจัดรวมไว้ด้วยกัน
 
-[backend/apps/orders/infrastructure/persistence/models.py · L95–98](../../../backend/apps/orders/infrastructure/persistence/models.py#L95-L98)
+[backend/apps/orders/infrastructure/persistence/models.py · L99–102](../../../backend/apps/orders/infrastructure/persistence/models.py#L99-L102)
 
 ```python
 models.UniqueConstraint(
@@ -72,13 +72,13 @@ value object `UserRole` (`backend/apps/accounts/domain/value_objects.py`) กำ
 | โมดูล | ตารางที่เป็นเจ้าของ | แนวคิดหลัก |
 | :--- | :--- | :--- |
 | `accounts` | `users`, `shipping_addresses` | การสมัครสมาชิก, การเข้าสู่ระบบ/รีเฟรช/ออกจากระบบด้วย JWT, การรีเซ็ตรหัสผ่าน, การยืนยันอีเมล, บทบาทผู้ใช้, สมุดที่อยู่ |
-| `vendors` | `vendor_stores` | การสมัครเปิดร้าน, การอนุมัติ/ระงับร้าน, หน้าร้านค้าสาธารณะ |
+| `vendors` | `vendor_stores` | การสมัครเปิดร้าน, การอนุมัติ/ระงับร้าน, หน้าร้านค้าสาธารณะ, ค่าจัดส่ง |
 | `catalog` | `categories`, `products`, `product_skus`, `product_images`, `wishlist_items`, `product_import_jobs`, `flash_sale_campaigns`, `flash_sale_items` | สินค้าที่มีตัวเลือก SKU แบบ JSONB, การค้นหา, ตัวกรองแบบ facets, การเติมคำอัตโนมัติ, รายการโปรด, การนำเข้า CSV, แฟลชเซล |
 | `inventory` | `stock_items`, `stock_movements`, `stock_reservations` | สต็อกพร้อมขาย/สต็อกที่จองไว้, ประวัติการเคลื่อนไหวสต็อก, การจองแบบมีอายุ (TTL) |
 | `cart` | `carts`, `cart_items` | ตะกร้าฝั่งเซิร์ฟเวอร์, การรวมตะกร้าผู้เยี่ยมชมเมื่อเข้าสู่ระบบ |
 | `orders` | `orders`, `seller_sub_orders`, `order_items`, `coupons`, `dispute_tickets` | เช็กเอาต์, การแยกคำสั่งซื้อตามร้านค้า, การจัดส่งสินค้า, คูปอง, ข้อพิพาท RMA, ข้อมูลวิเคราะห์ |
 | `payments` | `payment_transactions`, `gateway_refunds` | การชำระเงินจำลองหรือ Stripe test mode, การชำระเงินแบบ idempotent, การคืนเงินเต็มจำนวนและบางส่วน |
-| `payouts` | `payout_ledger_entries`, `payout_requests` | ค่าคอมมิชชัน 5%, กระเป๋าเงินผู้ขาย, คำขอถอนเงิน, การเรียกคืนเงินจากบัญชีเมื่อมีการคืนเงินลูกค้า |
+| `payouts` | `payout_ledger_entries`, `payout_earnings_holds`, `payout_requests` | ค่าคอมมิชชัน 5%, กระเป๋าเงินผู้ขาย, การพักเงิน 7 วัน, คำขอถอนเงิน, การเรียกคืนเงินจากบัญชีเมื่อมีการคืนเงินลูกค้า |
 | `reviews` | `product_reviews` | รีวิวจากผู้ที่ซื้อสินค้าจริง |
 | `notifications` | `outbox_events`, `notifications` | Transactional outbox และฟีดการแจ้งเตือนภายในแอป |
 
