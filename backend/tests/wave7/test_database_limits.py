@@ -61,3 +61,10 @@ def test_checkout_answers_busy_while_the_stock_is_stuck(market: Market) -> None:
     # Nothing was half-saved: the same request works once the lock is gone
     assert _checkout(market.buyer, key="busy-order").status_code == 201
     assert market.stock("alpha") == (9, 1)
+
+
+def test_the_development_server_keeps_no_connections_open() -> None:
+    """It starts a thread per request, so a kept connection is never used again."""
+    from config.settings import local
+
+    assert local.DATABASES["default"]["CONN_MAX_AGE"] == 0

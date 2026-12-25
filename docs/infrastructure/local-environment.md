@@ -24,10 +24,11 @@ load_dotenv(REPO_ROOT / ".env")
 
 The root file supplies missing values. Existing process variables take precedence. Keep credentials out of version control and frontend build variables.
 
-[backend/config/settings/local.py · L5–10](../../backend/config/settings/local.py#L5-L10)
+[backend/config/settings/local.py · L5–11](../../backend/config/settings/local.py#L5-L11)
 
 ```python
 from config.settings.base import *  # noqa: F403
+from config.settings.base import DATABASES as _BASE_DATABASES
 from config.settings.base import SECRET_KEY as _ENV_SECRET_KEY
 from config.settings.base import env_bool
 

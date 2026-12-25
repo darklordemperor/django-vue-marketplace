@@ -24,10 +24,11 @@ load_dotenv(REPO_ROOT / ".env")
 
 ไฟล์ที่โฟลเดอร์รากจะเติมค่าที่ขาดหายไป ส่วนตัวแปรที่มีอยู่แล้วในโปรเซสจะได้รับลำดับความสำคัญสูงกว่า อย่าเก็บข้อมูลลับไว้ใน version control และอย่าใส่ไว้ในตัวแปรสำหรับบิลด์ฟรอนต์เอนด์
 
-[backend/config/settings/local.py · L5–10](../../../backend/config/settings/local.py#L5-L10)
+[backend/config/settings/local.py · L5–11](../../../backend/config/settings/local.py#L5-L11)
 
 ```python
 from config.settings.base import *  # noqa: F403
+from config.settings.base import DATABASES as _BASE_DATABASES
 from config.settings.base import SECRET_KEY as _ENV_SECRET_KEY
 from config.settings.base import env_bool
 

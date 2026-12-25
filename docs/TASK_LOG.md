@@ -312,4 +312,6 @@ Changed on purpose: the CSV export of shipments has a new last column `shipping_
 
 Results: Ruff, mypy (405 files), migration check and API types passed. 176 backend tests, 40 Vitest tests and the build passed. Seven browser journeys passed with a real Celery worker, one of them against the Stripe stand-in. The new pages were also checked in Thai at phone width, without errors or sideways scrolling.
 
-Not covered: `npm audit` still lists five moderate findings in test tools that never reach buyers and have no fix yet. The package checks and Dependabot have not run on GitHub yet.
+Not covered: `npm audit` still lists five moderate findings in test tools that never reach buyers and have no fix yet.
+
+Found by the first GitHub run, and fixed: the local server left database connections open, so PostgreSQL refused new ones after about 100 (`too many clients already`). `CONN_MAX_AGE` is now 0 in `config/settings/local.py`. The new package checks passed on GitHub.
