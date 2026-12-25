@@ -117,6 +117,13 @@ jobs:
           if curl --silent http://localhost:8088/metrics | grep -q marketplace_; then exit 1; fi
           # The admin page of the shop, not the sign-in page of Django admin
           if curl --silent --location http://localhost:8088/admin | grep -q 'Django site admin'; then exit 1; fi
+      - name: Live notifications get through the proxy
+        run: |
+          token=$(curl --fail --silent -H 'Content-Type: application/json' \
+            -d '{"email":"live@example.com","full_name":"Live Test","password":"quick-Brown-fox-42"}' \
+            http://localhost:8088/api/v1/auth/register/ | jq -r .tokens.access_token)
+          curl --silent --no-buffer --max-time 5 -H "Authorization: Bearer $token" \
+            http://localhost:8088/api/v1/notifications/stream/ | grep -m1 'data: changed'
       - name: A backup exists and can be put back
         run: |
           compose="docker compose --env-file .env.prod -f compose.prod.yaml"
@@ -124,7 +131,7 @@ jobs:
           $compose exec -T backup sh /backup.sh now
           $compose exec -T backup psql -c "CREATE TABLE added_after_the_backup ()"
           $compose exec -T backend rm media/upload-works
-          $compose stop backend worker beat
+          $compose stop backend live worker beat
           dump=$($compose exec -T backup sh -c 'ls /backups/*.dump' | tail -1)
           $compose exec -T backup sh /backup.sh restore "$dump"
           $compose up -d --wait --wait-timeout 120

@@ -99,7 +99,7 @@ DATABASES = {
         "PASSWORD": os.getenv("POSTGRES_PASSWORD", "local_dev_pg18_marketplace_pwd"),
         "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
         "PORT": os.getenv("POSTGRES_PORT", "5434"),
-        "CONN_MAX_AGE": 60,
+        "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "60")),
         # One stuck request must not make everyone else wait forever. 0 switches a limit off.
         "OPTIONS": {
             "options": " ".join(

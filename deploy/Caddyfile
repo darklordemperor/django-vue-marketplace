@@ -11,6 +11,10 @@
 		-Server
 	}
 
+	handle /api/v1/notifications/stream/ {
+		reverse_proxy live:8000
+	}
+
 	# /metrics is left out on purpose: only the internal network can read it
 	# /admin is the page of the shop, /admin/ is Django admin
 	@backend path /api/* /admin/* /health/

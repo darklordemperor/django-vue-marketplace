@@ -23,6 +23,10 @@ class StubNotificationRepository implements NotificationRepository {
   async markAllRead(): Promise<number> {
     return 0
   }
+
+  async waitForNews(): Promise<boolean> {
+    return false
+  }
 }
 
 class StubCartRepository implements CartRepository {

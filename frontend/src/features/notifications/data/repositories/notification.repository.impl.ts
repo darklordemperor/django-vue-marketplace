@@ -54,4 +54,8 @@ export class NotificationRepositoryImpl implements NotificationRepository {
     })
     return dto.marked_count
   }
+
+  waitForNews(onNews: () => void, signal: AbortSignal): Promise<boolean> {
+    return this.http.listen('/notifications/stream/', onNews, signal)
+  }
 }

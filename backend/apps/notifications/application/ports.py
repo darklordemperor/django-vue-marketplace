@@ -13,6 +13,12 @@ class OutboxDispatcherPort(Protocol):
     def dispatch_after_commit(self, event_id: UUID) -> None: ...
 
 
+class LiveUpdatesPort(Protocol):
+    """Tells the user's open browsers to look for news, once the transaction has committed."""
+
+    def announce_after_commit(self, user_id: UUID) -> None: ...
+
+
 class EmailQueuePort(Protocol):
     """Starts sending a saved email once the current transaction has committed."""
 

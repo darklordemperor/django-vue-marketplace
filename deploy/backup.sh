@@ -39,7 +39,7 @@ restore() {
   file="$DIR/$(basename "$1")"
   [ -f "$file" ] || { log "no such backup: $1"; ls "$DIR"; exit 1; }
   if [ "$(sql "SELECT count(*) FROM pg_stat_activity WHERE datname = '$PGDATABASE'")" != 0 ]; then
-    log "the shop is still using the database. Stop backend, worker and beat first."
+    log "the shop is still using the database. Stop backend, live, worker and beat first."
     exit 1
   fi
   kept="${PGDATABASE}_before_$(date -u +%Y%m%d_%H%M%S)"

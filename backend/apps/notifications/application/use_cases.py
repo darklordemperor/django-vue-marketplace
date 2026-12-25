@@ -9,6 +9,7 @@ from apps.notifications.application.ports import (
     EmailQueuePort,
     EmailRefusedError,
     EmailUnavailableError,
+    LiveUpdatesPort,
     NotificationMailerPort,
     OutboxDispatcherPort,
     RecipientPort,
@@ -101,10 +102,12 @@ class ProcessOutboxEventUseCase:
         uow: AbstractUnitOfWork,
         notification_repo: NotificationRepository,
         email_queue: EmailQueuePort,
+        live_updates: LiveUpdatesPort,
     ) -> None:
         self._uow = uow
         self._repo = notification_repo
         self._email_queue = email_queue
+        self._live_updates = live_updates
 
     def execute(self, event_id: UUID) -> bool:
         with self._uow:
@@ -123,6 +126,7 @@ class ProcessOutboxEventUseCase:
                 body=str(payload.get("body", "")),
                 action_url=str(payload.get("action_url", "")),
             )
+            self._live_updates.announce_after_commit(notification.recipient_user_id)
             if payload.get("send_email") is True:
                 self._email_queue.queue_after_commit(self._repo.create_email(notification.id))
             self._repo.mark_outbox_processed(event.id)

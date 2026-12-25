@@ -1,5 +1,8 @@
 """DI container for the notifications bounded context."""
 
+from collections.abc import AsyncIterator
+from uuid import UUID
+
 from apps.notifications.application.use_cases import (
     EnqueueOutboxNotificationUseCase,
     ListUserNotificationsQuery,
@@ -13,6 +16,7 @@ from apps.notifications.application.use_cases import (
 from apps.notifications.infrastructure.adapters.accounts_adapter import (
     NotificationRecipientAdapter,
 )
+from apps.notifications.infrastructure.live_updates import RedisLiveUpdates, live_event_stream
 from apps.notifications.infrastructure.mailer import DjangoNotificationMailer
 from apps.notifications.infrastructure.persistence.repositories import (
     DjangoNotificationRepository,
@@ -37,6 +41,7 @@ class NotificationsContainer:
             uow=DjangoUnitOfWork(),
             notification_repo=DjangoNotificationRepository(),
             email_queue=CeleryEmailQueue(),
+            live_updates=RedisLiveUpdates(),
         )
 
     @staticmethod
@@ -60,6 +65,10 @@ class NotificationsContainer:
             notification_repo=DjangoNotificationRepository(),
             process_event=NotificationsContainer.process_outbox_event_use_case(),
         )
+
+    @staticmethod
+    def live_event_stream(user_id: UUID, *, until: float) -> AsyncIterator[bytes]:
+        return live_event_stream(user_id, until=until)
 
     @staticmethod
     def list_user_notifications_query() -> ListUserNotificationsQuery:

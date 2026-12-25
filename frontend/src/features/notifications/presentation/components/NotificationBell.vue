@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getContainer } from '@/core/di/container'
 import { t, tMessage } from '@/core/i18n'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import type { NotificationItem } from '../../domain/entities/notification'
+import { useLiveNotifications } from '../composables/useLiveNotifications'
+
+const TOAST_MS = 8_000
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -13,6 +16,10 @@ const rootRef = ref<HTMLElement | null>(null)
 const isOpen = ref(false)
 const unreadCount = ref(0)
 const items = ref<readonly NotificationItem[]>([])
+const toast = ref<NotificationItem | null>(null)
+/** The newest notification seen so far, or null before the first load. */
+let newestSeen: string | null = null
+let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 async function refreshFeed(): Promise<void> {
   if (!authStore.isAuthenticated) {
@@ -25,13 +32,25 @@ async function refreshFeed(): Promise<void> {
     const feed = await notificationRepository.getFeed()
     unreadCount.value = feed.unreadCount
     items.value = feed.items
+    showToastForNews(feed.items[0])
   } catch {
     // Non-blocking background header feed
   }
 }
 
+function showToastForNews(newest: NotificationItem | undefined): void {
+  const isNews = newestSeen !== null && newest && !newest.isRead && newest.createdAt > newestSeen
+  newestSeen = newest?.createdAt ?? ''
+  if (isNews && !isOpen.value) {
+    toast.value = newest
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => (toast.value = null), TOAST_MS)
+  }
+}
+
 async function toggleOpen(): Promise<void> {
   isOpen.value = !isOpen.value
+  toast.value = null
   if (isOpen.value) {
     await refreshFeed()
   }
@@ -49,6 +68,7 @@ async function handleOpenItem(item: NotificationItem): Promise<void> {
     }
   }
   isOpen.value = false
+  toast.value = null
   if (item.actionUrl) {
     await router.push(item.actionUrl)
   }
@@ -72,7 +92,13 @@ function handleOutsideClick(event: Event): void {
   }
 }
 
-watch(() => authStore.currentUser?.id, refreshFeed)
+const userId = computed(() => authStore.currentUser?.id)
+watch(userId, () => {
+  newestSeen = null
+  toast.value = null
+  void refreshFeed()
+})
+useLiveNotifications(userId, refreshFeed)
 
 onMounted(() => {
   document.addEventListener('pointerdown', handleOutsideClick)
@@ -81,6 +107,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', handleOutsideClick)
+  clearTimeout(toastTimer)
 })
 </script>
 
@@ -152,6 +179,18 @@ onBeforeUnmount(() => {
           </button>
         </li>
       </ul>
+    </div>
+
+    <div role="status" class="fixed right-4 bottom-4 z-50 w-80 max-w-[calc(100vw-2rem)]">
+      <button
+        v-if="toast"
+        type="button"
+        class="flex w-full flex-col gap-1 rounded-card border border-line-strong bg-surface-card p-4 text-left text-sm shadow-card transition hover:bg-surface-muted focus:outline-2 focus:outline-brand-600"
+        @click="handleOpenItem(toast)"
+      >
+        <span class="font-semibold text-ink-primary">{{ tMessage(toast.title) }}</span>
+        <span class="line-clamp-2 text-xs text-ink-secondary">{{ tMessage(toast.body) }}</span>
+      </button>
     </div>
   </div>
 </template>

@@ -75,12 +75,31 @@ services:
     depends_on: &after-migrate
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
-    healthcheck:
+    healthcheck: &web-health
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8000/health/', timeout=4)"]
       interval: 10s
       timeout: 5s
       retries: 6
       start_period: 20s
+
+  # Keeps one connection open per visitor for live notifications, which needs an async server
+  live:
+    <<: *backend
+    command:
+      - gunicorn
+      - --config=python:config.gunicorn_conf
+      - --worker-class=asgi
+      - --workers=1
+      - --threads=1
+      - --max-requests=0
+      - --graceful-timeout=3
+      - config.asgi
+    environment:
+      <<: *backend-env
+      # An async server can't reuse connections. Each one would stay open until none are left
+      DB_CONN_MAX_AGE: "0"
+    depends_on: *after-migrate
+    healthcheck: *web-health
 
   worker:
     <<: *backend

@@ -38,6 +38,42 @@ export class HttpClient {
     return this.executeRequest<TDto>(path, options, true)
   }
 
+  /**
+   * Reads server-sent events until the server ends the stream or `signal` stops it.
+   * Resolves to true when at least one event came, so false means "no live updates here".
+   */
+  async listen(path: string, onEvent: () => void, signal: AbortSignal): Promise<boolean> {
+    const open = () =>
+      fetch(`${this.baseUrl}${path}`, {
+        headers: {
+          Accept: 'text/event-stream',
+          Authorization: `Bearer ${this.tokenStorage.getAccessToken() ?? ''}`,
+        },
+        signal,
+      })
+    let response = await open()
+    if (response.status === 401 && (await this.tryRefreshOnce())) {
+      response = await open()
+    }
+    if (response.status !== 200 || !response.body) return false
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let unfinishedLine = ''
+    let hasEvents = false
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) return hasEvents
+      const lines = (unfinishedLine + decoder.decode(value, { stream: true })).split('\n')
+      unfinishedLine = lines.pop() ?? ''
+      // Lines that start with ":" only keep the connection alive
+      if (lines.some((line) => line.startsWith('data:'))) {
+        hasEvents = true
+        onEvent()
+      }
+    }
+  }
+
   private async executeRequest<TDto>(
     path: string,
     options: HttpRequestOptions,
