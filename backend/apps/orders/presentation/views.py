@@ -19,6 +19,8 @@ from apps.accounts.presentation.permissions import (
     IsSeller,
     IsStaffOrAdmin,
 )
+from apps.audit.domain.entities import AuditAction, AuditSubject
+from apps.audit.presentation.audited import run_audited
 from apps.orders.application.dto import (
     AdvanceFulfillmentCommand,
     CreateCouponCommand,
@@ -215,7 +217,12 @@ class AdminCouponListCreateAPIView(APIView):
             max_uses=data.get("max_uses", 100),
             expires_at=data.get("expires_at"),
         )
-        created = OrdersContainer.create_coupon_use_case().execute(cmd)
+        created = run_audited(
+            request,
+            AuditAction.COUPON_CREATED,
+            lambda: OrdersContainer.create_coupon_use_case().execute(cmd),
+            lambda coupon: AuditSubject(label=coupon.code, target_id=coupon.id),
+        )
         return Response(CouponResponseSerializer(created).data, status=status.HTTP_201_CREATED)
 
 
@@ -316,7 +323,15 @@ class AdminExpireOverdueOrdersAPIView(APIView):
         responses={200: ExpiredOrdersSweepResponseSerializer},
     )
     def post(self, request: Request) -> Response:
-        result = OrdersContainer.expire_overdue_orders_use_case().execute()
+        # The orders are cancelled in the same transaction as this entry, so not one by one
+        result = run_audited(
+            request,
+            AuditAction.OVERDUE_ORDERS_EXPIRED,
+            lambda: OrdersContainer.expire_overdue_orders_use_case().execute(),
+            lambda swept: AuditSubject(
+                label=str(swept.expired_count), note=", ".join(swept.expired_order_numbers)
+            ),
+        )
         return Response(
             ExpiredOrdersSweepResponseSerializer(result).data,
             status=status.HTTP_200_OK,
@@ -495,11 +510,24 @@ class AdminResolveDisputeAPIView(APIView):
     def post(self, request: Request, dispute_id: UUID) -> Response:
         serializer = AdminResolveDisputeRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        resolved = OrdersContainer.admin_resolve_dispute_use_case().execute(
-            admin_user_id=UUID(str(request.user.pk)),
-            dispute_id=dispute_id,
-            decision=serializer.validated_data["decision"],
-            admin_notes=serializer.validated_data.get("admin_notes", ""),
+        decision = serializer.validated_data["decision"]
+        resolved = run_audited(
+            request,
+            AuditAction.DISPUTE_REFUNDED
+            if decision == "approve_refund"
+            else AuditAction.DISPUTE_REJECTED,
+            lambda: OrdersContainer.admin_resolve_dispute_use_case().execute(
+                admin_user_id=UUID(str(request.user.pk)),
+                dispute_id=dispute_id,
+                decision=decision,
+                admin_notes=serializer.validated_data.get("admin_notes", ""),
+            ),
+            lambda ticket: AuditSubject(
+                label=ticket.order_number,
+                target_id=ticket.id,
+                amount_satang=ticket.refund_amount_satang or None,
+                note=ticket.admin_notes,
+            ),
         )
         return Response(
             DisputeTicketResponseSerializer(resolved).data,

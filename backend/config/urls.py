@@ -31,6 +31,7 @@ urlpatterns = [
     path("api/v1/reviews/", include("apps.reviews.presentation.urls")),
     path("api/v1/notifications/", include("apps.notifications.presentation.urls")),
     path("api/v1/payouts/", include("apps.payouts.presentation.urls")),
+    path("api/v1/audit/", include("apps.audit.presentation.urls")),
 ]
 
 if settings.DEBUG:

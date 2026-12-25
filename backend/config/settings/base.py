@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "apps.reviews.apps.ReviewsConfig",
     "apps.notifications.apps.NotificationsConfig",
     "apps.payouts.apps.PayoutsConfig",
+    "apps.audit.apps.AuditConfig",
 ]
 
 MIDDLEWARE = [

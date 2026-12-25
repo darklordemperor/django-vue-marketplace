@@ -35,6 +35,8 @@ import { NotificationRepositoryImpl } from '@/features/notifications/data/reposi
 import type { NotificationRepository } from '@/features/notifications/domain/repositories/notification-repository'
 import { OrderRepositoryImpl } from '@/features/orders/data/repositories/order.repository.impl'
 import type { OrderRepository } from '@/features/orders/domain/repositories/order-repository'
+import { AuditRepositoryImpl } from '@/features/audit/data/repositories/audit.repository.impl'
+import type { AuditRepository } from '@/features/audit/domain/repositories/audit-repository'
 import { PayoutRepositoryImpl } from '@/features/payouts/data/repositories/payout.repository.impl'
 import type { PayoutRepository } from '@/features/payouts/domain/repositories/payout-repository'
 import { ReviewRepositoryImpl } from '@/features/reviews/data/repositories/review.repository.impl'
@@ -66,6 +68,7 @@ export interface AppDependencies {
   readonly cartRepository: CartRepository
   readonly orderRepository: OrderRepository
   readonly payoutRepository: PayoutRepository
+  readonly auditRepository: AuditRepository
   readonly reviewRepository: ReviewRepository
   readonly notificationRepository: NotificationRepository
   readonly registerCustomerUseCase: RegisterCustomerUseCase
@@ -124,6 +127,7 @@ export function createAppDependencies(overrides?: Partial<AppDependencies>): App
     cartRepository,
     orderRepository,
     payoutRepository,
+    auditRepository: overrides?.auditRepository ?? new AuditRepositoryImpl(httpClient),
     reviewRepository,
     notificationRepository,
     registerCustomerUseCase:

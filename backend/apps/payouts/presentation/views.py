@@ -10,6 +10,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.presentation.permissions import IsPlatformAdmin, IsSeller
+from apps.audit.domain.entities import AuditAction, AuditSubject
+from apps.audit.presentation.audited import run_audited
 from apps.payouts.container import PayoutsContainer
 from apps.payouts.domain.entities import LedgerEntryType, PayoutRequestStatus
 
@@ -147,10 +149,21 @@ class AdminReviewPayoutRequestAPIView(APIView):
     def post(self, request: Request, request_id: UUID) -> Response:
         serializer = ReviewPayoutRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        updated = PayoutsContainer.review_payout_request_use_case().execute(
-            request_id=request_id,
-            approve=serializer.validated_data["action"] == "approve",
-            admin_notes=serializer.validated_data.get("admin_notes", ""),
+        approve = serializer.validated_data["action"] == "approve"
+        updated = run_audited(
+            request,
+            AuditAction.PAYOUT_APPROVED if approve else AuditAction.PAYOUT_REJECTED,
+            lambda: PayoutsContainer.review_payout_request_use_case().execute(
+                request_id=request_id,
+                approve=approve,
+                admin_notes=serializer.validated_data.get("admin_notes", ""),
+            ),
+            lambda payout: AuditSubject(
+                label=payout.store_name,
+                target_id=payout.id,
+                amount_satang=payout.amount_satang,
+                note=payout.admin_notes,
+            ),
         )
         return Response(
             PayoutRequestResponseSerializer(updated).data,

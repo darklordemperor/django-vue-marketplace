@@ -16,6 +16,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.presentation.permissions import IsPlatformAdmin, IsSeller
+from apps.audit.domain.entities import AuditAction, AuditSubject
+from apps.audit.presentation.audited import run_audited
 from apps.catalog.application.dto import (
     CreateCategoryCommand,
     CreateSellerProductCommand,
@@ -100,7 +102,12 @@ class AdminCreateCategoryAPIView(APIView):
             slug=serializer.validated_data.get("slug") or None,
             description=serializer.validated_data.get("description", ""),
         )
-        created = CatalogContainer.create_category_use_case().execute(cmd)
+        created = run_audited(
+            request,
+            AuditAction.CATEGORY_CREATED,
+            lambda: CatalogContainer.create_category_use_case().execute(cmd),
+            lambda category: AuditSubject(label=category.name, target_id=category.id),
+        )
         return Response(
             CategoryResponseSerializer(created).data,
             status=status.HTTP_201_CREATED,
@@ -677,11 +684,20 @@ class AdminCreateFlashSaleAPIView(APIView):
             )
             for item in data["items"]
         )
-        created = CatalogContainer.create_flash_sale_campaign_use_case().execute(
-            name=data["name"],
-            starts_at=data["starts_at"],
-            ends_at=data["ends_at"],
-            items=items_tuple,
+        created = run_audited(
+            request,
+            AuditAction.FLASH_SALE_CREATED,
+            lambda: CatalogContainer.create_flash_sale_campaign_use_case().execute(
+                name=data["name"],
+                starts_at=data["starts_at"],
+                ends_at=data["ends_at"],
+                items=items_tuple,
+            ),
+            lambda items: AuditSubject(
+                label=items[0].campaign_name,
+                target_id=items[0].campaign_id,
+                note=", ".join(item.sku_code for item in items),
+            ),
         )
         return Response(
             FlashSaleItemResponseSerializer(created, many=True).data,

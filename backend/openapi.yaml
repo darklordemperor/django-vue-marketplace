@@ -5,6 +5,31 @@ info:
   description: Multi-Vendor E-Commerce Modular Monolith (Clean Architecture + PostgreSQL
     18)
 paths:
+  /api/v1/audit/admin/entries/:
+    get:
+      operationId: api_v1_audit_admin_entries_retrieve
+      description: GET /api/v1/audit/admin/entries/ — What admins did, newest first.
+      summary: List what admins did, newest first (paginated)
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      tags:
+      - Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedAuditEntryResponse'
+          description: ''
   /api/v1/auth/access/admin/:
     get:
       operationId: api_v1_auth_access_admin_retrieve
@@ -2237,6 +2262,77 @@ components:
       required:
       - key
       - values
+    AuditEntryResponse:
+      type: object
+      description: One line of the history.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        actor_email:
+          type: string
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/AuditEntryResponseActionEnum'
+          readOnly: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        target_label:
+          type: string
+          readOnly: true
+        amount_satang:
+          type: integer
+          readOnly: true
+          nullable: true
+        note:
+          type: string
+          readOnly: true
+        request_id:
+          type: string
+          readOnly: true
+      required:
+      - action
+      - actor_email
+      - amount_satang
+      - created_at
+      - id
+      - note
+      - request_id
+      - target_id
+      - target_label
+    AuditEntryResponseActionEnum:
+      enum:
+      - store_approved
+      - store_suspended
+      - category_created
+      - flash_sale_created
+      - coupon_created
+      - payout_approved
+      - payout_rejected
+      - dispute_refunded
+      - dispute_rejected
+      - overdue_orders_expired
+      type: string
+      description: |-
+        * `store_approved` - store_approved
+        * `store_suspended` - store_suspended
+        * `category_created` - category_created
+        * `flash_sale_created` - flash_sale_created
+        * `coupon_created` - coupon_created
+        * `payout_approved` - payout_approved
+        * `payout_rejected` - payout_rejected
+        * `dispute_refunded` - dispute_refunded
+        * `dispute_rejected` - dispute_rejected
+        * `overdue_orders_expired` - overdue_orders_expired
     AuthSessionResponse:
       type: object
       description: Combined user profile and issued JWT pair.
@@ -3319,6 +3415,33 @@ components:
         * `paid` - paid
         * `cancelled` - cancelled
         * `refunded` - refunded
+    PagedAuditEntryResponse:
+      type: object
+      description: Paginated history envelope.
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEntryResponse'
+          readOnly: true
+        total_count:
+          type: integer
+          readOnly: true
+        page:
+          type: integer
+          readOnly: true
+        page_size:
+          type: integer
+          readOnly: true
+        total_pages:
+          type: integer
+          readOnly: true
+      required:
+      - items
+      - page
+      - page_size
+      - total_count
+      - total_pages
     PagedOrderDetailResponse:
       type: object
       description: Paginated buyer order envelope.

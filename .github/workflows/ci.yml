@@ -114,7 +114,9 @@ jobs:
           for path in / /health/ /api/v1/catalog/products/ /static/admin/css/base.css; do
             curl --fail --silent --show-error --output /dev/null "http://localhost:8088$path"
           done
-          ! curl --silent http://localhost:8088/metrics | grep -q marketplace_
+          if curl --silent http://localhost:8088/metrics | grep -q marketplace_; then exit 1; fi
+          # The admin page of the shop, not the sign-in page of Django admin
+          if curl --silent --location http://localhost:8088/admin | grep -q 'Django site admin'; then exit 1; fi
       - name: A backup exists and can be put back
         run: |
           compose="docker compose --env-file .env.prod -f compose.prod.yaml"

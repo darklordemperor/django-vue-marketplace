@@ -21,6 +21,7 @@ import type {
 import type { PayoutRequest } from '@/features/payouts/domain/entities/payout'
 import type { VendorStore } from '@/features/vendors/domain/entities/vendor'
 import AdminAnalyticsPanel from '../components/AdminAnalyticsPanel.vue'
+import AdminHistoryPanel from '../components/AdminHistoryPanel.vue'
 import AdminPayoutsAndDisputesPanel from '../components/AdminPayoutsAndDisputesPanel.vue'
 
 const authStore = useAuthStore()
@@ -40,6 +41,7 @@ const couponValue = ref('10')
 const errorMessage = ref<string | null>(null)
 const isWorking = ref(false)
 const isSweeping = ref(false)
+const historyPanel = ref<InstanceType<typeof AdminHistoryPanel> | null>(null)
 
 async function refreshData(): Promise<void> {
   const { vendorRepository, catalogRepository, orderRepository, payoutRepository } = getContainer()
@@ -68,6 +70,7 @@ async function refreshData(): Promise<void> {
   coupons.value = loadedCoupons
   payoutRequests.value = loadedPayouts
   disputes.value = loadedDisputes
+  void historyPanel.value?.load()
 }
 
 async function handleCreateCoupon(): Promise<void> {
@@ -345,5 +348,7 @@ onMounted(refreshData)
         </li>
       </ul>
     </BaseCard>
+
+    <AdminHistoryPanel v-if="authStore.userRole === 'admin'" ref="historyPanel" />
   </div>
 </template>

@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/audit/admin/entries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List what admins did, newest first (paginated)
+         * @description GET /api/v1/audit/admin/entries/ — What admins did, newest first.
+         */
+        get: operations["api_v1_audit_admin_entries_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/access/admin/": {
         parameters: {
             query?: never;
@@ -1628,6 +1648,35 @@ export interface components {
             readonly key: string;
             readonly values: string[];
         };
+        /** @description One line of the history. */
+        AuditEntryResponse: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly actor_email: string;
+            readonly action: components["schemas"]["AuditEntryResponseActionEnum"];
+            /** Format: uuid */
+            readonly target_id: string | null;
+            readonly target_label: string;
+            readonly amount_satang: number | null;
+            readonly note: string;
+            readonly request_id: string;
+        };
+        /**
+         * @description * `store_approved` - store_approved
+         *     * `store_suspended` - store_suspended
+         *     * `category_created` - category_created
+         *     * `flash_sale_created` - flash_sale_created
+         *     * `coupon_created` - coupon_created
+         *     * `payout_approved` - payout_approved
+         *     * `payout_rejected` - payout_rejected
+         *     * `dispute_refunded` - dispute_refunded
+         *     * `dispute_rejected` - dispute_rejected
+         *     * `overdue_orders_expired` - overdue_orders_expired
+         * @enum {string}
+         */
+        AuditEntryResponseActionEnum: "store_approved" | "store_suspended" | "category_created" | "flash_sale_created" | "coupon_created" | "payout_approved" | "payout_rejected" | "dispute_refunded" | "dispute_rejected" | "overdue_orders_expired";
         /** @description Combined user profile and issued JWT pair. */
         AuthSessionResponse: {
             readonly user: components["schemas"]["UserProfileResponse"];
@@ -2030,6 +2079,14 @@ export interface components {
          * @enum {string}
          */
         OrderStatusEnum: "pending_payment" | "paid" | "cancelled" | "refunded";
+        /** @description Paginated history envelope. */
+        PagedAuditEntryResponse: {
+            readonly items: components["schemas"]["AuditEntryResponse"][];
+            readonly total_count: number;
+            readonly page: number;
+            readonly page_size: number;
+            readonly total_pages: number;
+        };
         /** @description Paginated buyer order envelope. */
         PagedOrderDetailResponse: {
             readonly items: components["schemas"]["OrderDetailResponse"][];
@@ -2599,6 +2656,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    api_v1_audit_admin_entries_retrieve: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedAuditEntryResponse"];
+                };
+            };
+        };
+    };
     api_v1_auth_access_admin_retrieve: {
         parameters: {
             query?: never;

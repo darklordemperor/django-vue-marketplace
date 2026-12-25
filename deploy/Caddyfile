@@ -12,7 +12,8 @@
 	}
 
 	# /metrics is left out on purpose: only the internal network can read it
-	@backend path /api/* /admin /admin/* /health/
+	# /admin is the page of the shop, /admin/ is Django admin
+	@backend path /api/* /admin/* /health/
 	handle @backend {
 		# CSV and image uploads stay well under this
 		request_body {

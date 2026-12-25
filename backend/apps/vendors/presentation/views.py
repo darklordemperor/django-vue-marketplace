@@ -11,6 +11,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.presentation.permissions import IsCustomer, IsPlatformAdmin, IsStaffOrAdmin
+from apps.audit.domain.entities import AuditAction, AuditSubject
+from apps.audit.presentation.audited import run_audited
 from apps.vendors.application.dto import ApplyForVendorCommand, ReviewVendorStoreCommand
 from apps.vendors.container import VendorsContainer
 from apps.vendors.domain.value_objects import VendorReviewAction, VendorStatus
@@ -120,7 +122,15 @@ class AdminReviewVendorStoreAPIView(APIView):
             action=VendorReviewAction(serializer.validated_data["action"]),
             reason=serializer.validated_data.get("reason", ""),
         )
-        result = VendorsContainer.review_vendor_store_use_case().execute(cmd)
+        approve = cmd.action == VendorReviewAction.APPROVE
+        result = run_audited(
+            request,
+            AuditAction.STORE_APPROVED if approve else AuditAction.STORE_SUSPENDED,
+            lambda: VendorsContainer.review_vendor_store_use_case().execute(cmd),
+            lambda store: AuditSubject(
+                label=store.store_name, target_id=store.id, note=store.rejection_reason
+            ),
+        )
         return Response(VendorStoreResponseSerializer(result).data, status=status.HTTP_200_OK)
 
 

@@ -123,6 +123,13 @@ export function tMessage(message: string | null | undefined): string | null | un
   return message
 }
 
+export function formatDateTime(value: string | Date): string {
+  return new Date(value).toLocaleString(activeLocale.value === 'th' ? 'th-TH' : undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+}
+
 export function formatDate(value: string | Date): string {
   return new Date(value).toLocaleDateString(activeLocale.value === 'th' ? 'th-TH' : undefined)
 }
