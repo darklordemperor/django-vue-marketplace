@@ -73,6 +73,19 @@ class UpdateProductStatusCommand:
 
 
 @dataclass(frozen=True, slots=True)
+class EditProductCommand:
+    """Seller command to change an owned product. None leaves a field as it is."""
+
+    actor_user_id: UUID
+    product_id: UUID
+    expected_version: int
+    name: str | None = None
+    description: str | None = None
+    category_id: UUID | None = None
+    sku_prices: tuple[tuple[UUID, int], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class CheckoutSkuSnapshot:
     """Cross-module active SKU snapshot enriched with vendor name and live stock."""
 
@@ -210,6 +223,7 @@ class ProductDetailResult:
     images: tuple[ProductImageResult, ...]
     created_at: datetime
     updated_at: datetime
+    version: int
 
     @classmethod
     def from_entity(
@@ -247,4 +261,5 @@ class ProductDetailResult:
             images=image_views,
             created_at=product.created_at,
             updated_at=product.updated_at,
+            version=product.version,
         )

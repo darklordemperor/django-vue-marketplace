@@ -1,5 +1,7 @@
 """Use case: Initialize stock balance when a new SKU is created."""
 
+from uuid import UUID
+
 from apps.inventory.application.dto import ProvisionStockCommand, StockItemResult
 from apps.inventory.domain.repositories import BulkStockProvisionSpec, InventoryRepository
 from shared_kernel.domain.exceptions import ValidationDomainError
@@ -36,3 +38,13 @@ class BulkProvisionStockUseCase:
             if spec.initial_qty < 0:
                 raise ValidationDomainError("Initial stock quantity cannot be negative.")
         return self._inventory_repo.bulk_provision_stock(specs)
+
+
+class RenameStockItemsUseCase:
+    """Copies a product's new name to its stock rows, in the caller's transaction."""
+
+    def __init__(self, *, inventory_repo: InventoryRepository) -> None:
+        self._inventory_repo = inventory_repo
+
+    def execute(self, sku_ids: set[UUID], product_name: str) -> None:
+        self._inventory_repo.rename_items(sku_ids, product_name)

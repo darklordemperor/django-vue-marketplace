@@ -75,6 +75,8 @@ export interface ProductDetail {
   readonly images: readonly ProductImage[]
   readonly createdAt: string
   readonly updatedAt: string
+  /** Goes up on every edit. Send it back to prove the edit is based on the latest product. */
+  readonly version: number
 }
 
 export interface PagedProducts {
@@ -133,6 +135,15 @@ export interface CreateProductInput {
   readonly description: string
   readonly publishImmediately: boolean
   readonly skus: readonly CreateSkuVariantInput[]
+}
+
+export interface EditProductInput {
+  readonly productId: string
+  readonly version: number
+  readonly name: string
+  readonly description: string
+  readonly categoryId: string
+  readonly skus: readonly { readonly id: string; readonly priceSatang: number }[]
 }
 
 export interface CsvRowError {

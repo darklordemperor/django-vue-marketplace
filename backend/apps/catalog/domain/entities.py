@@ -65,6 +65,8 @@ class Product:
     created_at: datetime
     updated_at: datetime
     images: tuple[ProductImage, ...] = ()
+    # Goes up by one on every edit, so an edit based on an old page can be refused
+    version: int = 1
 
     @property
     def primary_image_path(self) -> str | None:

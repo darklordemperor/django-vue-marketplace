@@ -1,5 +1,6 @@
 """PostgreSQL 18 Django ORM implementation of CatalogRepository (N+1 safe)."""
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 from django.contrib.postgres.search import (
@@ -171,6 +172,42 @@ class DjangoCatalogRepository:
             raise ProductNotFoundError()
         reloaded = self._product_queryset().get(id=product.id)
         self._invalidate_facets_cache(reloaded.category.slug)
+        return CatalogMapper.product_to_domain(reloaded)
+
+    def update_product_details(
+        self,
+        *,
+        product_id: UUID,
+        expected_version: int,
+        name: str,
+        description: str,
+        category_id: UUID,
+        sku_prices: dict[UUID, int],
+    ) -> Product | None:
+        with transaction.atomic():
+            old = ProductModel.objects.select_related("category").get(id=product_id)
+            # The version is part of the UPDATE itself. Of two edits at the same moment, the
+            # second waits for the first and then matches no row.
+            saved = ProductModel.objects.filter(id=product_id, version=expected_version).update(
+                name=name,
+                description=description,
+                category_id=category_id,
+                version=models.F("version") + 1,
+                updated_at=datetime.now(UTC),
+            )
+            if not saved:
+                return None
+            for sku_id in sorted(sku_prices):
+                ProductSkuModel.objects.filter(id=sku_id, product_id=product_id).update(
+                    price_satang=sku_prices[sku_id], updated_at=datetime.now(UTC)
+                )
+            lowest = ProductSkuModel.objects.filter(product_id=product_id).aggregate(
+                price=models.Min("price_satang")
+            )["price"]
+            ProductModel.objects.filter(id=product_id).update(min_price_satang=lowest)
+            reloaded = self._product_queryset().get(id=product_id)
+            self._invalidate_facets_cache(old.category.slug)
+            self._invalidate_facets_cache(reloaded.category.slug)
         return CatalogMapper.product_to_domain(reloaded)
 
     def list_seller_products(self, store_id: UUID) -> tuple[Product, ...]:

@@ -48,6 +48,18 @@ class OrderSkuUnavailableError(ConflictDomainError):
         )
 
 
+class OrderTotalChangedError(ConflictDomainError):
+    """Raised when the total is no longer what the buyer saw on the checkout page."""
+
+    code = "order_total_changed"
+
+    def __init__(self, total_satang: int) -> None:
+        super().__init__(
+            "A price in your cart just changed. Check the new total, then order again.",
+            details={"total_satang": total_satang},
+        )
+
+
 class InvalidOrderStateTransitionError(ConflictDomainError):
     """Raised when an order or sub-order transition violates state machine rules."""
 

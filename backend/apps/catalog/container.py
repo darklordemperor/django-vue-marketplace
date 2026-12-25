@@ -13,6 +13,7 @@ from apps.catalog.application.use_cases.csv_and_flash_sales import (
     RequeueStalledCsvImportsUseCase,
     StartSellerCsvImportUseCase,
 )
+from apps.catalog.application.use_cases.edit_product import EditProductUseCase
 from apps.catalog.application.use_cases.manage_product_images import (
     DeleteProductImageUseCase,
     UploadProductImageUseCase,
@@ -70,6 +71,16 @@ class CatalogContainer:
         return CreateSellerProductUseCase(
             uow=DjangoUnitOfWork(),
             catalog_repo=DjangoCatalogRepository(),
+            vendor_port=CatalogVendorAdapter(),
+            inventory_port=CatalogInventoryAdapter(),
+        )
+
+    @staticmethod
+    def edit_product_use_case() -> EditProductUseCase:
+        return EditProductUseCase(
+            uow=DjangoUnitOfWork(),
+            catalog_repo=DjangoCatalogRepository(),
+            flash_repo=DjangoFlashSaleRepository(),
             vendor_port=CatalogVendorAdapter(),
             inventory_port=CatalogInventoryAdapter(),
         )

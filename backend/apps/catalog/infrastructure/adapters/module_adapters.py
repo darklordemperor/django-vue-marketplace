@@ -72,6 +72,9 @@ class CatalogInventoryAdapter:
             )
         )
 
+    def rename_product(self, sku_ids: set[UUID], product_name: str) -> None:
+        InventoryContainer.rename_stock_items_use_case().execute(sku_ids, product_name)
+
     def get_available_map(self, sku_ids: set[UUID]) -> dict[UUID, int]:
         return InventoryContainer.get_available_stock_map_query().execute(sku_ids)
 

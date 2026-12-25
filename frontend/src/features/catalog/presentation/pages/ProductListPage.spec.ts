@@ -134,6 +134,10 @@ class ControlledCatalogRepository implements CatalogRepository {
     throw new Error('Not used in test')
   }
 
+  async editSellerProduct(): Promise<ProductDetail> {
+    throw new Error('Not used in test')
+  }
+
   async updateSellerProductStatus(
     _productId: string,
     _status: ProductStatus,

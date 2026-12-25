@@ -2,6 +2,7 @@ import type {
   CatalogSearchFilter,
   Category,
   CreateProductInput,
+  EditProductInput,
   PagedProducts,
   ProductDetail,
   ProductStatus,
@@ -40,6 +41,22 @@ export class CreateSellerProductUseCase {
         ...sku,
         skuCode: sku.skuCode.trim().toUpperCase(),
       })),
+    })
+  }
+}
+
+export class EditSellerProductUseCase {
+  private readonly repo: CatalogRepository
+
+  constructor(repo: CatalogRepository) {
+    this.repo = repo
+  }
+
+  execute(input: EditProductInput): Promise<ProductDetail> {
+    return this.repo.editSellerProduct({
+      ...input,
+      name: input.name.trim(),
+      description: input.description.trim(),
     })
   }
 }

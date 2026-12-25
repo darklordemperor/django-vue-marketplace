@@ -624,6 +624,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/seller/products/{product_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit name, description, category, and prices of an owned product
+         * @description PATCH /api/v1/catalog/seller/products/<product_id>/ — Edit an owned product.
+         */
+        patch: operations["api_v1_catalog_seller_products_partial_update"];
+        trace?: never;
+    };
     "/api/v1/catalog/seller/products/{product_id}/images/": {
         parameters: {
             query?: never;
@@ -1846,6 +1866,12 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /** @description New price for one existing SKU variant. */
+        EditSkuPriceRequest: {
+            /** Format: uuid */
+            id: string;
+            price_satang: number;
+        };
         /** @description Input payload for POST /api/v1/auth/email/verify/. */
         EmailVerificationRequest: {
             token: string;
@@ -2038,6 +2064,16 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        /** @description Input payload for PATCH /api/v1/catalog/seller/products/<product_id>/. */
+        PatchedEditProductRequestRequest: {
+            /** @description The version you read. 409 when the product changed since. */
+            version?: number;
+            name?: string;
+            description?: string;
+            /** Format: uuid */
+            category_id?: string;
+            skus?: components["schemas"]["EditSkuPriceRequest"][];
+        };
         /** @description Input payload for PATCH /api/v1/catalog/seller/products/<product_id>/status/. */
         PatchedUpdateProductStatusRequestRequest: {
             status?: components["schemas"]["ProductStatusEnum"];
@@ -2129,6 +2165,8 @@ export interface components {
             idempotency_key: string;
             /** @default  */
             coupon_code: string;
+            /** @description The total shown to the buyer. 409 when a price or discount changed since. */
+            expected_total_satang?: number;
         };
         /** @description Wire representation of Platform Admin Control Center analytics KPIs. */
         PlatformAdminAnalyticsResponse: {
@@ -2182,6 +2220,7 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            readonly version: number;
         };
         /** @description Wire representation of a product gallery image. */
         ProductImageResponse: {
@@ -3336,6 +3375,33 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetailResponse"];
+                };
+            };
+        };
+    };
+    api_v1_catalog_seller_products_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEditProductRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEditProductRequestRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEditProductRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

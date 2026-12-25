@@ -184,9 +184,7 @@ class SendNotificationEmailUseCase:
 
     def execute(self, email_id: UUID) -> bool:
         now = datetime.now(UTC)
-        email = self._repo.claim_email(
-            email_id, now=now, next_attempt_at=now + self.FIRST_WAIT
-        )
+        email = self._repo.claim_email(email_id, now=now, next_attempt_at=now + self.FIRST_WAIT)
         if email is None:
             return False
         recipient = self._recipients.get_recipient(email.notification.recipient_user_id)
@@ -198,9 +196,7 @@ class SendNotificationEmailUseCase:
         try:
             self._mailer.send(recipient, email.notification)
         except EmailRefusedError as exc:
-            self._repo.save_email_result(
-                email_id, status=EmailStatus.FAILED, last_error=str(exc)
-            )
+            self._repo.save_email_result(email_id, status=EmailStatus.FAILED, last_error=str(exc))
             return False
         except EmailUnavailableError as exc:
             logger.warning("Email %s not sent, attempt %s: %s", email_id, email.attempts, exc)

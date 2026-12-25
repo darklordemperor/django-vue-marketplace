@@ -19,6 +19,11 @@ class PlaceOrderRequestSerializer(serializers.Serializer):
     postal_code = serializers.CharField(min_length=4, max_length=20)
     idempotency_key = serializers.CharField(min_length=6, max_length=120)
     coupon_code = serializers.CharField(required=False, allow_blank=True, max_length=40, default="")
+    expected_total_satang = serializers.IntegerField(
+        required=False,
+        min_value=0,
+        help_text="The total shown to the buyer. 409 when a price or discount changed since.",
+    )
 
 
 class CouponPreviewRequestSerializer(serializers.Serializer):

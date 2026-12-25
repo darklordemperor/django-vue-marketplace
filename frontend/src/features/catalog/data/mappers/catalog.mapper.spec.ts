@@ -33,6 +33,7 @@ describe('Phase 2 Money & CatalogMapper', () => {
         },
       ],
       created_at: '2026-12-23T06:00:00Z',
+      version: 1,
       updated_at: '2026-12-23T06:00:00Z',
     })
 

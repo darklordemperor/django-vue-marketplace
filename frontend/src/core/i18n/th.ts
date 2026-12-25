@@ -461,6 +461,12 @@ export const th = {
     'พื้นที่ทำงานเฉพาะร้านของคุณ: ดูรายได้ จัดการสินค้า สต็อก และการจัดส่ง',
   'Loading Seller Studio...': 'กำลังโหลดสตูดิโอผู้ขาย...',
   'Your Store Products ({count})': 'สินค้าของร้านคุณ ({count})',
+  'Edit': 'แก้ไข',
+  'Edit {name}': 'แก้ไข {name}',
+  'Save changes': 'บันทึก',
+  'Price of {skuCode} (THB)': 'ราคาของ {skuCode} (บาท)',
+  'Load the latest version': 'โหลดข้อมูลล่าสุด',
+  'Unable to save the product.': 'บันทึกสินค้าไม่สำเร็จ',
   'You have not created any products yet.': 'คุณยังไม่ได้สร้างสินค้า',
   '{categoryName} • From {amount} • {count} SKUs': '{categoryName} • เริ่มต้น {amount} • {count} SKU',
   Publish: 'เปิดขาย',
@@ -680,6 +686,13 @@ export const serverMessages: Readonly<Record<string, string>> = {
   'Uploaded image exceeds the 5 MB size limit.': 'รูปต้องมีขนาดไม่เกิน 5 MB',
   'Uploaded image file cannot be empty.': 'ไฟล์รูปว่างเปล่า',
   'A product can have at most {n} gallery images.': 'สินค้าหนึ่งรายการมีรูปได้ไม่เกิน {n} รูป',
+  'Someone else changed this product. Load it again, then redo your edit.':
+    'มีคนแก้ไขสินค้านี้ไปแล้ว กรุณาโหลดใหม่แล้วแก้ไขอีกครั้ง',
+  'The price of {sku} must stay above its flash sale price ({amount} satang).':
+    'ราคาของ {sku} ต้องสูงกว่าราคา Flash Sale ({amount} สตางค์)',
+  'Each variant must belong to this product, once.': 'ตัวเลือกสินค้าไม่ถูกต้องหรือซ้ำกัน',
+  'A price in your cart just changed. Check the new total, then order again.':
+    'ราคาสินค้าในตะกร้าเพิ่งเปลี่ยน กรุณาตรวจสอบยอดใหม่แล้วสั่งซื้ออีกครั้ง',
   'Stock item not found.': 'ไม่พบสต็อกสินค้า',
   'Stock adjustment delta_qty cannot be 0.': 'จำนวนที่ปรับต้องไม่เป็น 0',
   'Stock adjustment reason must be at least 3 characters.': 'เหตุผลต้องมีอย่างน้อย 3 ตัวอักษร',

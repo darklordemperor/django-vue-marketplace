@@ -58,6 +58,25 @@ class UpdateProductStatusRequestSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=[s.value for s in ProductStatus])
 
 
+class EditSkuPriceSerializer(serializers.Serializer):
+    """New price for one existing SKU variant."""
+
+    id = serializers.UUIDField()
+    price_satang = serializers.IntegerField(min_value=1)
+
+
+class EditProductRequestSerializer(serializers.Serializer):
+    """Input payload for PATCH /api/v1/catalog/seller/products/<product_id>/."""
+
+    version = serializers.IntegerField(
+        min_value=1, help_text="The version you read. 409 when the product changed since."
+    )
+    name = serializers.CharField(required=False, min_length=3, max_length=200)
+    description = serializers.CharField(required=False, allow_blank=True, max_length=5000)
+    category_id = serializers.UUIDField(required=False)
+    skus = EditSkuPriceSerializer(many=True, required=False)
+
+
 class ProductSkuResponseSerializer(serializers.Serializer):
     """Wire representation of a SKU variant with JSONB attributes and stock."""
 
@@ -162,6 +181,7 @@ class ProductDetailResponseSerializer(serializers.Serializer):
     images = ProductImageResponseSerializer(many=True, read_only=True)
     created_at = serializers.DateTimeField(read_only=True)
     updated_at = serializers.DateTimeField(read_only=True)
+    version = serializers.IntegerField(read_only=True)
 
 
 class AutocompleteSuggestionResponseSerializer(serializers.Serializer):

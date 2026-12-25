@@ -21,6 +21,7 @@ from apps.catalog.application.dto import (
     CreateSellerProductCommand,
     CreateSkuInput,
     DeleteProductImageCommand,
+    EditProductCommand,
     UpdateProductStatusCommand,
     UploadProductImageCommand,
 )
@@ -35,6 +36,7 @@ from apps.catalog.presentation.serializers import (
     CreateFlashSaleCampaignRequestSerializer,
     CreateProductRequestSerializer,
     CursorProductSummaryResponseSerializer,
+    EditProductRequestSerializer,
     FlashSaleItemResponseSerializer,
     PagedProductSummaryResponseSerializer,
     ProductDetailResponseSerializer,
@@ -336,6 +338,34 @@ class SellerProductListCreateAPIView(APIView):
             ProductDetailResponseSerializer(created).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class SellerProductEditAPIView(APIView):
+    """PATCH /api/v1/catalog/seller/products/<product_id>/ — Edit an owned product."""
+
+    permission_classes = [IsAuthenticated, IsSeller]
+
+    @extend_schema(
+        tags=["Catalog"],
+        summary="Edit name, description, category, and prices of an owned product",
+        request=EditProductRequestSerializer,
+        responses={200: ProductDetailResponseSerializer},
+    )
+    def patch(self, request: Request, product_id: UUID) -> Response:
+        serializer = EditProductRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        cmd = EditProductCommand(
+            actor_user_id=UUID(str(request.user.pk)),
+            product_id=product_id,
+            expected_version=data["version"],
+            name=data.get("name"),
+            description=data.get("description"),
+            category_id=data.get("category_id"),
+            sku_prices=tuple((sku["id"], sku["price_satang"]) for sku in data.get("skus", [])),
+        )
+        updated = CatalogContainer.edit_product_use_case().execute(cmd)
+        return Response(ProductDetailResponseSerializer(updated).data)
 
 
 class SellerProductStatusAPIView(APIView):

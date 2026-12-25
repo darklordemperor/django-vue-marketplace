@@ -875,6 +875,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProductDetailResponse'
           description: ''
+  /api/v1/catalog/seller/products/{product_id}/:
+    patch:
+      operationId: api_v1_catalog_seller_products_partial_update
+      description: PATCH /api/v1/catalog/seller/products/<product_id>/ — Edit an owned
+        product.
+      summary: Edit name, description, category, and prices of an owned product
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEditProductRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEditProductRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEditProductRequestRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetailResponse'
+          description: ''
   /api/v1/catalog/seller/products/{product_id}/images/:
     post:
       operationId: api_v1_catalog_seller_products_images_create
@@ -2865,6 +2900,19 @@ components:
       - store_id
       - store_name
       - sub_order_id
+    EditSkuPriceRequest:
+      type: object
+      description: New price for one existing SKU variant.
+      properties:
+        id:
+          type: string
+          format: uuid
+        price_satang:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - price_satang
     EmailVerificationRequest:
       type: object
       description: Input payload for POST /api/v1/auth/email/verify/.
@@ -3380,6 +3428,28 @@ components:
           maxLength: 255
       required:
       - email
+    PatchedEditProductRequestRequest:
+      type: object
+      description: Input payload for PATCH /api/v1/catalog/seller/products/<product_id>/.
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The version you read. 409 when the product changed since.
+        name:
+          type: string
+          minLength: 3
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        category_id:
+          type: string
+          format: uuid
+        skus:
+          type: array
+          items:
+            $ref: '#/components/schemas/EditSkuPriceRequest'
     PatchedUpdateProductStatusRequestRequest:
       type: object
       description: Input payload for PATCH /api/v1/catalog/seller/products/<product_id>/status/.
@@ -3618,6 +3688,11 @@ components:
           type: string
           default: ''
           maxLength: 40
+        expected_total_satang:
+          type: integer
+          minimum: 0
+          description: The total shown to the buyer. 409 when a price or discount
+            changed since.
       required:
       - address_line
       - idempotency_key
@@ -3776,6 +3851,9 @@ components:
           type: string
           format: date-time
           readOnly: true
+        version:
+          type: integer
+          readOnly: true
       required:
       - category_id
       - category_name
@@ -3793,6 +3871,7 @@ components:
       - store_name
       - store_slug
       - updated_at
+      - version
     ProductImageResponse:
       type: object
       description: Wire representation of a product gallery image.

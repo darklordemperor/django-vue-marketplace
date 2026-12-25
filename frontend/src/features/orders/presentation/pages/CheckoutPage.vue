@@ -123,11 +123,16 @@ async function handlePlaceOrder(): Promise<void> {
       postalCode: postalCode.value,
       idempotencyKey: idempotencyKey.value,
       couponCode: appliedPreview.value?.couponCode,
+      expectedTotalSatang: payableTotalSatang.value,
     })
     cartStore.resetLocalState()
     await router.push(`/orders/${created.id}`)
   } catch (err) {
     errorMessage.value = err instanceof AppError ? tMessage(err.message) : t('Checkout failed.')
+    if (err instanceof AppError && err.code === 'order_total_changed') {
+      await cartStore.loadCart()
+      if (appliedPreview.value) await handleApplyCoupon()
+    }
   } finally {
     isSubmitting.value = false
   }

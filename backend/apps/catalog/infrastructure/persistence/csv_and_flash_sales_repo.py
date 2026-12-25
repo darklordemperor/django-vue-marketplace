@@ -5,7 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Max
 
 from apps.catalog.application.use_cases.csv_and_flash_sales import (
     CsvImportJobState,
@@ -193,6 +193,18 @@ class DjangoFlashSaleRepository:
                     out[sid] = int(sale_price)
         return out
 
+    def get_highest_sale_price_map(
+        self, *, sku_ids: set[UUID], now: datetime
+    ) -> dict[UUID, int]:
+        return dict(
+            FlashSaleItemModel.objects.filter(
+                sku_id__in=sku_ids, campaign__is_active=True, campaign__ends_at__gt=now
+            )
+            .order_by()
+            .values_list("sku_id")
+            .annotate(highest=Max("sale_price_satang"))
+        )
+
     def create_campaign_with_items(
         self,
         *,
@@ -210,7 +222,13 @@ class DjangoFlashSaleRepository:
             )
             created_ids: list[UUID] = []
             for sku_id, sale_price_satang, quota_limit, per_user_limit in items:
-                sku = ProductSkuModel.objects.select_related("product").filter(id=sku_id).first()
+                # Locked, so the regular price can't drop below the sale price meanwhile
+                sku = (
+                    ProductSkuModel.objects.select_for_update(of=("self",))
+                    .select_related("product")
+                    .filter(id=sku_id)
+                    .first()
+                )
                 if sku is None:
                     raise ValidationDomainError(f"SKU '{sku_id}' was not found.")
                 if sale_price_satang >= int(sku.price_satang):

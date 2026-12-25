@@ -25,6 +25,7 @@ import {
   CreateCategoryUseCase,
   CreateSellerProductUseCase,
   SearchCatalogUseCase,
+  EditSellerProductUseCase,
   UpdateSellerProductStatusUseCase,
 } from '@/features/catalog/domain/use-cases/catalog.use-cases'
 import { InventoryRepositoryImpl } from '@/features/inventory/data/repositories/inventory.repository.impl'
@@ -73,6 +74,7 @@ export interface AppDependencies {
   readonly restoreSessionUseCase: RestoreSessionUseCase
   readonly searchCatalogUseCase: SearchCatalogUseCase
   readonly createSellerProductUseCase: CreateSellerProductUseCase
+  readonly editSellerProductUseCase: EditSellerProductUseCase
   readonly updateSellerProductStatusUseCase: UpdateSellerProductStatusUseCase
   readonly createCategoryUseCase: CreateCategoryUseCase
   readonly applyVendorStoreUseCase: ApplyVendorStoreUseCase
@@ -134,6 +136,8 @@ export function createAppDependencies(overrides?: Partial<AppDependencies>): App
       overrides?.searchCatalogUseCase ?? new SearchCatalogUseCase(catalogRepository),
     createSellerProductUseCase:
       overrides?.createSellerProductUseCase ?? new CreateSellerProductUseCase(catalogRepository),
+    editSellerProductUseCase:
+      overrides?.editSellerProductUseCase ?? new EditSellerProductUseCase(catalogRepository),
     updateSellerProductStatusUseCase:
       overrides?.updateSellerProductStatusUseCase ??
       new UpdateSellerProductStatusUseCase(catalogRepository),

@@ -5,6 +5,7 @@ import type {
   Category,
   CreateProductInput,
   CursorPagedProducts,
+  EditProductInput,
   FlashSaleItem,
   PagedProducts,
   ProductDetail,
@@ -78,6 +79,17 @@ export class CatalogRepositoryImpl implements CatalogRepository {
         initial_stock: s.initialStock,
         attributes: s.attributes,
       })),
+    })
+    return CatalogMapper.toProductDetail(dto)
+  }
+
+  async editSellerProduct(input: EditProductInput): Promise<ProductDetail> {
+    const dto = await this.api.editSellerProduct(input.productId, {
+      version: input.version,
+      name: input.name,
+      description: input.description,
+      category_id: input.categoryId,
+      skus: input.skus.map((s) => ({ id: s.id, price_satang: s.priceSatang })),
     })
     return CatalogMapper.toProductDetail(dto)
   }

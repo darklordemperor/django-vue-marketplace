@@ -111,6 +111,7 @@ export const CatalogMapper = {
       images: (dto.images ?? []).map(CatalogMapper.toImage),
       createdAt: dto.created_at,
       updatedAt: dto.updated_at,
+      version: dto.version,
     }
   },
 }

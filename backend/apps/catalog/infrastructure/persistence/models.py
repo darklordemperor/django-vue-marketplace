@@ -47,6 +47,7 @@ class ProductModel(UUIDv7TimestampedModel):
         default=ProductStatus.DRAFT.value,
     )
     min_price_satang = models.BigIntegerField()
+    version = models.PositiveIntegerField(default=1, db_default=1)
 
     class Meta:
         db_table = "products"

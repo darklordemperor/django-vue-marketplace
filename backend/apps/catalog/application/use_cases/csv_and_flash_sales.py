@@ -126,6 +126,12 @@ class FlashSaleRepositoryPort(Protocol):
         self, *, sku_ids: set[UUID], now: datetime
     ) -> dict[UUID, int]: ...
 
+    def get_highest_sale_price_map(
+        self, *, sku_ids: set[UUID], now: datetime
+    ) -> dict[UUID, int]:
+        """The highest price in any running or planned sale, per SKU."""
+        ...
+
     def create_campaign_with_items(
         self,
         *,

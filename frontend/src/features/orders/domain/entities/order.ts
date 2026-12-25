@@ -109,6 +109,8 @@ export interface PlaceOrderInput {
   readonly postalCode: string
   readonly idempotencyKey: string
   readonly couponCode?: string
+  /** The total on screen. The server refuses the order when it became different. */
+  readonly expectedTotalSatang: number
 }
 
 export type PaymentProvider = 'mock_gateway' | 'stripe'

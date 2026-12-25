@@ -139,6 +139,19 @@ class CatalogRepository(Protocol):
 
     def update_product_status(self, product: Product) -> Product: ...
 
+    def update_product_details(
+        self,
+        *,
+        product_id: UUID,
+        expected_version: int,
+        name: str,
+        description: str,
+        category_id: UUID,
+        sku_prices: dict[UUID, int],
+    ) -> Product | None:
+        """Save an edit and raise the version. None when the version is no longer current."""
+        ...
+
     def list_seller_products(self, store_id: UUID) -> tuple[Product, ...]: ...
 
     def search_active_products(

@@ -109,6 +109,8 @@ class InventoryRepository(Protocol):
 
     def get_store_stock_summary(self, store_id: UUID) -> StoreStockSummary: ...
 
+    def rename_items(self, sku_ids: set[UUID], product_name: str) -> None: ...
+
     def bulk_provision_stock(
         self,
         specs: tuple[BulkStockProvisionSpec, ...],

@@ -105,6 +105,15 @@ export interface ProductDetailResponseDto {
   images?: ProductImageResponseDto[]
   created_at: string
   updated_at: string
+  version: number
+}
+
+export interface EditProductRequestDto {
+  version: number
+  name: string
+  description: string
+  category_id: string
+  skus: Array<{ id: string; price_satang: number }>
 }
 
 export interface CreateProductRequestDto {

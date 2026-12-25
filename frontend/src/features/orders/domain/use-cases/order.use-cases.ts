@@ -24,6 +24,7 @@ export class PlaceOrderUseCase {
       postalCode: input.postalCode.trim(),
       idempotencyKey: input.idempotencyKey.trim(),
       couponCode: input.couponCode?.trim().toUpperCase() || undefined,
+      expectedTotalSatang: input.expectedTotalSatang,
     })
   }
 }

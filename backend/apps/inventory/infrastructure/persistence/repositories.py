@@ -55,6 +55,12 @@ class DjangoInventoryRepository:
             )
         return InventoryMapper.stock_to_domain(record)
 
+    def rename_items(self, sku_ids: set[UUID], product_name: str) -> None:
+        # Locked in the same order as checkout locks them, so the two can't block each other
+        locked = StockItemModel.objects.select_for_update().filter(sku_id__in=sku_ids)
+        ids = [item.id for item in locked.order_by("sku_id")]
+        StockItemModel.objects.filter(id__in=ids).update(product_name=product_name)
+
     def get_by_sku_id(self, sku_id: UUID) -> StockItem | None:
         record = StockItemModel.objects.filter(sku_id=sku_id).first()
         return InventoryMapper.stock_to_domain(record) if record is not None else None

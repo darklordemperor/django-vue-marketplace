@@ -13,7 +13,11 @@ from apps.orders.application.ports import (
     OrderInventoryPort,
 )
 from apps.orders.domain.entities import allocate_discount_across_sub_orders
-from apps.orders.domain.exceptions import EmptyCheckoutError, OrderSkuUnavailableError
+from apps.orders.domain.exceptions import (
+    EmptyCheckoutError,
+    OrderSkuUnavailableError,
+    OrderTotalChangedError,
+)
 from apps.orders.domain.repositories import (
     CouponRepository,
     NewOrderItemSpec,
@@ -153,6 +157,8 @@ class PlaceOrderUseCase:
             )
             gross_total = sum(sub.subtotal_satang for sub in sub_specs)
             total_satang = max(1, gross_total - total_discount)
+            if cmd.expected_total_satang not in (None, total_satang):
+                raise OrderTotalChangedError(total_satang)
 
             created_order = self._order_repo.create_split_order(
                 order_id=order_id,

@@ -25,6 +25,8 @@ class PlaceOrderCommand:
     postal_code: str
     idempotency_key: str
     coupon_code: str = ""
+    # What the buyer saw on the checkout page. The order is refused when it became different.
+    expected_total_satang: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

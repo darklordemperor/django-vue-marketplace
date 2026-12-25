@@ -4,6 +4,7 @@ from apps.inventory.application.use_cases.adjust_stock import AdjustSellerStockU
 from apps.inventory.application.use_cases.provision_stock import (
     BulkProvisionStockUseCase,
     ProvisionInitialStockUseCase,
+    RenameStockItemsUseCase,
 )
 from apps.inventory.application.use_cases.queries import (
     GetAvailableStockMapBySkuIdsQuery,
@@ -33,6 +34,10 @@ class InventoryContainer:
     @staticmethod
     def bulk_provision_stock_use_case() -> BulkProvisionStockUseCase:
         return BulkProvisionStockUseCase(inventory_repo=DjangoInventoryRepository())
+
+    @staticmethod
+    def rename_stock_items_use_case() -> RenameStockItemsUseCase:
+        return RenameStockItemsUseCase(inventory_repo=DjangoInventoryRepository())
 
     @staticmethod
     def adjust_seller_stock_use_case() -> AdjustSellerStockUseCase:

@@ -25,6 +25,7 @@ import SellerCsvToolsPanel from '../components/SellerCsvToolsPanel.vue'
 import SellerDisputesPanel from '../components/SellerDisputesPanel.vue'
 import SellerInventoryLedger from '../components/SellerInventoryLedger.vue'
 import SellerProductBuilder from '../components/SellerProductBuilder.vue'
+import SellerProductEditor from '../components/SellerProductEditor.vue'
 import SellerSubOrdersPanel from '../components/SellerSubOrdersPanel.vue'
 import SellerWalletPanel from '../components/SellerWalletPanel.vue'
 
@@ -36,6 +37,7 @@ const analytics = ref<SellerAnalytics | null>(null)
 const wallet = ref<SellerWalletSummary | null>(null)
 const importJobs = ref<readonly ProductImportJob[]>([])
 const disputes = ref<readonly DisputeTicket[]>([])
+const editingProductId = ref<string | null>(null)
 const isLoading = ref(true)
 
 async function reloadStudio(): Promise<void> {
@@ -73,6 +75,11 @@ async function loadSubOrdersPage(page: number): Promise<void> {
 async function toggleStatus(product: ProductDetail, next: ProductStatus): Promise<void> {
   const { updateSellerProductStatusUseCase } = getContainer()
   await updateSellerProductStatusUseCase.execute(product.id, next)
+  await reloadStudio()
+}
+
+async function finishEditing(): Promise<void> {
+  editingProductId.value = null
   await reloadStudio()
 }
 
@@ -125,37 +132,56 @@ onMounted(reloadStudio)
           <li
             v-for="prod in products"
             :key="prod.id"
-            class="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
+            class="flex flex-col gap-3 py-3"
           >
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-ink-primary">{{ prod.name }}</span>
-                <BaseBadge :variant="prod.status === 'active' ? 'success' : 'neutral'">
-                  {{ tLabel(prod.status) }}
-                </BaseBadge>
+            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-ink-primary">{{ prod.name }}</span>
+                  <BaseBadge :variant="prod.status === 'active' ? 'success' : 'neutral'">
+                    {{ tLabel(prod.status) }}
+                  </BaseBadge>
+                </div>
+                <span class="text-xs text-ink-muted">
+                  {{ t('{categoryName} • From {amount} • {count} SKUs', { categoryName: prod.categoryName, amount: formatSatangToThb(prod.minPriceSatang), count: prod.skus.length }) }}
+                </span>
               </div>
-              <span class="text-xs text-ink-muted">
-                {{ t('{categoryName} • From {amount} • {count} SKUs', { categoryName: prod.categoryName, amount: formatSatangToThb(prod.minPriceSatang), count: prod.skus.length }) }}
-              </span>
+
+              <div class="flex gap-2">
+                <BaseButton
+                  v-if="editingProductId !== prod.id"
+                  variant="secondary"
+                  size="sm"
+                  @click="editingProductId = prod.id"
+                >
+                  {{ t('Edit') }}
+                </BaseButton>
+                <BaseButton
+                  v-if="prod.status !== 'active'"
+                  size="sm"
+                  @click="toggleStatus(prod, 'active')"
+                >
+                  {{ t('Publish') }}
+                </BaseButton>
+                <BaseButton
+                  v-if="prod.status === 'active'"
+                  variant="secondary"
+                  size="sm"
+                  @click="toggleStatus(prod, 'archived')"
+                >
+                  {{ t('Archive') }}
+                </BaseButton>
+              </div>
             </div>
 
-            <div class="flex gap-2">
-              <BaseButton
-                v-if="prod.status !== 'active'"
-                size="sm"
-                @click="toggleStatus(prod, 'active')"
-              >
-                {{ t('Publish') }}
-              </BaseButton>
-              <BaseButton
-                v-if="prod.status === 'active'"
-                variant="secondary"
-                size="sm"
-                @click="toggleStatus(prod, 'archived')"
-              >
-                {{ t('Archive') }}
-              </BaseButton>
-            </div>
+            <SellerProductEditor
+              v-if="editingProductId === prod.id"
+              :product="prod"
+              :categories="categories"
+              @saved="finishEditing"
+              @cancel="editingProductId = null"
+              @reload="reloadStudio"
+            />
           </li>
         </ul>
       </BaseCard>

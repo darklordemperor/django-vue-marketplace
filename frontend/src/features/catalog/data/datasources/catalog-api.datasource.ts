@@ -5,6 +5,7 @@ import type {
   CatalogFacetsResponseDto,
   CategoryResponseDto,
   CreateProductRequestDto,
+  EditProductRequestDto,
   CursorProductSummaryResponseDto,
   PagedProductSummaryResponseDto,
   ProductDetailResponseDto,
@@ -103,6 +104,16 @@ export class CatalogApiDataSource {
   createSellerProduct(payload: CreateProductRequestDto): Promise<ProductDetailResponseDto> {
     return this.http.request<ProductDetailResponseDto>('/catalog/seller/products/', {
       method: 'POST',
+      body: payload,
+    })
+  }
+
+  editSellerProduct(
+    productId: string,
+    payload: EditProductRequestDto,
+  ): Promise<ProductDetailResponseDto> {
+    return this.http.request<ProductDetailResponseDto>(`/catalog/seller/products/${productId}/`, {
+      method: 'PATCH',
       body: payload,
     })
   }

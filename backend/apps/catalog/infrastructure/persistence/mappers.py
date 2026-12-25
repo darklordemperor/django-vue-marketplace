@@ -69,4 +69,5 @@ class CatalogMapper:
             images=images,
             created_at=record.created_at,
             updated_at=record.updated_at,
+            version=int(record.version),
         )

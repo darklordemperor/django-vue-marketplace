@@ -201,6 +201,7 @@ export class OrderRepositoryImpl implements OrderRepository {
         postal_code: input.postalCode,
         idempotency_key: input.idempotencyKey,
         ...(input.couponCode ? { coupon_code: input.couponCode } : {}),
+        expected_total_satang: input.expectedTotalSatang,
       },
     })
     return OrderMapper.toOrderDetail(dto)

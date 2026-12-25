@@ -49,3 +49,25 @@ class DuplicateSkuCodeError(ConflictDomainError):
             f"SKU code '{sku_code}' is already registered.",
             details={"sku_code": sku_code},
         )
+
+
+class ProductChangedError(ConflictDomainError):
+    """Raised when a product was edited after the seller opened it."""
+
+    code = "product_changed"
+
+    def __init__(self) -> None:
+        super().__init__("Someone else changed this product. Load it again, then redo your edit.")
+
+
+class PriceBelowFlashSaleError(ConflictDomainError):
+    """Raised when a new regular price would not be higher than a planned sale price."""
+
+    code = "price_below_flash_sale"
+
+    def __init__(self, sku_code: str, sale_price_satang: int) -> None:
+        super().__init__(
+            f"The price of {sku_code} must stay above its flash sale price "
+            f"({sale_price_satang} satang).",
+            details={"sku_code": sku_code, "sale_price_satang": sale_price_satang},
+        )

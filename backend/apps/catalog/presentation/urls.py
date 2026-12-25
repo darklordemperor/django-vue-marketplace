@@ -16,6 +16,7 @@ from apps.catalog.presentation.views import (
     PublicProductListAPIView,
     SellerCatalogCsvExportAPIView,
     SellerCsvImportListCreateAPIView,
+    SellerProductEditAPIView,
     SellerProductImageDeleteAPIView,
     SellerProductImageUploadAPIView,
     SellerProductListCreateAPIView,
@@ -56,6 +57,11 @@ urlpatterns = [
         "seller/products/",
         SellerProductListCreateAPIView.as_view(),
         name="catalog-seller-products",
+    ),
+    path(
+        "seller/products/<uuid:product_id>/",
+        SellerProductEditAPIView.as_view(),
+        name="catalog-seller-product-edit",
     ),
     path(
         "seller/products/<uuid:product_id>/status/",

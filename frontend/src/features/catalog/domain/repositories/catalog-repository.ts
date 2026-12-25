@@ -5,6 +5,7 @@ import type {
   Category,
   CreateProductInput,
   CursorPagedProducts,
+  EditProductInput,
   FlashSaleItem,
   PagedProducts,
   ProductDetail,
@@ -25,6 +26,7 @@ export interface CatalogRepository {
   getProductBySlug(slug: string): Promise<ProductDetail>
   listSellerProducts(): Promise<readonly ProductDetail[]>
   createSellerProduct(input: CreateProductInput): Promise<ProductDetail>
+  editSellerProduct(input: EditProductInput): Promise<ProductDetail>
   updateSellerProductStatus(productId: string, status: ProductStatus): Promise<ProductDetail>
   uploadProductImage(
     productId: string,
