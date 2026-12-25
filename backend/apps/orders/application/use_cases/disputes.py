@@ -310,6 +310,7 @@ class AdminResolveDisputeUseCase:
                     title=title,
                     body=body,
                     action_url=f"/orders/{resolved.order_id}",
+                    send_email=True,
                 )
             return resolved
 

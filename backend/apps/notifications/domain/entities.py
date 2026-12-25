@@ -14,6 +14,14 @@ class OutboxStatus(StrEnum):
     FAILED = "failed"
 
 
+class EmailStatus(StrEnum):
+    """Lifecycle of the email that goes with a notification."""
+
+    PENDING = "pending"
+    SENT = "sent"
+    FAILED = "failed"
+
+
 @dataclass(frozen=True, slots=True)
 class OutboxEvent:
     """Durable event written atomically inside the producing module's DB transaction."""
@@ -39,3 +47,12 @@ class Notification:
     action_url: str
     is_read: bool
     created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class NotificationEmail:
+    """An email being sent now: this attempt belongs to the caller alone."""
+
+    id: UUID
+    attempts: int
+    notification: Notification

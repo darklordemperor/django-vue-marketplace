@@ -105,6 +105,7 @@ class OrderNotificationPort(Protocol):
         title: str,
         body: str,
         action_url: str = "",
+        send_email: bool = False,
     ) -> None: ...
 
 

@@ -16,7 +16,10 @@ from prometheus_client.registry import Collector
 from redis import Redis
 from redis.exceptions import RedisError
 
-from apps.notifications.infrastructure.persistence.models import OutboxEventModel
+from apps.notifications.infrastructure.persistence.models import (
+    NotificationEmailModel,
+    OutboxEventModel,
+)
 from apps.payments.infrastructure.persistence.models import GatewayRefundModel
 
 logger = logging.getLogger(__name__)
@@ -39,6 +42,7 @@ class BackgroundWorkCollector(Collector):
 
         for name, text, model in (
             ("marketplace_outbox_events", "Notification events by status", OutboxEventModel),
+            ("marketplace_notification_emails", "Emails by status", NotificationEmailModel),
             ("marketplace_gateway_refunds", "Provider refunds by status", GatewayRefundModel),
         ):
             field = model._meta.get_field("status")

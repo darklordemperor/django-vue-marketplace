@@ -3,8 +3,17 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from apps.notifications.domain.entities import Notification, OutboxEvent, OutboxStatus
+from django.db.models import F
+
+from apps.notifications.domain.entities import (
+    EmailStatus,
+    Notification,
+    NotificationEmail,
+    OutboxEvent,
+    OutboxStatus,
+)
 from apps.notifications.infrastructure.persistence.models import (
+    NotificationEmailModel,
     NotificationModel,
     OutboxEventModel,
 )
@@ -100,6 +109,52 @@ class DjangoNotificationRepository:
             is_read=False,
         )
         return self._notif_to_domain(rec)
+
+    def create_email(self, notification_id: UUID) -> UUID:
+        email_id: UUID = NotificationEmailModel.objects.create(
+            notification_id=notification_id, next_attempt_at=datetime.now(UTC)
+        ).id
+        return email_id
+
+    def claim_email(
+        self, email_id: UUID, *, now: datetime, next_attempt_at: datetime
+    ) -> NotificationEmail | None:
+        # One UPDATE decides, so two workers can never both get the same attempt
+        claimed = NotificationEmailModel.objects.filter(
+            id=email_id, status=EmailStatus.PENDING.value, next_attempt_at__lte=now
+        ).update(attempts=F("attempts") + 1, next_attempt_at=next_attempt_at)
+        if not claimed:
+            return None
+        rec = NotificationEmailModel.objects.select_related("notification").get(id=email_id)
+        return NotificationEmail(
+            id=rec.id,
+            attempts=rec.attempts,
+            notification=self._notif_to_domain(rec.notification),
+        )
+
+    def save_email_result(
+        self,
+        email_id: UUID,
+        *,
+        status: EmailStatus,
+        next_attempt_at: datetime | None = None,
+        last_error: str = "",
+    ) -> None:
+        rec = NotificationEmailModel.objects.get(id=email_id)
+        rec.status = status.value
+        rec.last_error = last_error[:255]
+        if next_attempt_at is not None:
+            rec.next_attempt_at = next_attempt_at
+        rec.save(update_fields=["status", "last_error", "next_attempt_at", "updated_at"])
+
+    def list_due_email_ids(self, *, now: datetime, limit: int) -> tuple[UUID, ...]:
+        return tuple(
+            NotificationEmailModel.objects.filter(
+                status=EmailStatus.PENDING.value, next_attempt_at__lte=now
+            )
+            .order_by("next_attempt_at")
+            .values_list("id", flat=True)[:limit]
+        )
 
     def list_for_user(
         self,

@@ -5,8 +5,15 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from apps.notifications.application.ports import OutboxDispatcherPort
-from apps.notifications.domain.entities import Notification, OutboxStatus
+from apps.notifications.application.ports import (
+    EmailQueuePort,
+    EmailRefusedError,
+    EmailUnavailableError,
+    NotificationMailerPort,
+    OutboxDispatcherPort,
+    RecipientPort,
+)
+from apps.notifications.domain.entities import EmailStatus, Notification, OutboxStatus
 from apps.notifications.domain.repositories import NotificationRepository
 from shared_kernel.application.unit_of_work import AbstractUnitOfWork
 from shared_kernel.domain.exceptions import NotFoundDomainError
@@ -68,6 +75,7 @@ class EnqueueOutboxNotificationUseCase:
         title: str,
         body: str,
         action_url: str = "",
+        send_email: bool = False,
     ) -> UUID:
         event = self._repo.create_outbox_event(
             topic=topic,
@@ -77,6 +85,7 @@ class EnqueueOutboxNotificationUseCase:
                 "title": title,
                 "body": body,
                 "action_url": action_url,
+                "send_email": send_email,
             },
         )
         self._dispatcher.dispatch_after_commit(event.id)
@@ -91,9 +100,11 @@ class ProcessOutboxEventUseCase:
         *,
         uow: AbstractUnitOfWork,
         notification_repo: NotificationRepository,
+        email_queue: EmailQueuePort,
     ) -> None:
         self._uow = uow
         self._repo = notification_repo
+        self._email_queue = email_queue
 
     def execute(self, event_id: UUID) -> bool:
         with self._uow:
@@ -105,13 +116,15 @@ class ProcessOutboxEventUseCase:
             if not recipient_raw:
                 self._repo.mark_outbox_failed(event.id)
                 return False
-            self._repo.create_notification(
+            notification = self._repo.create_notification(
                 recipient_user_id=UUID(recipient_raw),
                 category=str(payload.get("category", "system")),
                 title=str(payload.get("title", "Marketplace Update")),
                 body=str(payload.get("body", "")),
                 action_url=str(payload.get("action_url", "")),
             )
+            if payload.get("send_email") is True:
+                self._email_queue.queue_after_commit(self._repo.create_email(notification.id))
             self._repo.mark_outbox_processed(event.id)
             return True
 
@@ -146,6 +159,81 @@ class RedeliverOutboxEventsUseCase:
                 logger.exception("Outbox event %s could not be delivered", event_id)
                 self._repo.mark_outbox_failed(event_id)
         return delivered
+
+
+class SendNotificationEmailUseCase:
+    """Sends one saved email. A mail server that is down gets about five hours to come back.
+
+    If the worker dies between sending and saving, the email goes out a second time. That is
+    better than a buyer never hearing about a payment.
+    """
+
+    MAX_ATTEMPTS = 7
+    FIRST_WAIT = timedelta(minutes=5)
+
+    def __init__(
+        self,
+        *,
+        notification_repo: NotificationRepository,
+        recipients: RecipientPort,
+        mailer: NotificationMailerPort,
+    ) -> None:
+        self._repo = notification_repo
+        self._recipients = recipients
+        self._mailer = mailer
+
+    def execute(self, email_id: UUID) -> bool:
+        now = datetime.now(UTC)
+        email = self._repo.claim_email(
+            email_id, now=now, next_attempt_at=now + self.FIRST_WAIT
+        )
+        if email is None:
+            return False
+        recipient = self._recipients.get_recipient(email.notification.recipient_user_id)
+        if recipient is None:
+            self._repo.save_email_result(
+                email_id, status=EmailStatus.FAILED, last_error="No active account"
+            )
+            return False
+        try:
+            self._mailer.send(recipient, email.notification)
+        except EmailRefusedError as exc:
+            self._repo.save_email_result(
+                email_id, status=EmailStatus.FAILED, last_error=str(exc)
+            )
+            return False
+        except EmailUnavailableError as exc:
+            logger.warning("Email %s not sent, attempt %s: %s", email_id, email.attempts, exc)
+            give_up = email.attempts >= self.MAX_ATTEMPTS
+            self._repo.save_email_result(
+                email_id,
+                status=EmailStatus.FAILED if give_up else EmailStatus.PENDING,
+                # 5, 10, 20, 40, 80, 160 minutes
+                next_attempt_at=now + self.FIRST_WAIT * 2 ** (email.attempts - 1),
+                last_error=str(exc),
+            )
+            return False
+        self._repo.save_email_result(email_id, status=EmailStatus.SENT)
+        return True
+
+
+class RetryUnsentEmailsUseCase:
+    """Sends emails whose first attempt was lost or failed."""
+
+    BATCH_LIMIT = 100
+
+    def __init__(
+        self,
+        *,
+        notification_repo: NotificationRepository,
+        send_email: SendNotificationEmailUseCase,
+    ) -> None:
+        self._repo = notification_repo
+        self._send_email = send_email
+
+    def execute(self) -> int:
+        due = self._repo.list_due_email_ids(now=datetime.now(UTC), limit=self.BATCH_LIMIT)
+        return sum(self._send_email.execute(email_id) for email_id in due)
 
 
 class ListUserNotificationsQuery:

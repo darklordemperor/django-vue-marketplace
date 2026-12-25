@@ -168,6 +168,7 @@ class OrderNotificationAdapter:
         title: str,
         body: str,
         action_url: str = "",
+        send_email: bool = False,
     ) -> None:
         from apps.notifications.container import NotificationsContainer
 
@@ -178,6 +179,7 @@ class OrderNotificationAdapter:
             title=title,
             body=body,
             action_url=action_url,
+            send_email=send_email,
         )
 
 

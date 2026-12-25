@@ -247,6 +247,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "catalog.requeue_stalled_csv_imports",
         **_SWEEP_EVERY_MINUTE,
     },
+    "retry-unsent-emails-every-60s": {
+        "task": "notifications.retry_unsent_emails",
+        **_SWEEP_EVERY_MINUTE,
+    },
     "delete-expired-sign-ins-nightly": {
         "task": "accounts.delete_expired_sign_ins",
         "schedule": crontab(hour=20, minute=10),  # 03:10 in Thailand

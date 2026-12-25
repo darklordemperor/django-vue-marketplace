@@ -4,7 +4,12 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from apps.notifications.domain.entities import Notification, OutboxEvent
+from apps.notifications.domain.entities import (
+    EmailStatus,
+    Notification,
+    NotificationEmail,
+    OutboxEvent,
+)
 
 
 class NotificationRepository(Protocol):
@@ -36,6 +41,25 @@ class NotificationRepository(Protocol):
         body: str,
         action_url: str,
     ) -> Notification: ...
+
+    def create_email(self, notification_id: UUID) -> UUID: ...
+
+    def claim_email(
+        self, email_id: UUID, *, now: datetime, next_attempt_at: datetime
+    ) -> NotificationEmail | None:
+        """Reserve one attempt. None when it is not due, finished, or taken by another worker."""
+        ...
+
+    def save_email_result(
+        self,
+        email_id: UUID,
+        *,
+        status: EmailStatus,
+        next_attempt_at: datetime | None = None,
+        last_error: str = "",
+    ) -> None: ...
+
+    def list_due_email_ids(self, *, now: datetime, limit: int) -> tuple[UUID, ...]: ...
 
     def list_for_user(
         self,

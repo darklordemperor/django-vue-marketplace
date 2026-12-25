@@ -7,11 +7,17 @@ from apps.notifications.application.use_cases import (
     MarkNotificationReadUseCase,
     ProcessOutboxEventUseCase,
     RedeliverOutboxEventsUseCase,
+    RetryUnsentEmailsUseCase,
+    SendNotificationEmailUseCase,
 )
+from apps.notifications.infrastructure.adapters.accounts_adapter import (
+    NotificationRecipientAdapter,
+)
+from apps.notifications.infrastructure.mailer import DjangoNotificationMailer
 from apps.notifications.infrastructure.persistence.repositories import (
     DjangoNotificationRepository,
 )
-from apps.notifications.infrastructure.tasks import TransactionalOutboxDispatcher
+from apps.notifications.infrastructure.tasks import CeleryEmailQueue, TransactionalOutboxDispatcher
 from shared_kernel.infrastructure.unit_of_work import DjangoUnitOfWork
 
 
@@ -30,6 +36,22 @@ class NotificationsContainer:
         return ProcessOutboxEventUseCase(
             uow=DjangoUnitOfWork(),
             notification_repo=DjangoNotificationRepository(),
+            email_queue=CeleryEmailQueue(),
+        )
+
+    @staticmethod
+    def send_notification_email_use_case() -> SendNotificationEmailUseCase:
+        return SendNotificationEmailUseCase(
+            notification_repo=DjangoNotificationRepository(),
+            recipients=NotificationRecipientAdapter(),
+            mailer=DjangoNotificationMailer(),
+        )
+
+    @staticmethod
+    def retry_unsent_emails_use_case() -> RetryUnsentEmailsUseCase:
+        return RetryUnsentEmailsUseCase(
+            notification_repo=DjangoNotificationRepository(),
+            send_email=NotificationsContainer.send_notification_email_use_case(),
         )
 
     @staticmethod

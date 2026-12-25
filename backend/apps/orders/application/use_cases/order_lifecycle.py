@@ -100,6 +100,7 @@ class MarkOrderPaidUseCase:
                 title=f"Payment confirmed for {updated.order_number}",
                 body="Your order is paid and sellers have started preparing your shipments.",
                 action_url=f"/orders/{updated.id}",
+                send_email=True,
             )
         return OrderDetailResult.from_entity(updated)
 
@@ -198,6 +199,7 @@ class AdvanceSubOrderFulfillmentUseCase:
                         else f"Shipment from {saved.store_name} moved to {status_label}."
                     ),
                     action_url=f"/orders/{saved.order_id}",
+                    send_email=saved.fulfillment_status == FulfillmentStatus.SHIPPED,
                 )
 
         return SellerSubOrderResult.from_entity(saved)

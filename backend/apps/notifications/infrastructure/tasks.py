@@ -27,6 +27,32 @@ def redeliver_outbox_events_task() -> int:
     return NotificationsContainer.redeliver_outbox_events_use_case().execute()
 
 
+@shared_task(name="notifications.send_notification_email")
+def send_notification_email_task(email_id: str) -> bool:
+    from apps.notifications.container import NotificationsContainer
+
+    return NotificationsContainer.send_notification_email_use_case().execute(UUID(email_id))
+
+
+@shared_task(name="notifications.retry_unsent_emails")
+def retry_unsent_emails_task() -> int:
+    """Periodic task sending emails whose first attempt was lost or failed."""
+    from apps.notifications.container import NotificationsContainer
+
+    return NotificationsContainer.retry_unsent_emails_use_case().execute()
+
+
+class CeleryEmailQueue:
+    """EmailQueuePort backed by Celery."""
+
+    def queue_after_commit(self, email_id: UUID) -> None:
+        # If this step is lost, retry_unsent_emails_task finds the saved email
+        transaction.on_commit(
+            lambda: enqueue_or_leave_for_sweeper(send_notification_email_task, str(email_id)),
+            robust=True,
+        )
+
+
 @shared_task(name="notifications.delete_old_outbox_events")
 def delete_old_outbox_events_task(keep_days: int = 30) -> int:
     """Nightly: delete delivered events. Failed ones stay for a person to look at."""
