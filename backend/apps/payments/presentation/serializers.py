@@ -2,7 +2,11 @@
 
 from rest_framework import serializers
 
-from apps.payments.domain.value_objects import MockPaymentOutcome, PaymentStatus
+from apps.payments.domain.value_objects import (
+    MockPaymentOutcome,
+    PaymentProvider,
+    PaymentStatus,
+)
 
 
 class ProcessMockPaymentRequestSerializer(serializers.Serializer):
@@ -14,6 +18,30 @@ class ProcessMockPaymentRequestSerializer(serializers.Serializer):
         choices=[o.value for o in MockPaymentOutcome],
         default=MockPaymentOutcome.SUCCEED.value,
     )
+
+
+class PaymentConfigResponseSerializer(serializers.Serializer):
+    """Tells the frontend which payment buttons to show."""
+
+    provider = serializers.ChoiceField(choices=[p.value for p in PaymentProvider])
+
+
+class StartCheckoutRequestSerializer(serializers.Serializer):
+    """Input payload for POST /api/v1/payments/checkout-sessions/."""
+
+    order_id = serializers.UUIDField()
+
+
+class StartCheckoutResponseSerializer(serializers.Serializer):
+    """Address of the provider's payment page."""
+
+    redirect_url = serializers.URLField()
+
+
+class ConfirmCheckoutRequestSerializer(serializers.Serializer):
+    """Input payload for POST /api/v1/payments/checkout-sessions/confirm/."""
+
+    checkout_id = serializers.CharField(max_length=255)
 
 
 class PaymentTransactionResponseSerializer(serializers.Serializer):

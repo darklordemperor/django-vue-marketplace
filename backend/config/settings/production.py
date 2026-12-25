@@ -36,6 +36,14 @@ FRONTEND_BASE_URL = _required("FRONTEND_BASE_URL").rstrip("/")
 _required("EMAIL_HOST")
 DEFAULT_FROM_EMAIL = _required("DEFAULT_FROM_EMAIL")
 
+if _required("PAYMENT_PROVIDER") == "stripe":
+    _required("STRIPE_WEBHOOK_SECRET")
+elif not env_bool("ALLOW_SIMULATED_PAYMENTS", default=False):
+    raise ImproperlyConfigured(
+        "Simulated payments let anyone mark an order as paid. Set PAYMENT_PROVIDER=stripe, or "
+        "ALLOW_SIMULATED_PAYMENTS=true for a demo."
+    )
+
 DATABASES["default"]["PASSWORD"] = _required("POSTGRES_PASSWORD")
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 

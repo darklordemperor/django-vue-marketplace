@@ -11,6 +11,7 @@ import type {
   OrderDetail,
   OrderItem,
   Page,
+  PaymentProvider,
   PaymentTransaction,
   PlaceOrderInput,
   PlatformAdminAnalytics,
@@ -26,7 +27,9 @@ import type {
   OrderDetailResponseDto,
   OrderItemResponseDto,
   PageResponseDto,
+  PaymentConfigResponseDto,
   PaymentTransactionResponseDto,
+  StartCheckoutResponseDto,
   PlatformAdminAnalyticsResponseDto,
   SellerAnalyticsResponseDto,
   SellerSubOrderResponseDto,
@@ -301,6 +304,28 @@ export class OrderRepositoryImpl implements OrderRepository {
       },
     })
     return OrderMapper.toPayment(dto)
+  }
+
+  async getPaymentProvider(): Promise<PaymentProvider> {
+    const dto = await this.http.request<PaymentConfigResponseDto>('/payments/config/', {
+      skipAuth: true,
+    })
+    return dto.provider
+  }
+
+  async startCheckout(orderId: string): Promise<string> {
+    const dto = await this.http.request<StartCheckoutResponseDto>('/payments/checkout-sessions/', {
+      method: 'POST',
+      body: { order_id: orderId },
+    })
+    return dto.redirect_url
+  }
+
+  async confirmCheckout(checkoutId: string): Promise<void> {
+    await this.http.request<void>('/payments/checkout-sessions/confirm/', {
+      method: 'POST',
+      body: { checkout_id: checkoutId },
+    })
   }
 
   async listOrderPayments(orderId: string): Promise<readonly PaymentTransaction[]> {

@@ -1,25 +1,25 @@
 """Password reset and email confirmation through emailed links."""
 
 import re
-from collections.abc import Callable
-from contextlib import AbstractContextManager
 from datetime import timedelta
 from typing import Any
 
 import pytest
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core import mail
+from pytest_django import DjangoCaptureOnCommitCallbacks
 from rest_framework.test import APIClient
 
 from apps.accounts.infrastructure.persistence.models import UserModel
 
 EMAIL = "mali@w6.local"
 OLD, NEW = "First-Password-2026", "Second-Password-2026"
-CaptureOnCommit = Callable[..., AbstractContextManager[Any]]
 
 
 @pytest.fixture
-def signed_up(db: None, django_capture_on_commit_callbacks: CaptureOnCommit) -> dict[str, Any]:
+def signed_up(
+    db: None, django_capture_on_commit_callbacks: DjangoCaptureOnCommitCallbacks
+) -> dict[str, Any]:
     with django_capture_on_commit_callbacks(execute=True):
         res = APIClient().post(
             "/api/v1/auth/register/",

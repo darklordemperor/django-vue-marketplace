@@ -4,7 +4,8 @@ from uuid import UUID
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.authentication import BaseAuthentication
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -18,8 +19,12 @@ from apps.payments.application.dto import (
 from apps.payments.container import PaymentsContainer
 from apps.payments.domain.value_objects import MockPaymentOutcome
 from apps.payments.presentation.serializers import (
+    ConfirmCheckoutRequestSerializer,
+    PaymentConfigResponseSerializer,
     PaymentTransactionResponseSerializer,
     ProcessMockPaymentRequestSerializer,
+    StartCheckoutRequestSerializer,
+    StartCheckoutResponseSerializer,
 )
 
 
@@ -53,6 +58,81 @@ class ProcessMockPaymentAPIView(APIView):
             PaymentTransactionResponseSerializer(tx).data,
             status=status.HTTP_200_OK,
         )
+
+
+class PaymentConfigAPIView(APIView):
+    """GET /api/v1/payments/config/ — Which payment provider is in use."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[type[BaseAuthentication]] = []
+
+    @extend_schema(
+        tags=["Payments"],
+        summary="Which payment provider this installation uses",
+        responses={200: PaymentConfigResponseSerializer},
+    )
+    def get(self, request: Request) -> Response:
+        return Response({"provider": PaymentsContainer.payment_provider().value})
+
+
+class StartCheckoutAPIView(APIView):
+    """POST /api/v1/payments/checkout-sessions/ — Open the provider's payment page."""
+
+    permission_classes = [IsAuthenticated, IsCustomer]
+    throttle_scope = "payment"
+
+    @extend_schema(
+        tags=["Payments"],
+        summary="Open the payment provider's hosted page for an unpaid order",
+        request=StartCheckoutRequestSerializer,
+        responses={200: StartCheckoutResponseSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = StartCheckoutRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        redirect_url = PaymentsContainer.start_gateway_checkout_use_case().execute(
+            buyer_user_id=UUID(str(request.user.pk)),
+            order_id=serializer.validated_data["order_id"],
+        )
+        return Response({"redirect_url": redirect_url})
+
+
+class ConfirmCheckoutAPIView(APIView):
+    """POST /api/v1/payments/checkout-sessions/confirm/ — Buyer is back from the payment page."""
+
+    permission_classes = [IsAuthenticated, IsCustomer]
+    throttle_scope = "payment"
+
+    @extend_schema(
+        tags=["Payments"],
+        summary="Ask the provider whether a checkout was paid and update the order",
+        request=ConfirmCheckoutRequestSerializer,
+        responses={204: None},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = ConfirmCheckoutRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        PaymentsContainer.record_gateway_payment_use_case().from_return_page(
+            buyer_user_id=UUID(str(request.user.pk)),
+            checkout_id=serializer.validated_data["checkout_id"],
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class StripeWebhookAPIView(APIView):
+    """POST /api/v1/payments/webhooks/stripe/ — Signed events sent by Stripe."""
+
+    # Stripe proves who it is with the signature, not with a login
+    permission_classes = [AllowAny]
+    authentication_classes: list[type[BaseAuthentication]] = []
+
+    @extend_schema(exclude=True)
+    def post(self, request: Request) -> Response:
+        PaymentsContainer.record_gateway_payment_use_case().from_webhook(
+            payload=request.body,
+            signature=request.headers.get("Stripe-Signature", ""),
+        )
+        return Response(status=status.HTTP_200_OK)
 
 
 class OrderPaymentHistoryAPIView(APIView):

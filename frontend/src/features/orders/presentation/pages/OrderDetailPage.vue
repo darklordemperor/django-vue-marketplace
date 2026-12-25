@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
@@ -13,14 +13,18 @@ import type {
   DisputeTicket,
   MockPaymentOutcome,
   OrderDetail,
+  PaymentProvider,
   PaymentTransaction,
   SellerSubOrder,
 } from '../../domain/entities/order'
 
 const route = useRoute()
+const router = useRouter()
 
 const order = ref<OrderDetail | null>(null)
 const payments = ref<readonly PaymentTransaction[]>([])
+const paymentProvider = ref<PaymentProvider | null>(null)
+const noticeMessage = ref<string | null>(null)
 const disputes = ref<readonly DisputeTicket[]>([])
 const cancelTargetSub = ref<SellerSubOrder | null>(null)
 const disputeTargetSub = ref<SellerSubOrder | null>(null)
@@ -100,6 +104,38 @@ async function handleMockPayment(outcome: MockPaymentOutcome): Promise<void> {
   }
 }
 
+async function handleGoToCheckout(): Promise<void> {
+  if (!order.value) return
+  isActing.value = true
+  errorMessage.value = null
+  try {
+    window.location.assign(await getContainer().orderRepository.startCheckout(order.value.id))
+  } catch (err) {
+    errorMessage.value =
+      err instanceof AppError ? err.message : 'Unable to open the payment page.'
+    isActing.value = false
+  }
+}
+
+/** Runs when the buyer comes back from the payment provider's page. */
+async function confirmReturnFromCheckout(): Promise<void> {
+  const checkoutId = route.query.checkout_id
+  if (typeof checkoutId !== 'string') return
+  try {
+    await getContainer().orderRepository.confirmCheckout(checkoutId)
+    await reloadOrder()
+    if (order.value?.status === 'pending_payment') {
+      noticeMessage.value = 'Your payment is still being processed. Refresh this page in a moment.'
+    }
+    await router.replace({ query: {} })
+  } catch (err) {
+    errorMessage.value =
+      err instanceof AppError
+        ? err.message
+        : 'We could not check your payment yet. Refresh this page in a moment.'
+  }
+}
+
 async function handleCancelUnpaid(): Promise<void> {
   if (!order.value) return
   isActing.value = true
@@ -149,11 +185,15 @@ onMounted(async () => {
   isLoading.value = true
   try {
     await reloadOrder()
+    if (order.value?.status === 'pending_payment') {
+      paymentProvider.value = await getContainer().orderRepository.getPaymentProvider()
+    }
   } catch (err) {
     errorMessage.value = err instanceof AppError ? err.message : 'Order not found.'
   } finally {
     isLoading.value = false
   }
+  await confirmReturnFromCheckout()
 })
 </script>
 
@@ -175,6 +215,14 @@ onMounted(async () => {
       class="rounded-control bg-status-danger-bg px-4 py-3 text-sm font-medium text-status-danger-fg"
     >
       {{ errorMessage }}
+    </div>
+
+    <div
+      v-if="noticeMessage"
+      role="status"
+      class="rounded-control bg-status-warning-bg px-4 py-3 text-sm font-medium text-status-warning-fg"
+    >
+      {{ noticeMessage }}
     </div>
 
     <template v-if="order">
@@ -216,16 +264,25 @@ onMounted(async () => {
           v-if="order.status === 'pending_payment'"
           class="mt-5 flex flex-wrap items-center gap-3 border-t border-line-subtle pt-4"
         >
-          <BaseButton :loading="isActing" @click="handleMockPayment('succeed')">
-            Pay Now (Mock Succeed &amp; Commit Stock)
-          </BaseButton>
           <BaseButton
-            variant="secondary"
+            v-if="paymentProvider === 'stripe'"
             :loading="isActing"
-            @click="handleMockPayment('fail')"
+            @click="handleGoToCheckout"
           >
-            Simulate Card Decline
+            Pay by Card
           </BaseButton>
+          <template v-else-if="paymentProvider === 'mock_gateway'">
+            <BaseButton :loading="isActing" @click="handleMockPayment('succeed')">
+              Pay Now (Mock Succeed &amp; Commit Stock)
+            </BaseButton>
+            <BaseButton
+              variant="secondary"
+              :loading="isActing"
+              @click="handleMockPayment('fail')"
+            >
+              Simulate Card Decline
+            </BaseButton>
+          </template>
           <BaseButton variant="danger" :loading="isActing" @click="handleCancelUnpaid">
             Cancel Full Order
           </BaseButton>

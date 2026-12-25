@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from uuid import UUID
 
-from apps.payments.domain.value_objects import PaymentStatus
+from apps.payments.domain.value_objects import GatewayRefundStatus, PaymentStatus
 from shared_kernel.domain.exceptions import ConflictDomainError
 
 
@@ -32,3 +32,15 @@ class PaymentTransaction:
                 f"Cannot refund payment in status '{self.status.value}'."
             )
         return replace(self, status=PaymentStatus.REFUNDED)
+
+
+@dataclass(frozen=True, slots=True)
+class GatewayRefund:
+    """Money that still has to be, or already was, sent back through the payment provider."""
+
+    id: UUID
+    payment_reference: str
+    amount_satang: int
+    idempotency_key: str
+    status: GatewayRefundStatus
+    created_at: datetime

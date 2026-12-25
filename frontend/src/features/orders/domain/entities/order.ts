@@ -111,6 +111,8 @@ export interface PlaceOrderInput {
   readonly couponCode?: string
 }
 
+export type PaymentProvider = 'mock_gateway' | 'stripe'
+
 export interface PaymentTransaction {
   readonly id: string
   readonly orderId: string

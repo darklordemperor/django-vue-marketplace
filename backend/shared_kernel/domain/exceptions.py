@@ -46,6 +46,12 @@ class NotFoundDomainError(DomainError):
     code = "not_found"
 
 
+class ExternalServiceDomainError(DomainError):
+    """Raised when a service this feature depends on is unreachable or refuses the request."""
+
+    code = "external_service_error"
+
+
 class ConflictDomainError(DomainError):
     """Raised on duplicate uniqueness, version conflict, or insufficient stock."""
 

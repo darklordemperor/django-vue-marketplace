@@ -254,8 +254,13 @@ class GetOrderForPaymentQuery:
         *,
         order_id: UUID,
         buyer_user_id: UUID | None = None,
+        for_update: bool = False,
     ) -> OrderDetailResult:
-        order = self._order_repo.get_by_id(order_id)
+        order = (
+            self._order_repo.get_for_update(order_id)
+            if for_update
+            else self._order_repo.get_by_id(order_id)
+        )
         if order is None:
             raise OrderNotFoundError()
         if buyer_user_id is not None:

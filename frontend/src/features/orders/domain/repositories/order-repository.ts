@@ -8,6 +8,7 @@ import type {
   MockPaymentOutcome,
   OrderDetail,
   Page,
+  PaymentProvider,
   PaymentTransaction,
   PlaceOrderInput,
   PlatformAdminAnalytics,
@@ -35,6 +36,11 @@ export interface OrderRepository {
     idempotencyKey: string
     simulateOutcome: MockPaymentOutcome
   }): Promise<PaymentTransaction>
+  getPaymentProvider(): Promise<PaymentProvider>
+  /** Returns the address of the provider's payment page. */
+  startCheckout(orderId: string): Promise<string>
+  /** Asks the provider whether a checkout was paid, then updates the order. */
+  confirmCheckout(checkoutId: string): Promise<void>
   listOrderPayments(orderId: string): Promise<readonly PaymentTransaction[]>
   refundOrderPayment(orderId: string): Promise<PaymentTransaction>
   getSellerAnalytics(): Promise<SellerAnalytics>

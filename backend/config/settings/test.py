@@ -4,6 +4,7 @@ from config.settings.base import *  # noqa: F403
 from config.settings.base import REST_FRAMEWORK
 
 DEBUG = False
+PAYMENT_PROVIDER = "mock_gateway"
 SECRET_KEY = "insecure-test-key-used-only-by-the-test-suite-0123456789"
 # Off by default because the suite signs in far more often than a person; tests that cover
 # rate limiting switch on the one they need

@@ -87,6 +87,14 @@ export interface PageResponseDto<TDto> {
   total_pages: number
 }
 
+export interface PaymentConfigResponseDto {
+  provider: 'mock_gateway' | 'stripe'
+}
+
+export interface StartCheckoutResponseDto {
+  redirect_url: string
+}
+
 export interface PaymentTransactionResponseDto {
   id: string
   order_id: string

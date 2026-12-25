@@ -10,6 +10,7 @@ from shared_kernel.domain.exceptions import (
     AuthenticationDomainError,
     ConflictDomainError,
     DomainError,
+    ExternalServiceDomainError,
     NotFoundDomainError,
     PermissionDeniedDomainError,
     ValidationDomainError,
@@ -21,6 +22,7 @@ DOMAIN_STATUS_MAP: list[tuple[type[DomainError], int]] = [
     (PermissionDeniedDomainError, status.HTTP_403_FORBIDDEN),
     (NotFoundDomainError, status.HTTP_404_NOT_FOUND),
     (ConflictDomainError, status.HTTP_409_CONFLICT),
+    (ExternalServiceDomainError, status.HTTP_502_BAD_GATEWAY),
 ]
 
 

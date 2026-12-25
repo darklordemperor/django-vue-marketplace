@@ -102,6 +102,8 @@ GOOD_ENV = {
     "POSTGRES_PASSWORD": "a-real-password",
     "FRONTEND_BASE_URL": "https://shop.example.com",
     "EMAIL_HOST": "smtp.example.com",
+    "PAYMENT_PROVIDER": "mock_gateway",
+    "ALLOW_SIMULATED_PAYMENTS": "true",
     "DEFAULT_FROM_EMAIL": "shop@example.com",
 }
 
@@ -114,6 +116,9 @@ GOOD_ENV = {
         ({"DJANGO_SECRET_KEY": "short"}, "DJANGO_SECRET_KEY"),
         ({"DJANGO_ALLOWED_HOSTS": ""}, "DJANGO_ALLOWED_HOSTS"),
         ({"POSTGRES_PASSWORD": "change_me_local_dev_only"}, "POSTGRES_PASSWORD"),
+        ({"ALLOW_SIMULATED_PAYMENTS": ""}, "Simulated payments"),
+        ({"PAYMENT_PROVIDER": "stripe", "STRIPE_SECRET_KEY": "sk_live_x"}, "test key"),
+        ({"PAYMENT_PROVIDER": "stripe", "STRIPE_SECRET_KEY": "sk_test_x"}, "WEBHOOK_SECRET"),
     ],
 )
 def test_production_settings_refuse_missing_or_example_values(

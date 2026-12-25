@@ -8,6 +8,7 @@ from apps.payments.application.dto import (
     ProcessMockPaymentCommand,
     RefundOrderPaymentCommand,
 )
+from apps.payments.application.money_back import GatewayMoneyBack, new_refund_reference
 from apps.payments.application.ports import PaymentOrderPort
 from apps.payments.domain.exceptions import (
     DuplicatePaymentIdempotencyMismatchError,
@@ -15,7 +16,11 @@ from apps.payments.domain.exceptions import (
     PaymentNotFoundError,
 )
 from apps.payments.domain.repositories import PaymentRepository
-from apps.payments.domain.value_objects import MockPaymentOutcome, PaymentStatus
+from apps.payments.domain.value_objects import (
+    MockPaymentOutcome,
+    PaymentProvider,
+    PaymentStatus,
+)
 from shared_kernel.application.unit_of_work import AbstractUnitOfWork
 from shared_kernel.domain.exceptions import ValidationDomainError
 
@@ -40,6 +45,12 @@ class ProcessMockPaymentUseCase:
             raise ValidationDomainError("idempotency_key must be 6-120 characters.")
 
         with self._uow:
+            # Locked first, so a repeated request waits and then finds the first one's result
+            order_snap = self._order_port.get_order_snapshot(
+                order_id=cmd.order_id,
+                buyer_user_id=cmd.buyer_user_id,
+                for_update=True,
+            )
             existing = self._payment_repo.get_by_idempotency_key(cleaned_key)
             if existing is not None:
                 if (
@@ -49,10 +60,6 @@ class ProcessMockPaymentUseCase:
                     raise DuplicatePaymentIdempotencyMismatchError()
                 return PaymentTransactionResult.from_entity(existing)
 
-            order_snap = self._order_port.get_order_snapshot(
-                order_id=cmd.order_id,
-                buyer_user_id=cmd.buyer_user_id,
-            )
             if order_snap.status != "pending_payment":
                 raise OrderNotPayableError(
                     f"Order {order_snap.order_number} is currently '{order_snap.status}' "
@@ -99,10 +106,12 @@ class RefundOrderPaymentUseCase:
         uow: AbstractUnitOfWork,
         payment_repo: PaymentRepository,
         order_port: PaymentOrderPort,
+        money_back: GatewayMoneyBack,
     ) -> None:
         self._uow = uow
         self._payment_repo = payment_repo
         self._order_port = order_port
+        self._money_back = money_back
 
     def execute(self, cmd: RefundOrderPaymentCommand) -> PaymentTransactionResult:
         buyer_check = cmd.actor_user_id if cmd.enforce_buyer_ownership else None
@@ -127,6 +136,7 @@ class RefundOrderPaymentUseCase:
             )
             if already_refunded == 0:
                 refunded_tx = self._payment_repo.save_status(tx.mark_refunded())
+                self._money_back.send(tx, tx.amount_satang, f"full-refund:{tx.id}")
             else:
                 refunded_tx = self._payment_repo.create_transaction(
                     order_id=tx.order_id,
@@ -134,11 +144,12 @@ class RefundOrderPaymentUseCase:
                     amount_satang=tx.amount_satang - already_refunded,
                     currency=tx.currency,
                     provider=tx.provider,
-                    provider_reference=f"MOCKREF-{uuid.uuid7().hex[-10:].upper()}",
+                    provider_reference=new_refund_reference(tx.provider),
                     idempotency_key=f"remaining-refund:{tx.id}",
                     status=PaymentStatus.REFUNDED,
                     failure_reason="Refund of the remaining balance after partial refunds",
                 )
+                self._money_back.send(tx, refunded_tx.amount_satang, refunded_tx.idempotency_key)
 
         return PaymentTransactionResult.from_entity(refunded_tx)
 
@@ -169,8 +180,9 @@ class ListOrderPaymentsQuery:
 class IssueSubOrderPartialRefundUseCase:
     """Records an idempotent partial refund transaction for a single cancelled SellerSubOrder."""
 
-    def __init__(self, *, payment_repo: PaymentRepository) -> None:
+    def __init__(self, *, payment_repo: PaymentRepository, money_back: GatewayMoneyBack) -> None:
         self._payment_repo = payment_repo
+        self._money_back = money_back
 
     def execute(
         self,
@@ -186,16 +198,26 @@ class IssueSubOrderPartialRefundUseCase:
         if existing is not None:
             return PaymentTransactionResult.from_entity(existing)
 
-        ref_code = f"MOCKREF-{uuid.uuid7().hex[-10:].upper()}"
+        paid = next(
+            (
+                t
+                for t in self._payment_repo.list_for_order(order_id)
+                if t.status == PaymentStatus.SUCCEEDED
+            ),
+            None,
+        )
+        provider = paid.provider if paid is not None else PaymentProvider.MOCK.value
         refund_tx = self._payment_repo.create_transaction(
             order_id=order_id,
             buyer_user_id=buyer_user_id,
             amount_satang=max(1, amount_satang),
             currency=currency,
-            provider="mock_gateway",
-            provider_reference=ref_code,
+            provider=provider,
+            provider_reference=new_refund_reference(provider),
             idempotency_key=idem_key,
             status=PaymentStatus.REFUNDED,
             failure_reason=f"Partial refund for cancelled sub-order {sub_order_id}",
         )
+        if paid is not None:
+            self._money_back.send(paid, refund_tx.amount_satang, idem_key)
         return PaymentTransactionResult.from_entity(refund_tx)

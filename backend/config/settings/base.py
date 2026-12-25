@@ -5,6 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -224,11 +225,23 @@ CELERY_BEAT_SCHEDULE = {
         "task": "notifications.redeliver_outbox_events",
         **_SWEEP_EVERY_MINUTE,
     },
+    "retry-unsent-refunds-every-60s": {
+        "task": "payments.retry_unsent_refunds",
+        **_SWEEP_EVERY_MINUTE,
+    },
     "requeue-stalled-csv-imports-every-60s": {
         "task": "catalog.requeue_stalled_csv_imports",
         **_SWEEP_EVERY_MINUTE,
     },
 }
+
+# "mock_gateway" lets the buyer choose the result; "stripe" uses Stripe's test mode
+PAYMENT_PROVIDER = os.getenv("PAYMENT_PROVIDER", "mock_gateway")
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
+STRIPE_API_BASE = os.getenv("STRIPE_API_BASE", "https://api.stripe.com")
+if PAYMENT_PROVIDER == "stripe" and not STRIPE_SECRET_KEY.startswith(("sk_test_", "rk_test_")):
+    raise ImproperlyConfigured("STRIPE_SECRET_KEY must be a Stripe test key (sk_test_...).")
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Django + Vue Marketplace API",

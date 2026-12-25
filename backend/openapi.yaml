@@ -1703,6 +1703,76 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaymentTransactionResponse'
           description: ''
+  /api/v1/payments/checkout-sessions/:
+    post:
+      operationId: api_v1_payments_checkout_sessions_create
+      description: POST /api/v1/payments/checkout-sessions/ — Open the provider's
+        payment page.
+      summary: Open the payment provider's hosted page for an unpaid order
+      tags:
+      - Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartCheckoutRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StartCheckoutRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StartCheckoutRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartCheckoutResponse'
+          description: ''
+  /api/v1/payments/checkout-sessions/confirm/:
+    post:
+      operationId: api_v1_payments_checkout_sessions_confirm_create
+      description: POST /api/v1/payments/checkout-sessions/confirm/ — Buyer is back
+        from the payment page.
+      summary: Ask the provider whether a checkout was paid and update the order
+      tags:
+      - Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmCheckoutRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmCheckoutRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmCheckoutRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/payments/config/:
+    get:
+      operationId: api_v1_payments_config_retrieve
+      description: GET /api/v1/payments/config/ — Which payment provider is in use.
+      summary: Which payment provider this installation uses
+      tags:
+      - Payments
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentConfigResponse'
+          description: ''
   /api/v1/payments/orders/{order_id}/:
     get:
       operationId: api_v1_payments_orders_list
@@ -2347,6 +2417,16 @@ components:
       - is_active
       - name
       - slug
+    ConfirmCheckoutRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/payments/checkout-sessions/confirm/.
+      properties:
+        checkout_id:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+      - checkout_id
     CouponPreviewRequestRequest:
       type: object
       description: Input payload for POST /api/v1/orders/coupons/preview/.
@@ -3339,6 +3419,14 @@ components:
           maxLength: 20
         is_default:
           type: boolean
+    PaymentConfigResponse:
+      type: object
+      description: Tells the frontend which payment buttons to show.
+      properties:
+        provider:
+          $ref: '#/components/schemas/ProviderEnum'
+      required:
+      - provider
     PaymentStatusEnum:
       enum:
       - succeeded
@@ -3980,6 +4068,14 @@ components:
       - store_name
       - store_slug
       - total_available_qty
+    ProviderEnum:
+      enum:
+      - mock_gateway
+      - stripe
+      type: string
+      description: |-
+        * `mock_gateway` - mock_gateway
+        * `stripe` - stripe
     PublicVendorStoreResponse:
       type: object
       description: Public storefront representation for GET /api/v1/vendors/stores/<slug>/.
@@ -4369,6 +4465,24 @@ components:
       description: |-
         * `succeed` - succeed
         * `fail` - fail
+    StartCheckoutRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/payments/checkout-sessions/.
+      properties:
+        order_id:
+          type: string
+          format: uuid
+      required:
+      - order_id
+    StartCheckoutResponse:
+      type: object
+      description: Address of the provider's payment page.
+      properties:
+        redirect_url:
+          type: string
+          format: uri
+      required:
+      - redirect_url
     StockItemResponse:
       type: object
       description: Wire representation of a SKU's stock balance.

@@ -91,6 +91,14 @@ jobs:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: mock_gateway
+            specs: ""
+          - provider: stripe
+            specs: card-payment
     services: *services
     env:
       VITE_API_BASE_URL: /api/v1
@@ -98,6 +106,12 @@ jobs:
       VITE_DEV_AUTO_LOGIN_PASSWORD: Password123!
       EMAIL_FILE_PATH: /tmp/e2e-mail
       E2E_MAIL_DIR: /tmp/e2e-mail
+      PAYMENT_PROVIDER: ${{ matrix.provider }}
+      E2E_PAYMENT_PROVIDER: ${{ matrix.provider }}
+      # A local stand-in for Stripe, not real keys
+      STRIPE_SECRET_KEY: sk_test_fake
+      STRIPE_WEBHOOK_SECRET: whsec_fake
+      STRIPE_API_BASE: http://127.0.0.1:8020
       CELERY_TASK_ALWAYS_EAGER: "false"
     steps:
       - uses: actions/checkout@v7
@@ -125,16 +139,17 @@ jobs:
         run: |
           mkdir -p "$EMAIL_FILE_PATH"
           (cd backend && uv run python manage.py runserver 127.0.0.1:8000 --noreload > ../backend.log 2>&1 &)
+          (cd backend && uv run python tests/wave6/fake_stripe.py 8020 > /dev/null 2>&1 &)
           (cd backend && uv run celery -A config worker --concurrency 2 --loglevel info > ../worker.log 2>&1 &)
           (cd frontend && npm run dev -- --host 127.0.0.1 > ../frontend.log 2>&1 &)
           curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors \
             --output /dev/null http://127.0.0.1:8000/health/ http://127.0.0.1:5173/
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- ${{ matrix.specs }}
         working-directory: frontend
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: e2e-logs
+          name: e2e-logs-${{ matrix.provider }}
           path: |
             backend.log
             worker.log

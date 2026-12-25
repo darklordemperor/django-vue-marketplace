@@ -1,10 +1,11 @@
 """Domain repository contract for PaymentTransaction aggregates."""
 
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from apps.payments.domain.entities import PaymentTransaction
-from apps.payments.domain.value_objects import PaymentStatus
+from apps.payments.domain.entities import GatewayRefund, PaymentTransaction
+from apps.payments.domain.value_objects import GatewayRefundStatus, PaymentStatus
 
 
 class PaymentRepository(Protocol):
@@ -34,3 +35,24 @@ class PaymentRepository(Protocol):
     def save_status(self, payment: PaymentTransaction) -> PaymentTransaction: ...
 
     def list_for_order(self, order_id: UUID) -> tuple[PaymentTransaction, ...]: ...
+
+
+class GatewayRefundRepository(Protocol):
+    """Persistence contract for refunds sent through the payment provider."""
+
+    def create(
+        self, *, payment_reference: str, amount_satang: int, idempotency_key: str
+    ) -> UUID: ...
+
+    def get(self, refund_id: UUID) -> GatewayRefund | None: ...
+
+    def record_attempt(
+        self,
+        *,
+        refund_id: UUID,
+        status: GatewayRefundStatus,
+        provider_refund_id: str = "",
+        error: str = "",
+    ) -> None: ...
+
+    def list_unsent_ids(self, *, created_before: datetime) -> tuple[UUID, ...]: ...

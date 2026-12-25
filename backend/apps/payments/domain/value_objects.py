@@ -16,3 +16,18 @@ class MockPaymentOutcome(StrEnum):
 
     SUCCEED = "succeed"
     FAIL = "fail"
+
+
+class PaymentProvider(StrEnum):
+    """Who collects the money."""
+
+    MOCK = "mock_gateway"
+    STRIPE = "stripe"
+
+
+class GatewayRefundStatus(StrEnum):
+    """Progress of returning money through the payment provider."""
+
+    PENDING = "pending"
+    SENT = "sent"
+    FAILED = "failed"

@@ -14,10 +14,12 @@ class PaymentOrderAdapter:
         *,
         order_id: UUID,
         buyer_user_id: UUID | None = None,
+        for_update: bool = False,
     ) -> OrderPaymentSnapshot:
         order = OrdersContainer.get_order_for_payment_query().execute(
             order_id=order_id,
             buyer_user_id=buyer_user_id,
+            for_update=for_update,
         )
         return OrderPaymentSnapshot(
             order_id=order.id,
@@ -26,6 +28,7 @@ class PaymentOrderAdapter:
             status=order.status.value,
             total_satang=order.total_satang,
             currency=order.currency,
+            reservation_expires_at=order.reservation_expires_at,
         )
 
     def mark_order_paid(self, *, order_id: UUID) -> None:

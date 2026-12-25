@@ -1252,6 +1252,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/checkout-sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the payment provider's hosted page for an unpaid order
+         * @description POST /api/v1/payments/checkout-sessions/ — Open the provider's payment page.
+         */
+        post: operations["api_v1_payments_checkout_sessions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/checkout-sessions/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the provider whether a checkout was paid and update the order
+         * @description POST /api/v1/payments/checkout-sessions/confirm/ — Buyer is back from the payment page.
+         */
+        post: operations["api_v1_payments_checkout_sessions_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/config/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which payment provider this installation uses
+         * @description GET /api/v1/payments/config/ — Which payment provider is in use.
+         */
+        get: operations["api_v1_payments_config_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/orders/{order_id}/": {
         parameters: {
             query?: never;
@@ -1619,6 +1679,10 @@ export interface components {
             readonly is_active: boolean;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        /** @description Input payload for POST /api/v1/payments/checkout-sessions/confirm/. */
+        ConfirmCheckoutRequestRequest: {
+            checkout_id: string;
         };
         /** @description Input payload for POST /api/v1/orders/coupons/preview/. */
         CouponPreviewRequestRequest: {
@@ -1989,6 +2053,10 @@ export interface components {
             postal_code?: string;
             is_default?: boolean;
         };
+        /** @description Tells the frontend which payment buttons to show. */
+        PaymentConfigResponse: {
+            provider: components["schemas"]["ProviderEnum"];
+        };
         /**
          * @description * `succeeded` - succeeded
          *     * `failed` - failed
@@ -2214,6 +2282,12 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /**
+         * @description * `mock_gateway` - mock_gateway
+         *     * `stripe` - stripe
+         * @enum {string}
+         */
+        ProviderEnum: "mock_gateway" | "stripe";
         /** @description Public storefront representation for GET /api/v1/vendors/stores/<slug>/. */
         PublicVendorStoreResponse: {
             /** Format: uuid */
@@ -2360,6 +2434,16 @@ export interface components {
          * @enum {string}
          */
         SimulateOutcomeEnum: "succeed" | "fail";
+        /** @description Input payload for POST /api/v1/payments/checkout-sessions/. */
+        StartCheckoutRequestRequest: {
+            /** Format: uuid */
+            order_id: string;
+        };
+        /** @description Address of the provider's payment page. */
+        StartCheckoutResponse: {
+            /** Format: uri */
+            redirect_url: string;
+        };
         /** @description Wire representation of a SKU's stock balance. */
         StockItemResponse: {
             /** Format: uuid */
@@ -3991,6 +4075,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentTransactionResponse"];
+                };
+            };
+        };
+    };
+    api_v1_payments_checkout_sessions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartCheckoutRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["StartCheckoutRequestRequest"];
+                "multipart/form-data": components["schemas"]["StartCheckoutRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartCheckoutResponse"];
+                };
+            };
+        };
+    };
+    api_v1_payments_checkout_sessions_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmCheckoutRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConfirmCheckoutRequestRequest"];
+                "multipart/form-data": components["schemas"]["ConfirmCheckoutRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_payments_config_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentConfigResponse"];
                 };
             };
         };
