@@ -61,7 +61,8 @@ case "${1:-loop}" in
   loop)
     while true; do
       if ! find "$DIR" -maxdepth 1 -name '*.dump' -mmin -1440 | grep -q .; then
-        "$0" now || log "FAILED, trying again in 10 minutes"
+        # Through sh: on Linux the file itself may not have permission to run
+        sh "$0" now || log "FAILED, trying again in 10 minutes"
       fi
       sleep 600
     done
