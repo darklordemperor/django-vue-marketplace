@@ -2,7 +2,6 @@
 
 from uuid import UUID
 
-from django.core.cache import cache
 from django.db import IntegrityError, models
 
 from apps.vendors.domain.entities import VendorStore
@@ -14,13 +13,13 @@ from apps.vendors.domain.repositories import PlatformVendorCounts
 from apps.vendors.domain.value_objects import VendorStatus
 from apps.vendors.infrastructure.persistence.mappers import VendorMapper
 from apps.vendors.infrastructure.persistence.models import VendorStoreModel
+from shared_kernel.infrastructure.fresh_cache import FreshCache
 
 
 class DjangoVendorRepository:
     """Concrete VendorRepository backed by PostgreSQL 18 + Redis slug cache."""
 
-    PUBLIC_STORE_CACHE_PREFIX = "vendors:public_store:v1:"
-    PUBLIC_STORE_TTL_SECONDS = 300
+    _public_store_cache = FreshCache("vendors:public_store:v2:", ttl_seconds=300)
 
     def get_by_id(self, store_id: UUID) -> VendorStore | None:
         record = VendorStoreModel.objects.filter(id=store_id).first()
@@ -40,19 +39,15 @@ class DjangoVendorRepository:
 
     def get_approved_by_slug(self, slug: str) -> VendorStore | None:
         normalized = slug.strip().lower()
-        cache_key = f"{self.PUBLIC_STORE_CACHE_PREFIX}{normalized}"
-        cached: VendorStore | None = cache.get(cache_key)
-        if cached is not None:
-            return cached
-        record = VendorStoreModel.objects.filter(
-            slug=normalized,
-            status=VendorStatus.APPROVED.value,
-        ).first()
-        if record is None:
-            return None
-        entity = VendorMapper.to_domain(record)
-        cache.set(cache_key, entity, timeout=self.PUBLIC_STORE_TTL_SECONDS)
-        return entity
+
+        def load() -> VendorStore | None:
+            record = VendorStoreModel.objects.filter(
+                slug=normalized,
+                status=VendorStatus.APPROVED.value,
+            ).first()
+            return VendorMapper.to_domain(record) if record is not None else None
+
+        return self._public_store_cache.get_or_load(normalized, load)
 
     def exists_by_slug(self, slug: str) -> bool:
         return bool(VendorStoreModel.objects.filter(slug=slug).exists())
@@ -86,7 +81,7 @@ class DjangoVendorRepository:
         record.status = store.status.value
         record.rejection_reason = store.rejection_reason
         record.save(update_fields=["status", "rejection_reason", "updated_at"])
-        cache.delete(f"{self.PUBLIC_STORE_CACHE_PREFIX}{record.slug}")
+        self._public_store_cache.forget(record.slug)
         return VendorMapper.to_domain(record)
 
     def list_stores(self, *, status: VendorStatus | None = None) -> tuple[VendorStore, ...]:

@@ -33,7 +33,7 @@ def _login(client: APIClient, email: str, password: str = "Password123!") -> str
     return token
 
 
-@pytest.mark.django_db
+@pytest.mark.django_db(transaction=True)
 def test_category_cache_hit_zero_queries_and_write_invalidation(
     django_assert_num_queries: pytest.FixtureRequest,
 ) -> None:

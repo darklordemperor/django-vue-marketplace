@@ -8,7 +8,6 @@ from django.contrib.postgres.search import (
     SearchVector,
     TrigramWordSimilarity,
 )
-from django.core.cache import cache
 from django.db import IntegrityError, models, transaction
 
 from apps.catalog.domain.entities import (
@@ -43,24 +42,23 @@ from apps.catalog.infrastructure.persistence.models import (
     ProductSkuModel,
     WishlistItemModel,
 )
+from shared_kernel.infrastructure.fresh_cache import FreshCache
 
 
 class DjangoCatalogRepository:
     """Concrete CatalogRepository using select_related + prefetch_related + Redis cache."""
 
-    ACTIVE_CATEGORIES_CACHE_KEY = "catalog:active_categories:v1"
-    ACTIVE_CATEGORIES_TTL_SECONDS = 300
-    FACETS_CACHE_PREFIX = "catalog:facets:v1:"
-    FACETS_TTL_SECONDS = 180
+    _categories_cache = FreshCache("catalog:active_categories:v2:", ttl_seconds=300)
+    _facets_cache = FreshCache("catalog:facets:v2:", ttl_seconds=180)
 
     @staticmethod
     def _product_queryset() -> models.QuerySet[ProductModel]:
         return ProductModel.objects.select_related("category").prefetch_related("skus", "images")
 
     def _invalidate_facets_cache(self, category_slug: str = "") -> None:
-        cache.delete(f"{self.FACETS_CACHE_PREFIX}")
+        self._facets_cache.forget("")
         if category_slug:
-            cache.delete(f"{self.FACETS_CACHE_PREFIX}{category_slug}")
+            self._facets_cache.forget(category_slug)
 
     def exists_category_slug(self, slug: str) -> bool:
         return bool(CategoryModel.objects.filter(slug=slug).exists())
@@ -81,7 +79,7 @@ class DjangoCatalogRepository:
             )
         except IntegrityError as exc:
             raise CategorySlugAlreadyExistsError(slug) from exc
-        cache.delete(self.ACTIVE_CATEGORIES_CACHE_KEY)
+        self._categories_cache.forget("")
         return CatalogMapper.category_to_domain(record)
 
     def get_category_by_id(self, category_id: UUID) -> Category | None:
@@ -89,17 +87,11 @@ class DjangoCatalogRepository:
         return CatalogMapper.category_to_domain(record) if record is not None else None
 
     def list_active_categories(self) -> tuple[Category, ...]:
-        cached: tuple[Category, ...] | None = cache.get(self.ACTIVE_CATEGORIES_CACHE_KEY)
-        if cached is not None:
-            return cached
-        qs = CategoryModel.objects.filter(is_active=True).order_by("name")
-        categories = tuple(CatalogMapper.category_to_domain(rec) for rec in qs)
-        cache.set(
-            self.ACTIVE_CATEGORIES_CACHE_KEY,
-            categories,
-            timeout=self.ACTIVE_CATEGORIES_TTL_SECONDS,
-        )
-        return categories
+        def load() -> tuple[Category, ...]:
+            qs = CategoryModel.objects.filter(is_active=True).order_by("name")
+            return tuple(CatalogMapper.category_to_domain(rec) for rec in qs)
+
+        return self._categories_cache.get_or_load("", load) or ()
 
     def exists_product_slug(self, slug: str) -> bool:
         return bool(ProductModel.objects.filter(slug=slug).exists())
@@ -440,11 +432,12 @@ class DjangoCatalogRepository:
 
     def get_catalog_facets(self, *, category_slug: str = "") -> CatalogFacets:
         slug_norm = category_slug.strip()
-        cache_key = f"{self.FACETS_CACHE_PREFIX}{slug_norm}"
-        cached: CatalogFacets | None = cache.get(cache_key)
-        if cached is not None:
-            return cached
+        facets = self._facets_cache.get_or_load(slug_norm, lambda: self._load_facets(slug_norm))
+        assert facets is not None
+        return facets
 
+    @staticmethod
+    def _load_facets(slug_norm: str) -> CatalogFacets:
         prod_qs = ProductModel.objects.filter(
             status=ProductStatus.ACTIVE.value,
             category__is_active=True,
@@ -471,7 +464,7 @@ class DjangoCatalogRepository:
                 if k and v:
                     bucket.setdefault(k, set()).add(v)
 
-        facets = CatalogFacets(
+        return CatalogFacets(
             min_price_satang=int(bounds["min_p"] or 0),
             max_price_satang=int(bounds["max_p"] or 0),
             attributes=tuple(
@@ -479,8 +472,6 @@ class DjangoCatalogRepository:
                 for k, vals in sorted(bucket.items())
             ),
         )
-        cache.set(cache_key, facets, timeout=self.FACETS_TTL_SECONDS)
-        return facets
 
     def count_active_products_for_store(self, store_id: UUID) -> int:
         return int(
