@@ -2,6 +2,13 @@
 
 from uuid import UUID
 
+from apps.accounts.application.use_cases.account_recovery import (
+    RequestPasswordResetUseCase,
+    ResendEmailVerificationUseCase,
+    ResetPasswordUseCase,
+    SendAccountEmailUseCase,
+    VerifyEmailUseCase,
+)
 from apps.accounts.application.use_cases.addresses import (
     CreateUserAddressUseCase,
     DeleteUserAddressUseCase,
@@ -16,12 +23,15 @@ from apps.accounts.application.use_cases.promote_to_seller import PromoteUserToS
 from apps.accounts.application.use_cases.refresh_session import RefreshSessionUseCase
 from apps.accounts.application.use_cases.register_customer import RegisterCustomerUseCase
 from apps.accounts.domain.value_objects import UserRole
+from apps.accounts.infrastructure.mailer import DjangoAccountMailer
 from apps.accounts.infrastructure.persistence.repositories import (
     DjangoAddressRepository,
     DjangoUserRepository,
 )
+from apps.accounts.infrastructure.security.account_links import DjangoAccountLinkTokens
 from apps.accounts.infrastructure.security.jwt_token_service import SimpleJwtTokenService
 from apps.accounts.infrastructure.security.password_policy import DjangoPasswordPolicy
+from apps.accounts.infrastructure.tasks import CeleryAccountMailQueue
 from shared_kernel.infrastructure.unit_of_work import DjangoUnitOfWork
 
 
@@ -36,6 +46,42 @@ class AccountsContainer:
             user_repo=user_repo,
             token_service=SimpleJwtTokenService(user_repo=user_repo),
             password_policy=DjangoPasswordPolicy(),
+            mail_queue=CeleryAccountMailQueue(),
+        )
+
+    @staticmethod
+    def request_password_reset_use_case() -> RequestPasswordResetUseCase:
+        return RequestPasswordResetUseCase(mail_queue=CeleryAccountMailQueue())
+
+    @staticmethod
+    def reset_password_use_case() -> ResetPasswordUseCase:
+        return ResetPasswordUseCase(
+            uow=DjangoUnitOfWork(),
+            accounts=DjangoUserRepository(),
+            link_tokens=DjangoAccountLinkTokens(),
+            password_policy=DjangoPasswordPolicy(),
+        )
+
+    @staticmethod
+    def verify_email_use_case() -> VerifyEmailUseCase:
+        return VerifyEmailUseCase(
+            accounts=DjangoUserRepository(),
+            link_tokens=DjangoAccountLinkTokens(),
+        )
+
+    @staticmethod
+    def resend_email_verification_use_case() -> ResendEmailVerificationUseCase:
+        return ResendEmailVerificationUseCase(
+            accounts=DjangoUserRepository(),
+            mail_queue=CeleryAccountMailQueue(),
+        )
+
+    @staticmethod
+    def send_account_email_use_case() -> SendAccountEmailUseCase:
+        return SendAccountEmailUseCase(
+            accounts=DjangoUserRepository(),
+            link_tokens=DjangoAccountLinkTokens(),
+            mailer=DjangoAccountMailer(),
         )
 
     @staticmethod

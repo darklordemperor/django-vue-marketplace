@@ -90,6 +90,7 @@ describe('StorefrontLayout & DevQuickSwitchBar UX', () => {
         role: preseedRole,
         isActive: true,
         createdAt: '2026-12-23T05:00:00Z',
+        isEmailVerified: true,
       }
     }
 

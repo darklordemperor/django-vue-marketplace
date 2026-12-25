@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseInput from '@/core/design-system/BaseInput.vue'
 
@@ -52,6 +53,13 @@ function onSubmit(): void {
       :error="fieldErrors.password?.[0]"
       required
     />
+
+    <RouterLink
+      to="/auth/forgot-password"
+      class="self-end text-sm font-medium text-brand-600 hover:text-brand-700"
+    >
+      Forgot your password?
+    </RouterLink>
 
     <BaseButton type="submit" :loading="loading" full-width> Sign in </BaseButton>
   </form>

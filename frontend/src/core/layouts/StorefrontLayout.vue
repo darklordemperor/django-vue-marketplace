@@ -5,6 +5,7 @@ import BaseBadge from '@/core/design-system/BaseBadge.vue'
 import BaseButton from '@/core/design-system/BaseButton.vue'
 import ThemeToggleButton from '@/core/design-system/ThemeToggleButton.vue'
 import DevQuickSwitchBar from '@/core/layouts/DevQuickSwitchBar.vue'
+import EmailVerificationBanner from '@/features/auth/presentation/components/EmailVerificationBanner.vue'
 import { useAuthStore } from '@/features/auth/presentation/stores/auth.store'
 import { useCartStore } from '@/features/cart/presentation/stores/cart.store'
 import { useWishlistStore } from '@/features/catalog/presentation/stores/wishlist.store'
@@ -40,6 +41,7 @@ async function handleLogout(): Promise<void> {
 <template>
   <div class="min-h-screen overflow-x-clip bg-surface-page">
     <DevQuickSwitchBar />
+    <EmailVerificationBanner />
 
     <header class="border-b border-line-subtle bg-surface-card">
       <div

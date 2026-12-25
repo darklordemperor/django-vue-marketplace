@@ -11,6 +11,7 @@ describe('AuthMapper', () => {
         role: 'seller',
         is_active: true,
         created_at: '2026-12-23T04:00:00Z',
+        is_email_verified: true,
       },
       tokens: {
         access_token: 'jwt-access',
@@ -26,6 +27,7 @@ describe('AuthMapper', () => {
         role: 'seller',
         isActive: true,
         createdAt: '2026-12-23T04:00:00Z',
+        isEmailVerified: true,
       },
       accessToken: 'jwt-access',
       refreshToken: 'jwt-refresh',

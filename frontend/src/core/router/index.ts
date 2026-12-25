@@ -73,6 +73,21 @@ export const appRoutes: RouteRecordRaw[] = [
         component: () => import('@/features/auth/presentation/pages/RegisterPage.vue'),
       },
       {
+        path: 'auth/forgot-password',
+        name: 'auth-forgot-password',
+        component: () => import('@/features/auth/presentation/pages/ForgotPasswordPage.vue'),
+      },
+      {
+        path: 'auth/reset-password',
+        name: 'auth-reset-password',
+        component: () => import('@/features/auth/presentation/pages/ResetPasswordPage.vue'),
+      },
+      {
+        path: 'auth/verify-email',
+        name: 'auth-verify-email',
+        component: () => import('@/features/auth/presentation/pages/VerifyEmailPage.vue'),
+      },
+      {
         path: 'forbidden',
         name: 'forbidden',
         component: () => import('@/features/auth/presentation/pages/ForbiddenPage.vue'),

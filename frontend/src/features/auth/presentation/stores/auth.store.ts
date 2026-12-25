@@ -80,6 +80,11 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** Reloads the profile after something outside the store changed it. */
+  async function refreshCurrentUser(): Promise<void> {
+    currentUser.value = await getContainer().restoreSessionUseCase.execute()
+  }
+
   async function register(input: RegisterCustomerInput): Promise<boolean> {
     isLoading.value = true
     clearErrors()
@@ -146,6 +151,7 @@ export const useAuthStore = defineStore('auth', () => {
     hasRole,
     clearErrors,
     initializeSession,
+    refreshCurrentUser,
     register,
     login,
     logout,

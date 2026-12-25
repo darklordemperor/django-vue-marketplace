@@ -27,6 +27,7 @@ class FakeAuthRepository implements AuthRepository {
       role: 'customer',
       isActive: true,
       createdAt: '2026-12-23T05:00:00Z',
+      isEmailVerified: true,
     }
     this.storedUser = user
     return { user, accessToken: 'access-1', refreshToken: 'refresh-1' }
@@ -46,6 +47,7 @@ class FakeAuthRepository implements AuthRepository {
       role,
       isActive: true,
       createdAt: '2026-12-23T05:00:00Z',
+      isEmailVerified: true,
     }
     this.storedUser = user
     return { user, accessToken: 'access-2', refreshToken: 'refresh-2' }

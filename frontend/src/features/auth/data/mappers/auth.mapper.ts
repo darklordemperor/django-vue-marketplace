@@ -10,6 +10,7 @@ export const AuthMapper = {
       role: dto.role,
       isActive: dto.is_active,
       createdAt: dto.created_at,
+      isEmailVerified: dto.is_email_verified,
     }
   },
 

@@ -29,5 +29,8 @@ class DjangoUnitOfWork:
             self._atomic = None
 
     def on_commit(self, callback: Callable[[], None]) -> None:
-        """Schedule a side effect only after the PostgreSQL transaction commits."""
-        transaction.on_commit(callback)
+        """Schedule a side effect only after the PostgreSQL transaction commits.
+
+        The data is already saved by then, so a failing side effect is logged, not raised.
+        """
+        transaction.on_commit(callback, robust=True)

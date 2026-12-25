@@ -18,4 +18,5 @@ class UserMapper:
             role=UserRole(record.role),
             is_active=record.is_active,
             created_at=record.created_at,
+            is_email_verified=record.email_verified_at is not None,
         )

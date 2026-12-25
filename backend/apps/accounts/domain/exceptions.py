@@ -5,6 +5,7 @@ from shared_kernel.domain.exceptions import (
     ConflictDomainError,
     NotFoundDomainError,
     PermissionDeniedDomainError,
+    ValidationDomainError,
 )
 
 
@@ -36,6 +37,15 @@ class InactiveAccountError(PermissionDeniedDomainError):
 
     def __init__(self) -> None:
         super().__init__("This account has been deactivated.")
+
+
+class InvalidAccountLinkError(ValidationDomainError):
+    """Raised when an emailed link is malformed, expired, or already used."""
+
+    code = "invalid_account_link"
+
+    def __init__(self) -> None:
+        super().__init__("This link is invalid or has expired. Please request a new one.")
 
 
 class UserNotFoundError(NotFoundDomainError):

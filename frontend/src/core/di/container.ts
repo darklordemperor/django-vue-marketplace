@@ -1,8 +1,10 @@
 import { HttpClient } from '@/core/http/http-client'
 import { BrowserTokenStorage, type TokenStorage } from '@/core/http/token-storage'
 import { AuthApiDataSource } from '@/features/auth/data/datasources/auth-api.datasource'
+import { AccountRecoveryRepositoryImpl } from '@/features/auth/data/repositories/account-recovery.repository.impl'
 import { AddressRepositoryImpl } from '@/features/auth/data/repositories/address.repository.impl'
 import { AuthRepositoryImpl } from '@/features/auth/data/repositories/auth.repository.impl'
+import type { AccountRecoveryRepository } from '@/features/auth/domain/repositories/account-recovery-repository'
 import type { AddressRepository } from '@/features/auth/domain/repositories/address-repository'
 import type { AuthRepository } from '@/features/auth/domain/repositories/auth-repository'
 import { LoginUseCase } from '@/features/auth/domain/use-cases/login.use-case'
@@ -55,6 +57,7 @@ export interface AppDependencies {
   readonly tokenStorage: TokenStorage
   readonly httpClient: HttpClient
   readonly authRepository: AuthRepository
+  readonly accountRecoveryRepository: AccountRecoveryRepository
   readonly addressRepository: AddressRepository
   readonly catalogRepository: CatalogRepository
   readonly vendorRepository: VendorRepository
@@ -90,6 +93,8 @@ export function createAppDependencies(overrides?: Partial<AppDependencies>): App
 
   const authRepository =
     overrides?.authRepository ?? new AuthRepositoryImpl(new AuthApiDataSource(httpClient), tokenStorage)
+  const accountRecoveryRepository =
+    overrides?.accountRecoveryRepository ?? new AccountRecoveryRepositoryImpl(httpClient)
   const addressRepository =
     overrides?.addressRepository ?? new AddressRepositoryImpl(httpClient)
   const catalogRepository =
@@ -109,6 +114,7 @@ export function createAppDependencies(overrides?: Partial<AppDependencies>): App
     tokenStorage,
     httpClient,
     authRepository,
+    accountRecoveryRepository,
     addressRepository,
     catalogRepository,
     vendorRepository,

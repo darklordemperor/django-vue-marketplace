@@ -52,6 +52,7 @@ describe('RBAC Router Navigation Guards', () => {
           role: 'customer',
           isActive: true,
           createdAt: '2026-12-23T05:00:00Z',
+          isEmailVerified: true,
         }),
       }),
     )
@@ -72,6 +73,7 @@ describe('RBAC Router Navigation Guards', () => {
           role: 'seller',
           isActive: true,
           createdAt: '2026-12-23T05:00:00Z',
+          isEmailVerified: true,
         }),
       }),
     )
@@ -95,6 +97,7 @@ describe('RBAC Router Navigation Guards', () => {
           role: 'admin',
           isActive: true,
           createdAt: '2026-12-23T05:00:00Z',
+          isEmailVerified: true,
         }),
       }),
     )

@@ -92,6 +92,46 @@ export interface paths {
         patch: operations["api_v1_auth_addresses_partial_update"];
         trace?: never;
     };
+    "/api/v1/auth/email/resend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the confirmation email again
+         * @description POST /api/v1/auth/email/resend/ — Send the confirmation email again.
+         */
+        post: operations["api_v1_auth_email_resend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an email address with an emailed token
+         * @description POST /api/v1/auth/email/verify/ — Confirm an email address.
+         */
+        post: operations["api_v1_auth_email_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login/": {
         parameters: {
             query?: never;
@@ -146,6 +186,46 @@ export interface paths {
         get: operations["api_v1_auth_me_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email a password reset link (same answer whether or not the account exists)
+         * @description POST /api/v1/auth/password-reset/ — Email a password reset link.
+         */
+        post: operations["api_v1_auth_password_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password with an emailed token and sign out every device
+         * @description POST /api/v1/auth/password-reset/confirm/ — Choose a new password.
+         */
+        post: operations["api_v1_auth_password_reset_confirm_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1702,6 +1782,10 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /** @description Input payload for POST /api/v1/auth/email/verify/. */
+        EmailVerificationRequest: {
+            token: string;
+        };
         /**
          * @description * `gross_sale` - gross_sale
          *     * `platform_fee` - platform_fee
@@ -1879,6 +1963,16 @@ export interface components {
             readonly page: number;
             readonly page_size: number;
             readonly total_pages: number;
+        };
+        /** @description Input payload for POST /api/v1/auth/password-reset/confirm/. */
+        PasswordResetConfirmRequest: {
+            token: string;
+            new_password: string;
+        };
+        /** @description Input payload for POST /api/v1/auth/password-reset/. */
+        PasswordResetRequestRequest: {
+            /** Format: email */
+            email: string;
         };
         /** @description Input payload for PATCH /api/v1/catalog/seller/products/<product_id>/status/. */
         PatchedUpdateProductStatusRequestRequest: {
@@ -2329,6 +2423,7 @@ export interface components {
             readonly is_active: boolean;
             /** Format: date-time */
             readonly created_at: string;
+            readonly is_email_verified: boolean;
         };
         /**
          * @description * `pending` - pending
@@ -2510,6 +2605,48 @@ export interface operations {
             };
         };
     };
+    api_v1_auth_email_resend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_auth_email_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailVerificationRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmailVerificationRequest"];
+                "multipart/form-data": components["schemas"]["EmailVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     api_v1_auth_login_create: {
         parameters: {
             query?: never;
@@ -2575,6 +2712,54 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserProfileResponse"];
                 };
+            };
+        };
+    };
+    api_v1_auth_password_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetRequestRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_auth_password_reset_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetConfirmRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

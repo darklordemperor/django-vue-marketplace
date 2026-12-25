@@ -148,6 +148,7 @@ class Command(BaseCommand):
                 email="admin@marketplace.local",
                 full_name="Platform Admin",
                 password=DEMO_PASSWORD,
+                email_verified=True,
             )
         )
         AccountsContainer.assign_platform_role(
@@ -160,6 +161,7 @@ class Command(BaseCommand):
                 email="staff@marketplace.local",
                 full_name="Support Moderator",
                 password=DEMO_PASSWORD,
+                email_verified=True,
             )
         )
         AccountsContainer.assign_platform_role(
@@ -179,6 +181,7 @@ class Command(BaseCommand):
                     email=f"seller{idx}@marketplace.local",
                     full_name=f"Seller {idx} ({store_name})",
                     password=DEMO_PASSWORD,
+                    email_verified=True,
                 )
             )
             applied = apply_vendor_uc.execute(
@@ -204,6 +207,7 @@ class Command(BaseCommand):
                     email=f"pending{idx}@marketplace.local",
                     full_name=f"Applicant {idx}",
                     password=DEMO_PASSWORD,
+                    email_verified=True,
                 )
             )
             apply_vendor_uc.execute(
@@ -222,6 +226,7 @@ class Command(BaseCommand):
                     email=f"buyer{idx}@marketplace.local",
                     full_name=f"Nattapong Buyer {idx}",
                     password=DEMO_PASSWORD,
+                    email_verified=True,
                 )
             )
             buyer_ids.append(b_sess.user.id)

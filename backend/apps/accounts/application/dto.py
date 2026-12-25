@@ -15,6 +15,8 @@ class RegisterCustomerCommand:
     email: str
     full_name: str
     password: str
+    # Only for trusted callers such as the demo seeder: skips the confirmation email
+    email_verified: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +51,7 @@ class UserProfileResult:
     role: UserRole
     is_active: bool
     created_at: datetime
+    is_email_verified: bool
 
     @classmethod
     def from_entity(cls, entity: UserAccount) -> UserProfileResult:
@@ -60,6 +63,7 @@ class UserProfileResult:
             role=entity.role,
             is_active=entity.is_active,
             created_at=entity.created_at,
+            is_email_verified=entity.is_email_verified,
         )
 
 

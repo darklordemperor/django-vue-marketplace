@@ -143,7 +143,8 @@ REST_FRAMEWORK: dict[str, Any] = {
     "DEFAULT_THROTTLE_RATES": {
         "auth_login": os.getenv("THROTTLE_AUTH_LOGIN", "20/min"),
         "auth_register": os.getenv("THROTTLE_AUTH_REGISTER", "20/hour"),
-        "auth_refresh": os.getenv("THROTTLE_AUTH_REFRESH", "60/min"),
+        "auth_refresh": os.getenv("THROTTLE_AUTH_REFRESH", "120/min"),
+        "auth_password_reset": os.getenv("THROTTLE_AUTH_PASSWORD_RESET", "10/hour"),
         "auth_email": os.getenv("THROTTLE_AUTH_EMAIL", "60/hour"),
         "coupon_preview": os.getenv("THROTTLE_COUPON_PREVIEW", "30/min"),
         "payment": os.getenv("THROTTLE_PAYMENT", "30/min"),
@@ -162,6 +163,28 @@ SIMPLE_JWT = {
     "UPDATE_LAST_LOGIN": True,
     "USER_ID_FIELD": "id",
     "USER_ID_CLAIM": "user_id",
+    # Reject tokens issued before the last password change
+    "CHECK_REVOKE_TOKEN": True,
+}
+
+# Links in account emails open the Vue app
+FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://127.0.0.1:5173").rstrip("/")
+PASSWORD_RESET_TIMEOUT = 60 * 60  # seconds a reset link stays valid
+EMAIL_VERIFICATION_TIMEOUT = 60 * 60 * 24 * 3
+
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "DVM Marketplace <no-reply@localhost>")
+MAILERS: dict[str, dict[str, Any]] = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": os.getenv("EMAIL_HOST", "localhost"),
+            "port": int(os.getenv("EMAIL_PORT", "25")),
+            "username": os.getenv("EMAIL_HOST_USER", ""),
+            "password": os.getenv("EMAIL_HOST_PASSWORD", ""),
+            "use_tls": env_bool("EMAIL_USE_TLS", default=False),
+            "timeout": 10,
+        },
+    }
 }
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6380/0")

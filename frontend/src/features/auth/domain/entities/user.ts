@@ -7,6 +7,7 @@ export interface User {
   readonly role: UserRole
   readonly isActive: boolean
   readonly createdAt: string
+  readonly isEmailVerified: boolean
 }
 
 export interface AuthSession {

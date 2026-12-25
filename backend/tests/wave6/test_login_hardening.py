@@ -100,6 +100,9 @@ GOOD_ENV = {
     "DJANGO_SECRET_KEY": "k" * 60,
     "DJANGO_ALLOWED_HOSTS": "shop.example.com",
     "POSTGRES_PASSWORD": "a-real-password",
+    "FRONTEND_BASE_URL": "https://shop.example.com",
+    "EMAIL_HOST": "smtp.example.com",
+    "DEFAULT_FROM_EMAIL": "shop@example.com",
 }
 
 

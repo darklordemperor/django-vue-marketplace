@@ -7,11 +7,15 @@ from apps.accounts.presentation.views import (
     CurrentUserMeAPIView,
     LoginAPIView,
     LogoutAPIView,
+    PasswordResetConfirmAPIView,
+    PasswordResetRequestAPIView,
     RefreshTokenAPIView,
     RegisterCustomerAPIView,
+    ResendEmailVerificationAPIView,
     SellerPortalAccessProbeAPIView,
     UserShippingAddressDetailAPIView,
     UserShippingAddressListCreateAPIView,
+    VerifyEmailAPIView,
 )
 
 urlpatterns = [
@@ -19,6 +23,14 @@ urlpatterns = [
     path("login/", LoginAPIView.as_view(), name="auth-login"),
     path("refresh/", RefreshTokenAPIView.as_view(), name="auth-refresh"),
     path("logout/", LogoutAPIView.as_view(), name="auth-logout"),
+    path("password-reset/", PasswordResetRequestAPIView.as_view(), name="auth-password-reset"),
+    path(
+        "password-reset/confirm/",
+        PasswordResetConfirmAPIView.as_view(),
+        name="auth-password-reset-confirm",
+    ),
+    path("email/verify/", VerifyEmailAPIView.as_view(), name="auth-email-verify"),
+    path("email/resend/", ResendEmailVerificationAPIView.as_view(), name="auth-email-resend"),
     path("me/", CurrentUserMeAPIView.as_view(), name="auth-me"),
     path(
         "addresses/",

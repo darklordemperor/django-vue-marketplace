@@ -41,6 +41,26 @@ class UserProfileResponseSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=[r.value for r in UserRole], read_only=True)
     is_active = serializers.BooleanField(read_only=True)
     created_at = serializers.DateTimeField(read_only=True)
+    is_email_verified = serializers.BooleanField(read_only=True)
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    """Input payload for POST /api/v1/auth/password-reset/."""
+
+    email = serializers.EmailField(max_length=255)
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    """Input payload for POST /api/v1/auth/password-reset/confirm/."""
+
+    token = serializers.CharField(max_length=300, write_only=True)
+    new_password = serializers.CharField(max_length=128, write_only=True)
+
+
+class EmailVerificationSerializer(serializers.Serializer):
+    """Input payload for POST /api/v1/auth/email/verify/."""
+
+    token = serializers.CharField(max_length=600, write_only=True)
 
 
 class AuthTokensResponseSerializer(serializers.Serializer):

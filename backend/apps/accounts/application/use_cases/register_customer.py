@@ -7,6 +7,7 @@ from apps.accounts.application.dto import (
 )
 from apps.accounts.domain.exceptions import EmailAlreadyRegisteredError
 from apps.accounts.domain.repositories import (
+    AccountMailQueuePort,
     PasswordPolicyPort,
     TokenServicePort,
     UserRepository,
@@ -26,11 +27,13 @@ class RegisterCustomerUseCase:
         user_repo: UserRepository,
         token_service: TokenServicePort,
         password_policy: PasswordPolicyPort,
+        mail_queue: AccountMailQueuePort,
     ) -> None:
         self._uow = uow
         self._user_repo = user_repo
         self._token_service = token_service
         self._password_policy = password_policy
+        self._mail_queue = mail_queue
 
     def execute(self, cmd: RegisterCustomerCommand) -> AuthenticatedSessionResult:
         """Validate invariants, persist customer, and issue initial token pair."""
@@ -53,7 +56,10 @@ class RegisterCustomerUseCase:
                 full_name=cleaned_name,
                 raw_password=cmd.password,
                 role=UserRole.CUSTOMER,
+                email_verified=cmd.email_verified,
             )
+            if not cmd.email_verified:
+                self._uow.on_commit(lambda: self._mail_queue.queue_email_verification(user.id))
 
         tokens = self._token_service.issue_pair(user)
         return AuthenticatedSessionResult(

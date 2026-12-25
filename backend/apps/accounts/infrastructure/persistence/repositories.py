@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from django.db import IntegrityError
+from django.utils import timezone
 
 from apps.accounts.domain.entities import ShippingAddress, UserAccount
 from apps.accounts.domain.exceptions import EmailAlreadyRegisteredError, UserNotFoundError
@@ -23,6 +24,22 @@ class DjangoUserRepository:
         record = UserModel.objects.filter(id=user_id).first()
         return UserMapper.to_domain(record) if record is not None else None
 
+    def get_by_email(self, email: str) -> UserAccount | None:
+        record = UserModel.objects.filter(email=email).first()
+        return UserMapper.to_domain(record) if record is not None else None
+
+    def set_password(self, *, user_id: UUID, raw_password: str) -> None:
+        record = UserModel.objects.select_for_update().filter(id=user_id).first()
+        if record is None:
+            raise UserNotFoundError()
+        record.set_password(raw_password)
+        record.save(update_fields=["password", "updated_at"])
+
+    def mark_email_verified(self, user_id: UUID) -> None:
+        UserModel.objects.filter(id=user_id, email_verified_at__isnull=True).update(
+            email_verified_at=timezone.now()
+        )
+
     def get_display_names(self, user_ids: set[UUID]) -> dict[UUID, str]:
         if not user_ids:
             return {}
@@ -36,6 +53,7 @@ class DjangoUserRepository:
         full_name: str,
         raw_password: str,
         role: UserRole,
+        email_verified: bool = False,
     ) -> UserAccount:
         """Persist new user row and map to UserAccount entity."""
         try:
@@ -45,6 +63,7 @@ class DjangoUserRepository:
                 full_name=full_name,
                 role=role.value,
                 is_staff=role in {UserRole.STAFF, UserRole.ADMIN},
+                email_verified_at=timezone.now() if email_verified else None,
             )
         except IntegrityError as exc:
             raise EmailAlreadyRegisteredError(email) from exc

@@ -27,8 +27,11 @@ from apps.accounts.presentation.serializers import (
     AuthSessionResponseSerializer,
     AuthTokensResponseSerializer,
     CreateShippingAddressRequestSerializer,
+    EmailVerificationSerializer,
     LoginRequestSerializer,
     LogoutRequestSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     PortalAccessProbeResponseSerializer,
     RefreshTokenRequestSerializer,
     RegisterRequestSerializer,
@@ -129,6 +132,86 @@ class LogoutAPIView(APIView):
         cmd = LogoutCommand(**serializer.validated_data)
         AccountsContainer.logout_user_use_case().execute(cmd)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordResetRequestAPIView(APIView):
+    """POST /api/v1/auth/password-reset/ — Email a password reset link."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[type[BaseAuthentication]] = []
+    throttle_scope = "auth_password_reset"
+    throttle_classes = [ScopedRateThrottle, EmailRateThrottle]
+
+    @extend_schema(
+        tags=["Auth"],
+        summary="Email a password reset link (same answer whether or not the account exists)",
+        request=PasswordResetRequestSerializer,
+        responses={202: None},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        AccountsContainer.request_password_reset_use_case().execute(
+            serializer.validated_data["email"]
+        )
+        return Response(status=status.HTTP_202_ACCEPTED)
+
+
+class PasswordResetConfirmAPIView(APIView):
+    """POST /api/v1/auth/password-reset/confirm/ — Choose a new password."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[type[BaseAuthentication]] = []
+    throttle_scope = "auth_login"
+
+    @extend_schema(
+        tags=["Auth"],
+        summary="Set a new password with an emailed token and sign out every device",
+        request=PasswordResetConfirmSerializer,
+        responses={204: None},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        AccountsContainer.reset_password_use_case().execute(**serializer.validated_data)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class VerifyEmailAPIView(APIView):
+    """POST /api/v1/auth/email/verify/ — Confirm an email address."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[type[BaseAuthentication]] = []
+    throttle_scope = "auth_login"
+
+    @extend_schema(
+        tags=["Auth"],
+        summary="Confirm an email address with an emailed token",
+        request=EmailVerificationSerializer,
+        responses={204: None},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = EmailVerificationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        AccountsContainer.verify_email_use_case().execute(**serializer.validated_data)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ResendEmailVerificationAPIView(APIView):
+    """POST /api/v1/auth/email/resend/ — Send the confirmation email again."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "auth_password_reset"
+
+    @extend_schema(
+        tags=["Auth"],
+        summary="Send the confirmation email again",
+        request=None,
+        responses={202: None},
+    )
+    def post(self, request: Request) -> Response:
+        AccountsContainer.resend_email_verification_use_case().execute(UUID(str(request.user.pk)))
+        return Response(status=status.HTTP_202_ACCEPTED)
 
 
 class CurrentUserMeAPIView(APIView):

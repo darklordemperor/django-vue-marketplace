@@ -58,6 +58,7 @@ class UserModel(AbstractBaseUser, PermissionsMixin, UUIDv7TimestampedModel):
         choices=ROLE_CHOICES,
         default=UserRole.CUSTOMER.value,
     )
+    email_verified_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
 

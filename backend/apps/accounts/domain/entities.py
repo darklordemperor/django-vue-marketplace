@@ -18,6 +18,7 @@ class UserAccount:
     role: UserRole
     is_active: bool
     created_at: datetime
+    is_email_verified: bool = False
 
     def ensure_active(self) -> None:
         """Guard ensuring deactivated users cannot transact or sign in."""

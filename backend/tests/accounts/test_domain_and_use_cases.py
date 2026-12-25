@@ -71,6 +71,7 @@ class InMemoryUserRepository:
         full_name: str,
         raw_password: str,
         role: UserRole,
+        email_verified: bool = False,
     ) -> UserAccount:
         entity = UserAccount(
             id=uuid.uuid7(),
@@ -79,6 +80,7 @@ class InMemoryUserRepository:
             role=role,
             is_active=True,
             created_at=datetime.now(UTC),
+            is_email_verified=email_verified,
         )
         self._users[entity.id] = (entity, raw_password)
         return entity
@@ -137,6 +139,19 @@ class FakePasswordPolicy:
         return None
 
 
+class RecordingMailQueue:
+    """Remembers which emails were queued instead of sending them."""
+
+    def __init__(self) -> None:
+        self.verifications: list[UUID] = []
+
+    def queue_password_reset(self, email: str) -> None:
+        return None
+
+    def queue_email_verification(self, user_id: UUID) -> None:
+        self.verifications.append(user_id)
+
+
 def test_money_value_object_satang_invariants() -> None:
     price = Money(amount_satang=19_900, currency="THB")
     total = price.multiply(3).add(Money(amount_satang=5_000, currency="THB"))
@@ -160,11 +175,13 @@ def test_email_address_normalizes_and_validates() -> None:
 def test_register_customer_use_case_normalizes_email_and_rejects_duplicate() -> None:
     repo = InMemoryUserRepository()
     uow = FakeUnitOfWork()
+    mail_queue = RecordingMailQueue()
     use_case = RegisterCustomerUseCase(
         uow=uow,
         user_repo=repo,
         token_service=FakeTokenService(),
         password_policy=FakePasswordPolicy(),
+        mail_queue=mail_queue,
     )
 
     result = use_case.execute(
@@ -178,6 +195,7 @@ def test_register_customer_use_case_normalizes_email_and_rejects_duplicate() -> 
     assert result.user.email == "buyer@example.com"
     assert result.user.full_name == "Somchai Jaidee"
     assert result.user.role == UserRole.CUSTOMER
+    assert mail_queue.verifications == [result.user.id]
 
     with pytest.raises(EmailAlreadyRegisteredError):
         use_case.execute(

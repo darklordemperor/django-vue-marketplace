@@ -139,6 +139,42 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/auth/email/resend/:
+    post:
+      operationId: api_v1_auth_email_resend_create
+      description: POST /api/v1/auth/email/resend/ — Send the confirmation email again.
+      summary: Send the confirmation email again
+      tags:
+      - Auth
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          description: No response body
+  /api/v1/auth/email/verify/:
+    post:
+      operationId: api_v1_auth_email_verify_create
+      description: POST /api/v1/auth/email/verify/ — Confirm an email address.
+      summary: Confirm an email address with an emailed token
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailVerificationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailVerificationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailVerificationRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/v1/auth/login/:
     post:
       operationId: api_v1_auth_login_create
@@ -207,6 +243,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserProfileResponse'
           description: ''
+  /api/v1/auth/password-reset/:
+    post:
+      operationId: api_v1_auth_password_reset_create
+      description: POST /api/v1/auth/password-reset/ — Email a password reset link.
+      summary: Email a password reset link (same answer whether or not the account
+        exists)
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
+  /api/v1/auth/password-reset/confirm/:
+    post:
+      operationId: api_v1_auth_password_reset_confirm_create
+      description: POST /api/v1/auth/password-reset/confirm/ — Choose a new password.
+      summary: Set a new password with an emailed token and sign out every device
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/v1/auth/refresh/:
     post:
       operationId: api_v1_auth_refresh_create
@@ -2700,6 +2785,17 @@ components:
       - store_id
       - store_name
       - sub_order_id
+    EmailVerificationRequest:
+      type: object
+      description: Input payload for POST /api/v1/auth/email/verify/.
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 600
+      required:
+      - token
     EntryTypeEnum:
       enum:
       - gross_sale
@@ -3176,6 +3272,34 @@ components:
       - page_size
       - total_count
       - total_pages
+    PasswordResetConfirmRequest:
+      type: object
+      description: Input payload for POST /api/v1/auth/password-reset/confirm/.
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 300
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - new_password
+      - token
+    PasswordResetRequestRequest:
+      type: object
+      description: Input payload for POST /api/v1/auth/password-reset/.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 255
+      required:
+      - email
     PatchedUpdateProductStatusRequestRequest:
       type: object
       description: Input payload for PATCH /api/v1/catalog/seller/products/<product_id>/status/.
@@ -4395,12 +4519,16 @@ components:
           type: string
           format: date-time
           readOnly: true
+        is_email_verified:
+          type: boolean
+          readOnly: true
       required:
       - created_at
       - email
       - full_name
       - id
       - is_active
+      - is_email_verified
       - role
     VendorStatusEnum:
       enum:

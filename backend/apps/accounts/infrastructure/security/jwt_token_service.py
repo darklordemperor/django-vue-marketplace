@@ -3,12 +3,16 @@
 from typing import Any, cast
 from uuid import UUID
 
+from django.utils.crypto import constant_time_compare
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.utils import get_md5_hash_password
 
 from apps.accounts.domain.entities import UserAccount
 from apps.accounts.domain.repositories import UserRepository
 from apps.accounts.domain.value_objects import AuthTokens
+from apps.accounts.infrastructure.persistence.models import UserModel
 from shared_kernel.domain.exceptions import AuthenticationDomainError
 
 
@@ -24,11 +28,19 @@ class SimpleJwtTokenService:
         refresh["user_id"] = str(user.id)
         refresh["email"] = user.email
         refresh["role"] = user.role.value
+        # Copied to the access token too; JWTAuthentication compares it on every request, so
+        # changing the password signs out every device
+        refresh[jwt_settings.REVOKE_TOKEN_CLAIM] = self._password_fingerprint(user.id)
         access = refresh.access_token
         access["user_id"] = str(user.id)
         access["email"] = user.email
         access["role"] = user.role.value
         return AuthTokens(access_token=str(access), refresh_token=str(refresh))
+
+    @staticmethod
+    def _password_fingerprint(user_id: UUID) -> str:
+        password_hash = UserModel.objects.values_list("password", flat=True).get(id=user_id)
+        return str(get_md5_hash_password(password_hash))
 
     def rotate_refresh(self, refresh_token: str) -> AuthTokens:
         """Blacklist the supplied refresh token and issue a fresh pair for active users."""
@@ -41,6 +53,9 @@ class SimpleJwtTokenService:
             if user is None:
                 raise AuthenticationDomainError("Account no longer exists.")
             user.ensure_active()
+            claimed = str(incoming.get(jwt_settings.REVOKE_TOKEN_CLAIM, ""))
+            if not constant_time_compare(claimed, self._password_fingerprint(user.id)):
+                raise AuthenticationDomainError("Please sign in again.")
             incoming.blacklist()
             return self.issue_pair(user)
         except TokenError as exc:

@@ -117,6 +117,7 @@ describe('useCartStore (Guest Browser Cart -> Server Cart Merge)', () => {
       role: 'customer',
       isActive: true,
       createdAt: '2026-12-23T07:00:00Z',
+      isEmailVerified: true,
     }
 
     await cartStore.mergeAfterAuth()
