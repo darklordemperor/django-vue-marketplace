@@ -704,6 +704,8 @@ export const serverMessages: Readonly<Record<string, string>> = {
   'Bank account label must be at least 4 characters.': 'ชื่อบัญชีธนาคารต้องมีอย่างน้อย 4 ตัวอักษร',
   'Payout amount must be positive.': 'จำนวนเงินที่ถอนต้องมากกว่า 0',
   'Payout request was not found.': 'ไม่พบคำขอถอนเงิน',
+  'The seller now has {available} satang, less than the {requested} satang requested. Reject this request.':
+    'ตอนนี้ผู้ขายมียอดเงิน {available} สตางค์ ซึ่งน้อยกว่าที่ขอถอน {requested} สตางค์ กรุณาปฏิเสธคำขอนี้',
   "Payout request is already '{status}'.": 'คำขอถอนเงินนี้อยู่ในสถานะ "{status}" แล้ว',
   'Requested payout ({requested} satang) exceeds available balance ({available} satang).':
     'ยอดที่ขอถอน ({requested} สตางค์) เกินยอดที่ถอนได้ ({available} สตางค์)',

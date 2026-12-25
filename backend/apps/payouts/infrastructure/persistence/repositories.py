@@ -122,6 +122,13 @@ class DjangoPayoutRepository:
         available = max(0, net_ledger - pending_amt)
         return (gross, fees, clawbacks, paid_out, pending_amt, available)
 
+    @staticmethod
+    def _compute_net_ledger(store_id: UUID) -> int:
+        agg = PayoutLedgerEntryModel.objects.filter(store_id=store_id).aggregate(
+            net=models.Sum("signed_amount_satang")
+        )
+        return int(agg["net"] or 0)
+
     def get_seller_wallet(self, store_id: UUID) -> SellerWalletSummary:
         gross, fees, clawbacks, paid_out, pending_amt, available = self._compute_balances(store_id)
         entries = tuple(
@@ -197,6 +204,13 @@ class DjangoPayoutRepository:
 
         self._lock_wallet(rec.store_id)
         if approve:
+            # The balance can have dropped since the request, when a sale was refunded
+            earned = self._compute_net_ledger(rec.store_id)
+            if rec.amount_satang > earned:
+                raise ConflictDomainError(
+                    f"The seller now has {max(0, earned)} satang, less than the "
+                    f"{rec.amount_satang} satang requested. Reject this request."
+                )
             self.append_ledger_entry_idempotent(
                 store_id=rec.store_id,
                 sub_order_id=None,
