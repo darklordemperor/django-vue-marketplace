@@ -48,6 +48,19 @@ class InvalidAccountLinkError(ValidationDomainError):
         super().__init__("This link is invalid or has expired. Please request a new one.")
 
 
+class WrongCurrentPasswordError(ValidationDomainError):
+    """Raised when a signed-in user mistypes the password they want to change.
+
+    Not a 401: that would make the site believe the session itself has ended.
+    """
+
+    code = "wrong_current_password"
+
+    def __init__(self) -> None:
+        message = "The current password is not correct."
+        super().__init__(message, details={"current_password": [message]})
+
+
 class UserNotFoundError(NotFoundDomainError):
     """Raised when an expected user account does not exist."""
 

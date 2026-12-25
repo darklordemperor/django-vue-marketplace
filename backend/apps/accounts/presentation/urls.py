@@ -4,6 +4,7 @@ from django.urls import path
 
 from apps.accounts.presentation.views import (
     AdminPortalAccessProbeAPIView,
+    ChangePasswordAPIView,
     CurrentUserMeAPIView,
     LoginAPIView,
     LogoutAPIView,
@@ -29,6 +30,7 @@ urlpatterns = [
         PasswordResetConfirmAPIView.as_view(),
         name="auth-password-reset-confirm",
     ),
+    path("password/change/", ChangePasswordAPIView.as_view(), name="auth-password-change"),
     path("email/verify/", VerifyEmailAPIView.as_view(), name="auth-email-verify"),
     path("email/resend/", ResendEmailVerificationAPIView.as_view(), name="auth-email-resend"),
     path("me/", CurrentUserMeAPIView.as_view(), name="auth-me"),

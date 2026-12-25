@@ -160,6 +160,7 @@ REST_FRAMEWORK: dict[str, Any] = {
         "auth_register": os.getenv("THROTTLE_AUTH_REGISTER", "20/hour"),
         "auth_refresh": os.getenv("THROTTLE_AUTH_REFRESH", "120/min"),
         "auth_password_reset": os.getenv("THROTTLE_AUTH_PASSWORD_RESET", "10/hour"),
+        "auth_password_change": os.getenv("THROTTLE_AUTH_PASSWORD_CHANGE", "10/hour"),
         "auth_email": os.getenv("THROTTLE_AUTH_EMAIL", "60/hour"),
         "coupon_preview": os.getenv("THROTTLE_COUPON_PREVIEW", "30/min"),
         "payment": os.getenv("THROTTLE_PAYMENT", "30/min"),

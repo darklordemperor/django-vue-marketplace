@@ -252,6 +252,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password/change/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the password, sign out other devices, and get new tokens for this one
+         * @description POST /api/v1/auth/password/change/ — Change the password while signed in.
+         */
+        post: operations["api_v1_auth_password_change_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh/": {
         parameters: {
             query?: never;
@@ -1749,6 +1769,11 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /** @description Validates a password change made while signed in. */
+        ChangePasswordRequestRequest: {
+            current_password: string;
+            new_password: string;
+        };
         /** @description Input payload for POST /api/v1/payments/checkout-sessions/confirm/. */
         ConfirmCheckoutRequestRequest: {
             checkout_id: string;
@@ -2962,6 +2987,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    api_v1_auth_password_change_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChangePasswordRequestRequest"];
+                "multipart/form-data": components["schemas"]["ChangePasswordRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthTokensResponse"];
+                };
             };
         };
     };

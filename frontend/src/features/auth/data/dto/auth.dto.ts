@@ -11,6 +11,11 @@ export interface LoginRequestDto {
   password: string
 }
 
+export interface ChangePasswordRequestDto {
+  current_password: string
+  new_password: string
+}
+
 export interface UserProfileResponseDto {
   id: string
   email: string

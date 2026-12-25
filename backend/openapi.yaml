@@ -317,6 +317,36 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/auth/password/change/:
+    post:
+      operationId: api_v1_auth_password_change_create
+      description: POST /api/v1/auth/password/change/ — Change the password while
+        signed in.
+      summary: Change the password, sign out other devices, and get new tokens for
+        this one
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokensResponse'
+          description: ''
   /api/v1/auth/refresh/:
     post:
       operationId: api_v1_auth_refresh_create
@@ -2548,6 +2578,23 @@ components:
       - is_active
       - name
       - slug
+    ChangePasswordRequestRequest:
+      type: object
+      description: Validates a password change made while signed in.
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - current_password
+      - new_password
     ConfirmCheckoutRequestRequest:
       type: object
       description: Input payload for POST /api/v1/payments/checkout-sessions/confirm/.

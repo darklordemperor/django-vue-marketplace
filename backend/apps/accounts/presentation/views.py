@@ -26,6 +26,7 @@ from apps.accounts.presentation.permissions import IsPlatformAdmin, IsSeller
 from apps.accounts.presentation.serializers import (
     AuthSessionResponseSerializer,
     AuthTokensResponseSerializer,
+    ChangePasswordRequestSerializer,
     CreateShippingAddressRequestSerializer,
     EmailVerificationSerializer,
     LoginRequestSerializer,
@@ -175,6 +176,27 @@ class PasswordResetConfirmAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         AccountsContainer.reset_password_use_case().execute(**serializer.validated_data)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ChangePasswordAPIView(APIView):
+    """POST /api/v1/auth/password/change/ — Change the password while signed in."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "auth_password_change"
+
+    @extend_schema(
+        tags=["Auth"],
+        summary="Change the password, sign out other devices, and get new tokens for this one",
+        request=ChangePasswordRequestSerializer,
+        responses={200: AuthTokensResponseSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = ChangePasswordRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        tokens = AccountsContainer.change_password_use_case().execute(
+            user_id=UUID(str(request.user.pk)), **serializer.validated_data
+        )
+        return Response(AuthTokensResponseSerializer(tokens).data, status=status.HTTP_200_OK)
 
 
 class VerifyEmailAPIView(APIView):

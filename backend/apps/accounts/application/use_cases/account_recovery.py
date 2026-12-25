@@ -1,16 +1,22 @@
-"""Use cases for password reset and email confirmation links."""
+"""Use cases for changing or resetting a password and confirming an email address."""
 
 from uuid import UUID
 
-from apps.accounts.domain.exceptions import InvalidAccountLinkError, UserNotFoundError
+from apps.accounts.domain.exceptions import (
+    InvalidAccountLinkError,
+    UserNotFoundError,
+    WrongCurrentPasswordError,
+)
 from apps.accounts.domain.repositories import (
     AccountLinkTokenPort,
     AccountMailerPort,
     AccountMailQueuePort,
     AccountRecoveryRepository,
     PasswordPolicyPort,
+    TokenServicePort,
+    UserRepository,
 )
-from apps.accounts.domain.value_objects import EmailAddress
+from apps.accounts.domain.value_objects import AuthTokens, EmailAddress
 from shared_kernel.application.unit_of_work import AbstractUnitOfWork
 
 
@@ -57,6 +63,46 @@ class ResetPasswordUseCase:
             self._accounts.set_password(user_id=user.id, raw_password=new_password)
             # Opening the emailed link proves the address belongs to this person
             self._accounts.mark_email_verified(user.id)
+
+
+class ChangePasswordUseCase:
+    """Changes the password of a signed-in user and signs out their other devices.
+
+    Every older token stops working, so the caller gets a new pair to stay signed in.
+    """
+
+    def __init__(
+        self,
+        *,
+        uow: AbstractUnitOfWork,
+        user_repo: UserRepository,
+        accounts: AccountRecoveryRepository,
+        password_policy: PasswordPolicyPort,
+        token_service: TokenServicePort,
+    ) -> None:
+        self._uow = uow
+        self._user_repo = user_repo
+        self._accounts = accounts
+        self._password_policy = password_policy
+        self._token_service = token_service
+
+    def execute(self, *, user_id: UUID, current_password: str, new_password: str) -> AuthTokens:
+        with self._uow:
+            user = self._accounts.get_by_id(user_id)
+            if user is None:
+                raise UserNotFoundError()
+            if (
+                self._user_repo.authenticate(email=user.email, raw_password=current_password)
+                is None
+            ):
+                raise WrongCurrentPasswordError()
+            self._password_policy.ensure_acceptable(
+                raw_password=new_password,
+                email=user.email,
+                full_name=user.full_name,
+            )
+            self._accounts.set_password(user_id=user.id, raw_password=new_password)
+            return self._token_service.issue_pair(user)
 
 
 class VerifyEmailUseCase:

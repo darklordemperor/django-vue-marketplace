@@ -1,6 +1,8 @@
 import type { HttpClient } from '@/core/http/http-client'
 import type {
   AuthSessionResponseDto,
+  AuthTokensResponseDto,
+  ChangePasswordRequestDto,
   LoginRequestDto,
   RegisterCustomerRequestDto,
   UserProfileResponseDto,
@@ -33,6 +35,13 @@ export class AuthApiDataSource {
     return this.http.request<void>('/auth/logout/', {
       method: 'POST',
       body: { refresh_token: refreshToken },
+    })
+  }
+
+  changePassword(payload: ChangePasswordRequestDto): Promise<AuthTokensResponseDto> {
+    return this.http.request<AuthTokensResponseDto>('/auth/password/change/', {
+      method: 'POST',
+      body: payload,
     })
   }
 

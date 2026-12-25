@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from apps.accounts.application.use_cases.account_recovery import (
+    ChangePasswordUseCase,
     RequestPasswordResetUseCase,
     ResendEmailVerificationUseCase,
     ResetPasswordUseCase,
@@ -60,6 +61,17 @@ class AccountsContainer:
             accounts=DjangoUserRepository(),
             link_tokens=DjangoAccountLinkTokens(),
             password_policy=DjangoPasswordPolicy(),
+        )
+
+    @staticmethod
+    def change_password_use_case() -> ChangePasswordUseCase:
+        user_repo = DjangoUserRepository()
+        return ChangePasswordUseCase(
+            uow=DjangoUnitOfWork(),
+            user_repo=user_repo,
+            accounts=user_repo,
+            password_policy=DjangoPasswordPolicy(),
+            token_service=SimpleJwtTokenService(user_repo=user_repo),
         )
 
     @staticmethod

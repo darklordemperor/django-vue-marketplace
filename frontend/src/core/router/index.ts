@@ -61,6 +61,12 @@ export const appRoutes: RouteRecordRaw[] = [
           import('@/features/vendors/presentation/pages/VendorOnboardingPage.vue'),
       },
       {
+        path: 'account',
+        name: 'account',
+        meta: { requiresAuth: true },
+        component: () => import('@/features/auth/presentation/pages/AccountPage.vue'),
+      },
+      {
         path: 'auth/login',
         name: 'auth-login',
         meta: { guestOnly: true },

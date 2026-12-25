@@ -2,6 +2,7 @@ import type { TokenStorage } from '@/core/http/token-storage'
 import type { AuthSession, User } from '../../domain/entities/user'
 import type {
   AuthRepository,
+  ChangePasswordInput,
   LoginInput,
   RegisterCustomerInput,
 } from '../../domain/repositories/auth-repository'
@@ -53,6 +54,17 @@ export class AuthRepositoryImpl implements AuthRepository {
     } finally {
       this.tokenStorage.clear()
     }
+  }
+
+  async changePassword(input: ChangePasswordInput): Promise<void> {
+    const tokens = await this.api.changePassword({
+      current_password: input.currentPassword,
+      new_password: input.newPassword,
+    })
+    this.tokenStorage.setTokens({
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
+    })
   }
 
   async getCurrentUser(): Promise<User> {

@@ -44,6 +44,13 @@ class UserProfileResponseSerializer(serializers.Serializer):
     is_email_verified = serializers.BooleanField(read_only=True)
 
 
+class ChangePasswordRequestSerializer(serializers.Serializer):
+    """Validates a password change made while signed in."""
+
+    current_password = serializers.CharField(max_length=128, write_only=True)
+    new_password = serializers.CharField(max_length=128, write_only=True)
+
+
 class PasswordResetRequestSerializer(serializers.Serializer):
     """Input payload for POST /api/v1/auth/password-reset/."""
 

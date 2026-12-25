@@ -57,6 +57,8 @@ class FakeAuthRepository implements AuthRepository {
     this.storedUser = null
   }
 
+  async changePassword(): Promise<void> {}
+
   async getCurrentUser(): Promise<User> {
     if (!this.storedUser) {
       throw new AppError({ code: 'http_401', message: 'Unauthorized', status: 401 })

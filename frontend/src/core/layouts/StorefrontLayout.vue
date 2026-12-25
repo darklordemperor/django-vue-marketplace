@@ -89,6 +89,13 @@ async function handleLogout(): Promise<void> {
             >
               {{ t('Admin Portal') }}
             </RouterLink>
+            <RouterLink
+              v-if="authStore.isAuthenticated"
+              to="/account"
+              class="whitespace-nowrap hover:text-ink-primary"
+            >
+              {{ t('Account') }}
+            </RouterLink>
           </nav>
         </div>
 
@@ -171,6 +178,9 @@ async function handleLogout(): Promise<void> {
           class="hover:text-ink-primary"
         >
           {{ t('Admin Portal') }}
+        </RouterLink>
+        <RouterLink v-if="authStore.isAuthenticated" to="/account" class="hover:text-ink-primary">
+          {{ t('Account') }}
         </RouterLink>
       </nav>
     </header>

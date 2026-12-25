@@ -16,6 +16,7 @@ function buildStubRepo(activeUser: User | null): AuthRepository {
       throw new Error('not used')
     },
     logout: async () => {},
+    changePassword: async () => {},
     getCurrentUser: async () => {
       if (!activeUser) {
         throw new Error('unauthenticated')
