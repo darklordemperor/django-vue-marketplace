@@ -10,6 +10,7 @@ from apps.orders.domain.exceptions import (
     SubOrderNotFoundError,
 )
 from apps.orders.domain.value_objects import (
+    CLOSED_FULFILLMENT_STATUSES,
     CouponDiscountType,
     FulfillmentStatus,
     OrderStatus,
@@ -194,6 +195,15 @@ class Order:
     coupon_code: str = ""
     discount_satang: int = 0
 
+    @property
+    def open_sub_orders(self) -> tuple[SellerSubOrder, ...]:
+        """Sub-orders that have not already been cancelled or refunded."""
+        return tuple(
+            sub
+            for sub in self.sub_orders
+            if sub.fulfillment_status not in CLOSED_FULFILLMENT_STATUSES
+        )
+
     def ensure_buyer_owns(self, buyer_user_id: UUID) -> None:
         """Enforce buyer isolation (other buyers receive 404)."""
         if self.buyer_user_id != buyer_user_id:
@@ -217,8 +227,10 @@ class Order:
                 f"Only paid orders can be refunded (current: '{self.status.value}')."
             )
         if any(
-            sub.fulfillment_status == FulfillmentStatus.DELIVERED for sub in self.sub_orders
+            sub.fulfillment_status in {FulfillmentStatus.SHIPPED, FulfillmentStatus.DELIVERED}
+            for sub in self.sub_orders
         ):
             raise InvalidOrderStateTransitionError(
-                "Delivered shipments must go through dispute return rather than instant refund."
+                "Shipped or delivered items cannot be refunded instantly. "
+                "Open a dispute once the shipment is delivered."
             )

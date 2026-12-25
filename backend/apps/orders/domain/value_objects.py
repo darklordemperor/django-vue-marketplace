@@ -27,6 +27,10 @@ class FulfillmentStatus(StrEnum):
     REFUNDED = "refunded"
 
 
+# Finished without a sale: payment, cancellation, expiry, and refunds must not touch these again
+CLOSED_FULFILLMENT_STATUSES = frozenset({FulfillmentStatus.CANCELLED, FulfillmentStatus.REFUNDED})
+
+
 class CouponDiscountType(StrEnum):
     """Supported promo code calculation modes."""
 

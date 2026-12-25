@@ -53,7 +53,7 @@ class CancelUnpaidOrderUseCase:
                 actor_user_id=buyer_user_id,
                 reason=f"Buyer cancelled unpaid order {order.order_number}",
             )
-            updated = self._order_repo.update_order_and_sub_statuses(
+            updated = self._order_repo.update_order_and_open_sub_statuses(
                 order_id=order.id,
                 order_status=OrderStatus.CANCELLED,
                 sub_order_status=FulfillmentStatus.CANCELLED,
@@ -83,7 +83,7 @@ class MarkOrderPaidUseCase:
         order.ensure_can_mark_paid()
 
         self._inventory_port.commit_stock(order_id=order.id)
-        updated = self._order_repo.update_order_and_sub_statuses(
+        updated = self._order_repo.update_order_and_open_sub_statuses(
             order_id=order.id,
             order_status=OrderStatus.PAID,
             sub_order_status=FulfillmentStatus.PROCESSING,
@@ -119,7 +119,7 @@ class RefundPaidOrderUseCase:
         order.ensure_can_refund()
 
         sku_totals: dict[UUID, int] = defaultdict(int)
-        for sub in order.sub_orders:
+        for sub in order.open_sub_orders:
             for item in sub.items:
                 sku_totals[item.sku_id] += item.quantity
 
@@ -128,7 +128,7 @@ class RefundPaidOrderUseCase:
             actor_user_id=actor_user_id,
             reason=f"Refunded order {order.order_number}",
         )
-        updated = self._order_repo.update_order_and_sub_statuses(
+        updated = self._order_repo.update_order_and_open_sub_statuses(
             order_id=order.id,
             order_status=OrderStatus.REFUNDED,
             sub_order_status=FulfillmentStatus.REFUNDED,

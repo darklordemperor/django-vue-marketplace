@@ -347,15 +347,12 @@ def test_multi_vendor_cart_merge_atomic_checkout_splitting_payment_fulfillment_a
     assert shipped_res.status_code == 200
     assert shipped_res.json()["tracking_number"] == "TH-FLASH-774411"
 
-    # 5. Refund paid order (before delivery) -> restocks both vendors' SKUs atomically!
+    # 5. Vendor 1's parcel is on its way, so an instant refund is refused and nothing is restocked
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {buyer_token}")
     refund_res = client.post(f"/api/v1/payments/orders/{order_id}/refund/", format="json")
-    assert refund_res.status_code == 200
-    assert refund_res.json()["status"] == "refunded"
-
-    refunded_order = client.get(f"/api/v1/orders/{order_id}/").json()
-    assert refunded_order["status"] == "refunded"
+    assert refund_res.status_code == 409
+    assert client.get(f"/api/v1/orders/{order_id}/").json()["status"] == "paid"
 
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {v1_token}")
-    v1_stock_restored = client.get("/api/v1/inventory/seller/items/").json()[0]
-    assert v1_stock_restored["available_qty"] == 5
+    v1_stock_after_refusal = client.get("/api/v1/inventory/seller/items/").json()[0]
+    assert v1_stock_after_refusal["available_qty"] == 3

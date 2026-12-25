@@ -13,6 +13,7 @@ from apps.orders.domain.repositories import (
     SellerSubOrderMetrics,
 )
 from apps.orders.domain.value_objects import (
+    CLOSED_FULFILLMENT_STATUSES,
     CouponDiscountType,
     FulfillmentStatus,
     OrderStatus,
@@ -67,6 +68,14 @@ class DjangoOrderRepository:
         locked = OrderModel.objects.select_for_update().filter(id=order_id).first()
         if locked is None:
             return None
+        # Sellers lock only their sub-order, so lock those too: otherwise a shipment could go
+        # out between reading its status here and refunding or cancelling it
+        list(
+            SellerSubOrderModel.objects.select_for_update()
+            .filter(order_id=locked.id)
+            .order_by("id")
+            .values_list("id")
+        )
         reloaded = self._order_queryset().get(id=locked.id)
         return OrderMapper.order_to_domain(reloaded)
 
@@ -125,7 +134,7 @@ class DjangoOrderRepository:
         reloaded = self._order_queryset().get(id=order_rec.id)
         return OrderMapper.order_to_domain(reloaded)
 
-    def update_order_and_sub_statuses(
+    def update_order_and_open_sub_statuses(
         self,
         *,
         order_id: UUID,
@@ -135,9 +144,9 @@ class DjangoOrderRepository:
         updated = OrderModel.objects.filter(id=order_id).update(status=order_status.value)
         if updated == 0:
             raise OrderNotFoundError()
-        SellerSubOrderModel.objects.filter(order_id=order_id).update(
-            fulfillment_status=sub_order_status.value
-        )
+        SellerSubOrderModel.objects.filter(order_id=order_id).exclude(
+            fulfillment_status__in=[s.value for s in CLOSED_FULFILLMENT_STATUSES]
+        ).update(fulfillment_status=sub_order_status.value)
         reloaded = self._order_queryset().get(id=order_id)
         return OrderMapper.order_to_domain(reloaded)
 

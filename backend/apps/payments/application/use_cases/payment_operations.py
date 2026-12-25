@@ -91,7 +91,7 @@ class ProcessMockPaymentUseCase:
 
 
 class RefundOrderPaymentUseCase:
-    """Refunds a paid order and restocks all items inside a single atomic transaction."""
+    """Refunds what is still owed on a paid order and restocks it in one transaction."""
 
     def __init__(
         self,
@@ -119,7 +119,26 @@ class RefundOrderPaymentUseCase:
                 order_id=cmd.order_id,
                 actor_user_id=cmd.actor_user_id,
             )
-            refunded_tx = self._payment_repo.save_status(tx.mark_refunded())
+            # Read after refund_paid_order has locked the order, so no partial refund is missed
+            already_refunded = sum(
+                t.amount_satang
+                for t in self._payment_repo.list_for_order(cmd.order_id)
+                if t.status == PaymentStatus.REFUNDED
+            )
+            if already_refunded == 0:
+                refunded_tx = self._payment_repo.save_status(tx.mark_refunded())
+            else:
+                refunded_tx = self._payment_repo.create_transaction(
+                    order_id=tx.order_id,
+                    buyer_user_id=tx.buyer_user_id,
+                    amount_satang=tx.amount_satang - already_refunded,
+                    currency=tx.currency,
+                    provider=tx.provider,
+                    provider_reference=f"MOCKREF-{uuid.uuid7().hex[-10:].upper()}",
+                    idempotency_key=f"remaining-refund:{tx.id}",
+                    status=PaymentStatus.REFUNDED,
+                    failure_reason="Refund of the remaining balance after partial refunds",
+                )
 
         return PaymentTransactionResult.from_entity(refunded_tx)
 

@@ -67,7 +67,7 @@ class ExpireOverdueUnpaidOrdersUseCase:
                         f"Auto-released expired reservation for {locked_order.order_number}"
                     ),
                 )
-                self._order_repo.update_order_and_sub_statuses(
+                self._order_repo.update_order_and_open_sub_statuses(
                     order_id=locked_order.id,
                     order_status=OrderStatus.CANCELLED,
                     sub_order_status=FulfillmentStatus.CANCELLED,

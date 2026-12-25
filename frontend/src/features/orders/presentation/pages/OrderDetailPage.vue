@@ -36,7 +36,9 @@ function getDisputeForSubOrder(subOrderId: string): DisputeTicket | undefined {
 
 const canRefund = computed(() => {
   if (!order.value || order.value.status !== 'paid') return false
-  return order.value.subOrders.every((s) => s.fulfillmentStatus !== 'delivered')
+  return order.value.subOrders.every(
+    (s) => s.fulfillmentStatus !== 'shipped' && s.fulfillmentStatus !== 'delivered',
+  )
 })
 
 function canCancelSubOrder(sub: SellerSubOrder): boolean {

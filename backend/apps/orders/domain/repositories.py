@@ -93,13 +93,15 @@ class OrderRepository(Protocol):
         discount_satang: int = 0,
     ) -> Order: ...
 
-    def update_order_and_sub_statuses(
+    def update_order_and_open_sub_statuses(
         self,
         *,
         order_id: UUID,
         order_status: OrderStatus,
         sub_order_status: FulfillmentStatus,
-    ) -> Order: ...
+    ) -> Order:
+        """Move the order and its sub-orders, skipping any already cancelled or refunded."""
+        ...
 
     def update_single_sub_order_and_parent(
         self,
