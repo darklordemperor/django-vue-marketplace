@@ -121,13 +121,13 @@ async function handleToggleWishlist(): Promise<void> {
         class="mt-auto flex flex-wrap items-baseline justify-between gap-2 border-t border-line-subtle pt-3"
       >
         <div class="whitespace-nowrap">
-          <span class="text-xs text-ink-muted">{{ t('From') }} </span>
+          <span class="mr-1 text-xs text-ink-muted">{{ t('From') }}</span>
           <span class="font-mono text-lg font-bold tabular-nums text-brand-700">
             {{ formatSatangToThb(product.minPriceSatang) }}
           </span>
         </div>
         <span class="text-xs font-medium whitespace-nowrap text-ink-secondary">
-          {{ product.skuCount }} {{ product.skuCount === 1 ? 'variant' : 'variants' }}
+          {{ product.skuCount === 1 ? t('1 variant') : t('{count} variants', { count: product.skuCount }) }}
         </span>
       </div>
     </div>

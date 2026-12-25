@@ -26,6 +26,7 @@ frontend/playwright-report/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 
 # IDE & OS
 .vscode/

@@ -148,7 +148,7 @@ async function handleWithdraw(): Promise<void> {
             <BaseBadge :variant="entry.signedAmountSatang >= 0 ? 'success' : 'neutral'">
               {{ tLabel(entry.entryType) }}
             </BaseBadge>
-            <span class="text-ink-primary">{{ entry.description }}</span>
+            <span class="text-ink-primary">{{ tMessage(entry.description) }}</span>
           </div>
           <span
             class="font-mono font-bold tabular-nums"

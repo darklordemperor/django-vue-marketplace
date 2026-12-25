@@ -1,0 +1,18 @@
+# Only what the images need; secrets and local data stay out
+*
+!backend
+!frontend
+!deploy
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/__pycache__
+**/.*_cache
+backend/media
+backend/staticfiles
+backend/tests
+frontend/dist
+frontend/e2e
+frontend/test-results
+frontend/playwright-report

@@ -86,6 +86,38 @@ jobs:
       - run: npm run test:unit
       - run: npm run build
 
+  production:
+    name: Production images start and answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write throwaway settings
+        run: |
+          cat > .env.prod <<EOF
+          SITE_ADDRESS=:80
+          HTTP_PORT=8088
+          HTTPS_PORT=8443
+          DJANGO_HTTPS=false
+          DJANGO_ALLOWED_HOSTS=localhost
+          FRONTEND_BASE_URL=http://localhost:8088
+          DJANGO_SECRET_KEY=$(openssl rand -hex 40)
+          POSTGRES_PASSWORD=$(openssl rand -hex 16)
+          EMAIL_HOST=localhost
+          DEFAULT_FROM_EMAIL=shop@example.com
+          PAYMENT_PROVIDER=mock_gateway
+          ALLOW_SIMULATED_PAYMENTS=true
+          EOF
+      - run: docker compose --env-file .env.prod -f compose.prod.yaml up -d --build --wait --wait-timeout 180
+      - name: The site, the API and the admin styles answer, and the metrics stay private
+        run: |
+          for path in / /health/ /api/v1/catalog/products/ /static/admin/css/base.css; do
+            curl --fail --silent --show-error --output /dev/null "http://localhost:8088$path"
+          done
+          ! curl --silent http://localhost:8088/metrics | grep -q marketplace_
+      - if: failure()
+        run: docker compose --env-file .env.prod -f compose.prod.yaml logs
+
   e2e:
     name: Browser journey (Playwright)
     needs: [backend, frontend]

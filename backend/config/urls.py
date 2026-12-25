@@ -6,11 +6,13 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from config.metrics import metrics_view
 from shared_kernel.presentation.throttling import throttled_admin_login
 from shared_kernel.presentation.views import HealthCheckAPIView
 
 urlpatterns = [
     path("health/", HealthCheckAPIView.as_view(), name="health-check"),
+    path("metrics", metrics_view, name="metrics"),
     path("admin/login/", throttled_admin_login),
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="openapi-schema"),

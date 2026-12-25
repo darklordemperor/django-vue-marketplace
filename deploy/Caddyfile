@@ -1,0 +1,44 @@
+# SITE_ADDRESS is a domain name (Caddy gets and renews its HTTPS certificate) or :80 for a
+# local try without HTTPS.
+{$SITE_ADDRESS} {
+	log
+	encode
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# /metrics is left out on purpose: only the internal network can read it
+	@backend path /api/* /admin /admin/* /health/
+	handle @backend {
+		# CSV and image uploads stay well under this
+		request_body {
+			max_size 10MB
+		}
+		# Caddy replaces X-Forwarded-For and X-Forwarded-Proto, so callers can't fake them
+		reverse_proxy backend:8000
+	}
+
+	handle_path /static/* {
+		root /srv/static
+		file_server
+	}
+
+	handle_path /media/* {
+		root /srv/media
+		file_server
+	}
+
+	handle {
+		root /srv/app
+		@built path /assets/*
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		@page not path /assets/*
+		header @page Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

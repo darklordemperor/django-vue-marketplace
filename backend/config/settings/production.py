@@ -6,6 +6,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from config.settings.base import *  # noqa: F403
 from config.settings.base import DATABASES, env_bool, env_list
+from shared_kernel.infrastructure.observability import json_logging_config
 
 _KNOWN_DEFAULTS = {
     "replace-with-random-50-char-secret-in-local-env",
@@ -46,6 +47,11 @@ elif not env_bool("ALLOW_SIMULATED_PAYMENTS", default=False):
 
 DATABASES["default"]["PASSWORD"] = _required("POSTGRES_PASSWORD")
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+
+LOGGING = json_logging_config(os.getenv("LOG_LEVEL", "INFO"))
+# Celery would otherwise replace this with its own plain text logs
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
+CELERY_WORKER_REDIRECT_STDOUTS = False
 
 # Set DJANGO_HTTPS=false only to try the production build on a machine without a certificate
 _HTTPS = env_bool("DJANGO_HTTPS", default=True)

@@ -189,6 +189,8 @@ export const th = {
   'Out of stock': 'สินค้าหมด',
   'Sold by': 'ขายโดย',
   From: 'เริ่มต้น',
+  '1 variant': '1 ตัวเลือก',
+  '{count} variants': '{count} ตัวเลือก',
   'Select SKU Variant': 'เลือกตัวเลือกสินค้า',
   '{count} left': 'เหลือ {count} ชิ้น',
   'Sold out': 'ขายหมดแล้ว',
@@ -705,6 +707,11 @@ export const serverMessages: Readonly<Record<string, string>> = {
   "Payout request is already '{status}'.": 'คำขอถอนเงินนี้อยู่ในสถานะ "{status}" แล้ว',
   'Requested payout ({requested} satang) exceeds available balance ({available} satang).':
     'ยอดที่ขอถอน ({requested} สตางค์) เกินยอดที่ถอนได้ ({available} สตางค์)',
+
+  'Escrow release for delivered {number}': 'รายได้จาก {number} ที่จัดส่งแล้ว',
+  '5% platform commission on {number}': 'ค่าธรรมเนียม 5% ของ {number}',
+  'Dispute refund clawback for {number}': 'หักเงินคืนจากข้อพิพาทของ {number}',
+  'Payout settled to {account}': 'โอนเงินเข้า {account} แล้ว',
 
   // Notifications
   'Payment confirmed for {number}': 'ยืนยันการชำระเงินของ {number} แล้ว',
