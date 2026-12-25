@@ -99,7 +99,7 @@ class GetSellerDashboardAnalyticsQuery:
         self._inventory_port = inventory_port
 
     def execute(self, actor_user_id: UUID) -> SellerAnalyticsResult:
-        store_id = self._vendor_port.require_approved_store_id(actor_user_id)
+        store_id = self._vendor_port.require_store_id_for_orders(actor_user_id)
         order_metrics = self._order_repo.get_seller_sub_order_metrics(store_id)
         (
             total_skus,

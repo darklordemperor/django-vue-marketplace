@@ -25,3 +25,9 @@ class CartCatalogPort(Protocol):
     """Port batch-fetching live SKU metadata and stock availability."""
 
     def get_sellable_skus(self, sku_ids: set[UUID]) -> dict[UUID, CartSkuSnapshot]: ...
+
+
+class CartShippingPort(Protocol):
+    """Port asking each store what it charges to ship goods worth the given amount."""
+
+    def quote_shipping_fees(self, goods_satang_by_store: dict[UUID, int]) -> dict[UUID, int]: ...

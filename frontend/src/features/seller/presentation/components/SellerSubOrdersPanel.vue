@@ -7,7 +7,7 @@ import BasePagination from '@/core/design-system/BasePagination.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
-import { t, tLabel, tMessage } from '@/core/i18n'
+import { formatDate, t, tLabel, tMessage } from '@/core/i18n'
 import type {
   FulfillmentStatus,
   Page,
@@ -84,7 +84,7 @@ async function advance(
           </div>
           <div class="flex items-center gap-2">
             <span class="font-bold text-brand-700">
-              {{ formatSatangToThb(sub.subtotalSatang) }}
+              {{ formatSatangToThb(sub.paidSatang) }}
             </span>
             <BaseBadge variant="brand">{{ tLabel(sub.fulfillmentStatus) }}</BaseBadge>
           </div>
@@ -93,6 +93,15 @@ async function advance(
         <ul class="mt-2 flex flex-col gap-1 text-xs text-ink-secondary">
           <li v-for="item in sub.items" :key="item.id">
             {{ item.productName }} (<code>{{ item.skuCode }}</code>) &times; {{ item.quantity }}
+          </li>
+          <li v-if="sub.shippingFeeSatang > 0">
+            {{ t('Includes {amount} shipping', { amount: formatSatangToThb(sub.shippingFeeSatang) }) }}
+          </li>
+          <li
+            v-if="sub.fulfillmentStatus === 'processing' || sub.fulfillmentStatus === 'packed'"
+            class="font-semibold text-status-warning-fg"
+          >
+            {{ t('Ship by {date}, or the buyer can cancel', { date: formatDate(sub.shipBy) }) }}
           </li>
         </ul>
 

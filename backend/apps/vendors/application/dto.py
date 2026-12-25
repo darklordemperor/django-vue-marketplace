@@ -19,6 +19,17 @@ class ApplyForVendorCommand:
 
 
 @dataclass(frozen=True, slots=True)
+class EditVendorStoreCommand:
+    """Command to replace a store's editable details."""
+
+    owner_user_id: UUID
+    store_name: str
+    description: str
+    shipping_fee_satang: int
+    free_shipping_from_satang: int | None
+
+
+@dataclass(frozen=True, slots=True)
 class ReviewVendorStoreCommand:
     """Admin moderation command to approve or suspend a vendor store."""
 
@@ -40,6 +51,8 @@ class VendorStoreResult:
     rejection_reason: str
     created_at: datetime
     updated_at: datetime
+    shipping_fee_satang: int
+    free_shipping_from_satang: int | None
 
     @classmethod
     def from_entity(cls, entity: VendorStore) -> VendorStoreResult:
@@ -54,6 +67,8 @@ class VendorStoreResult:
             rejection_reason=entity.rejection_reason,
             created_at=entity.created_at,
             updated_at=entity.updated_at,
+            shipping_fee_satang=entity.shipping.fee_satang,
+            free_shipping_from_satang=entity.shipping.free_from_satang,
         )
 
 
@@ -66,4 +81,6 @@ class PublicVendorStoreResult:
     slug: str
     description: str
     active_product_count: int
+    shipping_fee_satang: int
+    free_shipping_from_satang: int | None
     created_at: datetime

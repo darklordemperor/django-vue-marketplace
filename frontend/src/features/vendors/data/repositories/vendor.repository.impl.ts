@@ -2,6 +2,7 @@ import { AppError } from '@/core/error/app-error'
 import type { HttpClient } from '@/core/http/http-client'
 import type {
   ApplyVendorInput,
+  EditStoreInput,
   PublicVendorStore,
   VendorReviewAction,
   VendorStatus,
@@ -31,6 +32,18 @@ export class VendorApiDataSource {
 
   getMe(): Promise<VendorStoreResponseDto> {
     return this.http.request<VendorStoreResponseDto>('/vendors/me/')
+  }
+
+  editMe(payload: {
+    store_name: string
+    description: string
+    shipping_fee_satang: number
+    free_shipping_from_satang: number | null
+  }): Promise<VendorStoreResponseDto> {
+    return this.http.request<VendorStoreResponseDto>('/vendors/me/', {
+      method: 'PUT',
+      body: payload,
+    })
   }
 
   getPublicBySlug(slug: string): Promise<PublicVendorStoreResponseDto> {
@@ -84,6 +97,16 @@ export class VendorRepositoryImpl implements VendorRepository {
     }
   }
 
+  async editMyStore(input: EditStoreInput): Promise<VendorStore> {
+    const dto = await this.api.editMe({
+      store_name: input.storeName,
+      description: input.description,
+      shipping_fee_satang: input.shippingFeeSatang,
+      free_shipping_from_satang: input.freeShippingFromSatang,
+    })
+    return VendorMapper.toEntity(dto)
+  }
+
   async getPublicStoreBySlug(slug: string): Promise<PublicVendorStore> {
     const dto = await this.api.getPublicBySlug(slug)
     return {
@@ -92,6 +115,8 @@ export class VendorRepositoryImpl implements VendorRepository {
       slug: dto.slug,
       description: dto.description,
       activeProductCount: dto.active_product_count,
+      shippingFeeSatang: dto.shipping_fee_satang,
+      freeShippingFromSatang: dto.free_shipping_from_satang,
       createdAt: dto.created_at,
     }
   }

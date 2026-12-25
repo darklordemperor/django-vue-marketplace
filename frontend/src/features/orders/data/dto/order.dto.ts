@@ -23,6 +23,7 @@ export interface CouponPreviewResponseDto {
   coupon_code: string
   subtotal_satang: number
   discount_satang: number
+  shipping_fee_satang: number
   final_total_satang: number
 }
 
@@ -55,11 +56,19 @@ export interface SellerSubOrderResponseDto {
   fulfillment_status: FulfillmentStatus
   subtotal_satang: number
   discount_satang?: number
+  shipping_fee_satang: number
+  paid_satang: number
   tracking_number: string
   shipping_address: ShippingAddressDto
   items: OrderItemResponseDto[]
   created_at: string
   updated_at: string
+  ship_by: string
+  delivered_at: string | null
+  return_window_ends_at: string | null
+  can_buyer_cancel: boolean
+  can_buyer_confirm_receipt: boolean
+  can_buyer_report_problem: boolean
 }
 
 export interface OrderDetailResponseDto {
@@ -70,6 +79,7 @@ export interface OrderDetailResponseDto {
   total_satang: number
   coupon_code?: string
   discount_satang?: number
+  shipping_fee_satang: number
   currency: string
   shipping_address: ShippingAddressDto
   idempotency_key: string

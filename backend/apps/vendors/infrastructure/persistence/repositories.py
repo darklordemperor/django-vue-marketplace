@@ -19,7 +19,7 @@ from shared_kernel.infrastructure.fresh_cache import FreshCache
 class DjangoVendorRepository:
     """Concrete VendorRepository backed by PostgreSQL 18 + Redis slug cache."""
 
-    _public_store_cache = FreshCache("vendors:public_store:v2:", ttl_seconds=300)
+    _public_store_cache = FreshCache("vendors:public_store:v3:", ttl_seconds=300)
 
     def get_by_id(self, store_id: UUID) -> VendorStore | None:
         record = VendorStoreModel.objects.filter(id=store_id).first()
@@ -31,6 +31,14 @@ class DjangoVendorRepository:
 
     def get_by_owner_id(self, owner_user_id: UUID) -> VendorStore | None:
         record = VendorStoreModel.objects.filter(owner_user_id=owner_user_id).first()
+        return VendorMapper.to_domain(record) if record is not None else None
+
+    def get_by_owner_for_update(self, owner_user_id: UUID) -> VendorStore | None:
+        record = (
+            VendorStoreModel.objects.select_for_update()
+            .filter(owner_user_id=owner_user_id)
+            .first()
+        )
         return VendorMapper.to_domain(record) if record is not None else None
 
     def get_by_ids(self, store_ids: set[UUID]) -> dict[UUID, VendorStore]:
@@ -81,6 +89,26 @@ class DjangoVendorRepository:
         record.status = store.status.value
         record.rejection_reason = store.rejection_reason
         record.save(update_fields=["status", "rejection_reason", "updated_at"])
+        self._public_store_cache.forget(record.slug)
+        return VendorMapper.to_domain(record)
+
+    def save_details(self, store: VendorStore) -> VendorStore:
+        record = VendorStoreModel.objects.filter(id=store.id).first()
+        if record is None:
+            raise VendorStoreNotFoundError()
+        record.store_name = store.store_name
+        record.description = store.description
+        record.shipping_fee_satang = store.shipping.fee_satang
+        record.free_shipping_from_satang = store.shipping.free_from_satang
+        record.save(
+            update_fields=[
+                "store_name",
+                "description",
+                "shipping_fee_satang",
+                "free_shipping_from_satang",
+                "updated_at",
+            ]
+        )
         self._public_store_cache.forget(record.slug)
         return VendorMapper.to_domain(record)
 

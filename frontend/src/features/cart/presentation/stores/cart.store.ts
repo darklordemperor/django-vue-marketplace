@@ -12,6 +12,8 @@ export const useCartStore = defineStore('cart', () => {
 
   const totalItems = computed(() => cartView.value.totalItems)
   const subtotalSatang = computed(() => cartView.value.subtotalSatang)
+  const shippingFeeSatang = computed(() => cartView.value.shippingFeeSatang)
+  const totalSatang = computed(() => cartView.value.totalSatang)
   const vendorGroups = computed(() => cartView.value.vendorGroups)
 
   async function loadCart(): Promise<void> {
@@ -82,6 +84,8 @@ export const useCartStore = defineStore('cart', () => {
     errorMessage,
     totalItems,
     subtotalSatang,
+    shippingFeeSatang,
+    totalSatang,
     vendorGroups,
     loadCart,
     addItem,

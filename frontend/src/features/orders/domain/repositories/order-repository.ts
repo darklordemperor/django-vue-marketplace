@@ -22,6 +22,8 @@ export interface OrderRepository {
   getBuyerOrder(orderId: string): Promise<OrderDetail>
   cancelUnpaidOrder(orderId: string): Promise<OrderDetail>
   cancelSubOrder(orderId: string, subOrderId: string): Promise<OrderDetail>
+  /** The buyer has the parcel; the seller can now withdraw its money. */
+  confirmReceipt(orderId: string, subOrderId: string): Promise<OrderDetail>
   previewCoupon(couponCode: string): Promise<CouponPreview>
   listAdminCoupons(): Promise<readonly Coupon[]>
   createAdminCoupon(input: CreateCouponInput): Promise<Coupon>

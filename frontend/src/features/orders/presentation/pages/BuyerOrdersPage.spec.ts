@@ -16,6 +16,7 @@ function makeOrder(n: number): OrderDetail {
     totalSatang: 100_000,
     couponCode: '',
     discountSatang: 0,
+    shippingFeeSatang: 0,
     currency: 'THB',
     shippingAddress: {
       recipientName: 'Buyer',

@@ -10,7 +10,7 @@ from apps.cart.application.dto import (
     MergeGuestCartCommand,
     UpsertCartItemCommand,
 )
-from apps.cart.application.ports import CartCatalogPort
+from apps.cart.application.ports import CartCatalogPort, CartShippingPort
 from apps.cart.domain.entities import Cart
 from apps.cart.domain.exceptions import MAX_CART_LINE_QTY, CartSkuUnavailableError
 from apps.cart.domain.repositories import CartRepository
@@ -18,11 +18,15 @@ from shared_kernel.application.unit_of_work import AbstractUnitOfWork
 from shared_kernel.domain.exceptions import ValidationDomainError
 
 
-def _build_cart_view(cart: Cart, catalog_port: CartCatalogPort) -> CartViewResult:
+def _build_cart_view(
+    cart: Cart, catalog_port: CartCatalogPort, shipping_port: CartShippingPort
+) -> CartViewResult:
     if not cart.items:
         return CartViewResult(
             total_items=0,
             subtotal_satang=0,
+            shipping_fee_satang=0,
+            total_satang=0,
             vendor_groups=(),
             items=(),
         )
@@ -53,18 +57,27 @@ def _build_cart_view(cart: Cart, catalog_port: CartCatalogPort) -> CartViewResul
         enriched.append(view)
         by_store[snap.store_id].append(view)
 
+    goods_by_store = {
+        store_id: sum(i.line_total_satang for i in items) for store_id, items in by_store.items()
+    }
+    fees = shipping_port.quote_shipping_fees(goods_by_store)
     groups = tuple(
         CartVendorGroupResult(
             store_id=store_id,
             store_name=store_items[0].store_name,
-            subtotal_satang=sum(i.line_total_satang for i in store_items),
+            subtotal_satang=goods_by_store[store_id],
+            shipping_fee_satang=fees.get(store_id, 0),
             items=tuple(store_items),
         )
         for store_id, store_items in by_store.items()
     )
+    subtotal_satang = sum(goods_by_store.values())
+    shipping_fee_satang = sum(fees.values())
     return CartViewResult(
         total_items=sum(i.quantity for i in enriched),
-        subtotal_satang=sum(i.line_total_satang for i in enriched),
+        subtotal_satang=subtotal_satang,
+        shipping_fee_satang=shipping_fee_satang,
+        total_satang=subtotal_satang + shipping_fee_satang,
         vendor_groups=groups,
         items=tuple(enriched),
     )
@@ -73,13 +86,20 @@ def _build_cart_view(cart: Cart, catalog_port: CartCatalogPort) -> CartViewResul
 class GetCartQuery:
     """Fetches the authenticated user's cart enriched with live catalog & stock."""
 
-    def __init__(self, *, cart_repo: CartRepository, catalog_port: CartCatalogPort) -> None:
+    def __init__(
+        self,
+        *,
+        cart_repo: CartRepository,
+        catalog_port: CartCatalogPort,
+        shipping_port: CartShippingPort,
+    ) -> None:
         self._cart_repo = cart_repo
         self._catalog_port = catalog_port
+        self._shipping_port = shipping_port
 
     def execute(self, user_id: UUID) -> CartViewResult:
         cart = self._cart_repo.get_or_create_for_user(user_id)
-        return _build_cart_view(cart, self._catalog_port)
+        return _build_cart_view(cart, self._catalog_port, self._shipping_port)
 
 
 class UpsertCartItemUseCase:
@@ -91,10 +111,12 @@ class UpsertCartItemUseCase:
         uow: AbstractUnitOfWork,
         cart_repo: CartRepository,
         catalog_port: CartCatalogPort,
+        shipping_port: CartShippingPort,
     ) -> None:
         self._uow = uow
         self._cart_repo = cart_repo
         self._catalog_port = catalog_port
+        self._shipping_port = shipping_port
 
     def execute(self, cmd: UpsertCartItemCommand) -> CartViewResult:
         if cmd.quantity < 0 or cmd.quantity > MAX_CART_LINE_QTY:
@@ -106,7 +128,7 @@ class UpsertCartItemUseCase:
             with self._uow:
                 self._cart_repo.lock_for_user(cmd.user_id)
                 cart = self._cart_repo.remove_item(user_id=cmd.user_id, sku_id=cmd.sku_id)
-            return _build_cart_view(cart, self._catalog_port)
+            return _build_cart_view(cart, self._catalog_port, self._shipping_port)
 
         sku_map = self._catalog_port.get_sellable_skus({cmd.sku_id})
         snap = sku_map.get(cmd.sku_id)
@@ -131,7 +153,7 @@ class UpsertCartItemUseCase:
                 sku_id=cmd.sku_id,
                 quantity=cmd.quantity,
             )
-        return _build_cart_view(cart, self._catalog_port)
+        return _build_cart_view(cart, self._catalog_port, self._shipping_port)
 
 
 class RemoveCartItemUseCase:
@@ -143,16 +165,18 @@ class RemoveCartItemUseCase:
         uow: AbstractUnitOfWork,
         cart_repo: CartRepository,
         catalog_port: CartCatalogPort,
+        shipping_port: CartShippingPort,
     ) -> None:
         self._uow = uow
         self._cart_repo = cart_repo
         self._catalog_port = catalog_port
+        self._shipping_port = shipping_port
 
     def execute(self, *, user_id: UUID, sku_id: UUID) -> CartViewResult:
         with self._uow:
             self._cart_repo.lock_for_user(user_id)
             cart = self._cart_repo.remove_item(user_id=user_id, sku_id=sku_id)
-        return _build_cart_view(cart, self._catalog_port)
+        return _build_cart_view(cart, self._catalog_port, self._shipping_port)
 
 
 class MergeGuestCartUseCase:
@@ -164,15 +188,17 @@ class MergeGuestCartUseCase:
         uow: AbstractUnitOfWork,
         cart_repo: CartRepository,
         catalog_port: CartCatalogPort,
+        shipping_port: CartShippingPort,
     ) -> None:
         self._uow = uow
         self._cart_repo = cart_repo
         self._catalog_port = catalog_port
+        self._shipping_port = shipping_port
 
     def execute(self, cmd: MergeGuestCartCommand) -> CartViewResult:
         if not cmd.lines:
             cart = self._cart_repo.get_or_create_for_user(cmd.user_id)
-            return _build_cart_view(cart, self._catalog_port)
+            return _build_cart_view(cart, self._catalog_port, self._shipping_port)
 
         guest_totals: dict[UUID, int] = defaultdict(int)
         for line in cmd.lines:
@@ -201,7 +227,7 @@ class MergeGuestCartUseCase:
                 quantities=final_quantities,
             )
 
-        return _build_cart_view(cart, self._catalog_port)
+        return _build_cart_view(cart, self._catalog_port, self._shipping_port)
 
 
 class LockCartUseCase:
@@ -230,8 +256,11 @@ class ClearCartUseCase:
 class PreviewGuestCartQuery:
     """Enriches unauthenticated guest cart lines with live prices & vendor grouping."""
 
-    def __init__(self, *, catalog_port: CartCatalogPort) -> None:
+    def __init__(
+        self, *, catalog_port: CartCatalogPort, shipping_port: CartShippingPort
+    ) -> None:
         self._catalog_port = catalog_port
+        self._shipping_port = shipping_port
 
     def execute(self, lines: tuple[ tuple[UUID, int], ... ]) -> CartViewResult:
         import uuid
@@ -253,4 +282,4 @@ class PreviewGuestCartQuery:
             ),
             updated_at=datetime.now(UTC),
         )
-        return _build_cart_view(ephemeral_cart, self._catalog_port)
+        return _build_cart_view(ephemeral_cart, self._catalog_port, self._shipping_port)

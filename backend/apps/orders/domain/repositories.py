@@ -37,6 +37,7 @@ class NewSubOrderSpec:
     subtotal_satang: int
     items: tuple[NewOrderItemSpec, ...]
     discount_satang: int = 0
+    shipping_fee_satang: int = 0
 
 
 @dataclass(frozen=True, slots=True)

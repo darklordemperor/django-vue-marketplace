@@ -10,6 +10,7 @@ from apps.cart.application.use_cases.cart_operations import (
     UpsertCartItemUseCase,
 )
 from apps.cart.infrastructure.adapters.catalog_adapter import CartCatalogAdapter
+from apps.cart.infrastructure.adapters.shipping_adapter import CartShippingAdapter
 from apps.cart.infrastructure.persistence.repositories import DjangoCartRepository
 from shared_kernel.infrastructure.unit_of_work import DjangoUnitOfWork
 
@@ -22,11 +23,15 @@ class CartContainer:
         return GetCartQuery(
             cart_repo=DjangoCartRepository(),
             catalog_port=CartCatalogAdapter(),
+            shipping_port=CartShippingAdapter(),
         )
 
     @staticmethod
     def preview_guest_cart_query() -> PreviewGuestCartQuery:
-        return PreviewGuestCartQuery(catalog_port=CartCatalogAdapter())
+        return PreviewGuestCartQuery(
+            catalog_port=CartCatalogAdapter(),
+            shipping_port=CartShippingAdapter(),
+        )
 
     @staticmethod
     def upsert_cart_item_use_case() -> UpsertCartItemUseCase:
@@ -34,6 +39,7 @@ class CartContainer:
             uow=DjangoUnitOfWork(),
             cart_repo=DjangoCartRepository(),
             catalog_port=CartCatalogAdapter(),
+            shipping_port=CartShippingAdapter(),
         )
 
     @staticmethod
@@ -42,6 +48,7 @@ class CartContainer:
             uow=DjangoUnitOfWork(),
             cart_repo=DjangoCartRepository(),
             catalog_port=CartCatalogAdapter(),
+            shipping_port=CartShippingAdapter(),
         )
 
     @staticmethod
@@ -50,6 +57,7 @@ class CartContainer:
             uow=DjangoUnitOfWork(),
             cart_repo=DjangoCartRepository(),
             catalog_port=CartCatalogAdapter(),
+            shipping_port=CartShippingAdapter(),
         )
 
     @staticmethod

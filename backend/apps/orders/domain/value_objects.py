@@ -1,6 +1,7 @@
 """Value objects and status enums for multi-vendor orders."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 from enum import StrEnum
 
 from shared_kernel.domain.exceptions import ValidationDomainError
@@ -29,6 +30,14 @@ class FulfillmentStatus(StrEnum):
 
 # Finished without a sale: payment, cancellation, expiry, and refunds must not touch these again
 CLOSED_FULFILLMENT_STATUSES = frozenset({FulfillmentStatus.CANCELLED, FulfillmentStatus.REFUNDED})
+
+
+# A seller who has not shipped by then loses the right to finish a packed order
+SHIP_WITHIN = timedelta(days=5)
+# On its way for longer than this, a parcel counts as possibly lost
+LOST_AFTER = timedelta(days=14)
+# How long after delivery a buyer can report a problem. The seller is paid when it ends.
+RETURN_WINDOW = timedelta(days=7)
 
 
 class CouponDiscountType(StrEnum):

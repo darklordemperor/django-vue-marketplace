@@ -115,6 +115,7 @@ class DjangoOrderRepository:
                 fulfillment_status=FulfillmentStatus.AWAITING_PAYMENT.value,
                 subtotal_satang=sub_spec.subtotal_satang,
                 discount_satang=sub_spec.discount_satang,
+                shipping_fee_satang=sub_spec.shipping_fee_satang,
             )
             OrderItemModel.objects.bulk_create(
                 [
@@ -219,6 +220,9 @@ class DjangoOrderRepository:
         updated = SellerSubOrderModel.objects.filter(id=sub_order.id).update(
             fulfillment_status=sub_order.fulfillment_status.value,
             tracking_number=sub_order.tracking_number,
+            shipped_at=sub_order.shipped_at,
+            delivered_at=sub_order.delivered_at,
+            receipt_confirmed_at=sub_order.receipt_confirmed_at,
         )
         if updated == 0:
             raise SubOrderNotFoundError()

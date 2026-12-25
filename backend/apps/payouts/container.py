@@ -4,6 +4,7 @@ from uuid import UUID
 
 from apps.payouts.application.use_cases import (
     CreatePayoutRequestUseCase,
+    EarningsHoldUseCase,
     GetSellerWalletQuery,
     ListAdminPayoutRequestsQuery,
     RecordDeliveredSaleUseCase,
@@ -15,12 +16,18 @@ from shared_kernel.infrastructure.unit_of_work import DjangoUnitOfWork
 
 
 class _PayoutVendorAdapter:
-    """Resolves approved seller store via VendorsContainer lazily."""
+    """Resolves a seller's store via VendorsContainer lazily."""
 
     def require_approved_store(self, owner_user_id: UUID) -> tuple[UUID, str]:
         from apps.vendors.container import VendorsContainer
 
         store = VendorsContainer.require_approved_vendor_by_owner_query().execute(owner_user_id)
+        return (store.id, store.store_name)
+
+    def require_store_for_orders(self, owner_user_id: UUID) -> tuple[UUID, str]:
+        from apps.vendors.container import VendorsContainer
+
+        store = VendorsContainer.require_vendor_for_orders_query().execute(owner_user_id)
         return (store.id, store.store_name)
 
 
@@ -34,6 +41,10 @@ class PayoutsContainer:
     @staticmethod
     def record_refund_clawback_use_case() -> RecordRefundClawbackUseCase:
         return RecordRefundClawbackUseCase(payout_repo=DjangoPayoutRepository())
+
+    @staticmethod
+    def earnings_hold_use_case() -> EarningsHoldUseCase:
+        return EarningsHoldUseCase(payout_repo=DjangoPayoutRepository())
 
     @staticmethod
     def get_seller_wallet_query() -> GetSellerWalletQuery:

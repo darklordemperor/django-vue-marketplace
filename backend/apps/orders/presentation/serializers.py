@@ -38,6 +38,7 @@ class CouponPreviewResponseSerializer(serializers.Serializer):
     coupon_code = serializers.CharField(read_only=True)
     subtotal_satang = serializers.IntegerField(read_only=True)
     discount_satang = serializers.IntegerField(read_only=True)
+    shipping_fee_satang = serializers.IntegerField(read_only=True)
     final_total_satang = serializers.IntegerField(read_only=True)
 
 
@@ -128,11 +129,23 @@ class SellerSubOrderResponseSerializer(serializers.Serializer):
     )
     subtotal_satang = serializers.IntegerField(read_only=True)
     discount_satang = serializers.IntegerField(read_only=True)
+    shipping_fee_satang = serializers.IntegerField(read_only=True)
+    paid_satang = serializers.IntegerField(
+        read_only=True, help_text="Products after the discount, plus the shipping fee."
+    )
     tracking_number = serializers.CharField(read_only=True)
     shipping_address = ShippingAddressResponseSerializer(read_only=True)
     items = OrderItemResponseSerializer(many=True, read_only=True)
     created_at = serializers.DateTimeField(read_only=True)
     updated_at = serializers.DateTimeField(read_only=True)
+    ship_by = serializers.DateTimeField(read_only=True)
+    shipped_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    delivered_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    receipt_confirmed_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    return_window_ends_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    can_buyer_cancel = serializers.BooleanField(read_only=True)
+    can_buyer_confirm_receipt = serializers.BooleanField(read_only=True)
+    can_buyer_report_problem = serializers.BooleanField(read_only=True)
 
 
 class OrderDetailResponseSerializer(serializers.Serializer):
@@ -145,6 +158,7 @@ class OrderDetailResponseSerializer(serializers.Serializer):
     total_satang = serializers.IntegerField(read_only=True)
     coupon_code = serializers.CharField(read_only=True)
     discount_satang = serializers.IntegerField(read_only=True)
+    shipping_fee_satang = serializers.IntegerField(read_only=True)
     currency = serializers.CharField(read_only=True)
     shipping_address = ShippingAddressResponseSerializer(read_only=True)
     idempotency_key = serializers.CharField(read_only=True)

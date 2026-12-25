@@ -10,6 +10,7 @@ from apps.orders.presentation.views import (
     AdminResolveDisputeAPIView,
     BuyerCancelOrderAPIView,
     BuyerCancelSubOrderAPIView,
+    BuyerConfirmReceiptAPIView,
     BuyerDisputeListAPIView,
     BuyerOpenDisputeAPIView,
     BuyerOrderDetailAPIView,
@@ -38,6 +39,11 @@ urlpatterns = [
         "<uuid:order_id>/sub-orders/<uuid:sub_order_id>/cancel/",
         BuyerCancelSubOrderAPIView.as_view(),
         name="orders-buyer-cancel-sub-order",
+    ),
+    path(
+        "<uuid:order_id>/sub-orders/<uuid:sub_order_id>/confirm-receipt/",
+        BuyerConfirmReceiptAPIView.as_view(),
+        name="orders-buyer-confirm-receipt",
     ),
     path(
         "<uuid:order_id>/sub-orders/<uuid:sub_order_id>/dispute/",

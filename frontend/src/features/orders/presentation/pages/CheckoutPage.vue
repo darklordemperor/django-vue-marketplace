@@ -39,7 +39,7 @@ const isSubmitting = ref(false)
 const errorMessage = ref<string | null>(null)
 
 const payableTotalSatang = computed(() =>
-  appliedPreview.value ? appliedPreview.value.finalTotalSatang : cartStore.subtotalSatang,
+  appliedPreview.value ? appliedPreview.value.finalTotalSatang : cartStore.totalSatang,
 )
 
 function applySavedAddress(addr: SavedShippingAddress): void {
@@ -311,6 +311,10 @@ async function handlePlaceOrder(): Promise<void> {
                 <span>{{ item.productName }} &times; {{ item.quantity }}</span>
                 <span>{{ formatSatangToThb(item.lineTotalSatang) }}</span>
               </li>
+              <li class="flex justify-between">
+                <span>{{ t('Shipping') }}</span>
+                <span>{{ formatSatangToThb(group.shippingFeeSatang) }}</span>
+              </li>
             </ul>
           </div>
 
@@ -318,6 +322,10 @@ async function handlePlaceOrder(): Promise<void> {
             <div class="flex justify-between text-xs text-ink-secondary">
               <span>{{ t('Subtotal') }}</span>
               <span class="font-mono tabular-nums">{{ formatSatangToThb(cartStore.subtotalSatang) }}</span>
+            </div>
+            <div class="flex justify-between text-xs text-ink-secondary">
+              <span>{{ t('Shipping') }}</span>
+              <span class="font-mono tabular-nums">{{ formatSatangToThb(cartStore.shippingFeeSatang) }}</span>
             </div>
             <div
               v-if="appliedPreview"

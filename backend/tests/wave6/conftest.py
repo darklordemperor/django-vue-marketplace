@@ -75,6 +75,29 @@ class Market:
         body: dict[str, Any] = res.json()
         return body
 
+    def ship(self, order: dict[str, Any], store: str, *steps: str) -> None:
+        shipment = self.sub_order(order, store)["id"]
+        for step in steps:
+            res = self.sellers[store].post(
+                f"/api/v1/orders/seller/sub-orders/{shipment}/fulfillment/",
+                {"target_status": step, "tracking_number": "TH-1"},
+                format="json",
+            )
+            assert res.status_code == 200, res.content
+
+    def buyer_action(
+        self, order: dict[str, Any], store: str, action: str, **payload: Any
+    ) -> Any:
+        """Calls cancel, confirm-receipt or dispute on one shipment."""
+        shipment = self.sub_order(order, store)["id"]
+        return self.buyer.post(
+            f"/api/v1/orders/{order['id']}/sub-orders/{shipment}/{action}/", payload, format="json"
+        )
+
+    def wallet(self, store: str) -> dict[str, Any]:
+        body: dict[str, Any] = self.sellers[store].get("/api/v1/payouts/seller/wallet/").json()
+        return body
+
     def get_order(self, order_id: str) -> dict[str, Any]:
         body: dict[str, Any] = self.buyer.get(f"/api/v1/orders/{order_id}/").json()
         return body

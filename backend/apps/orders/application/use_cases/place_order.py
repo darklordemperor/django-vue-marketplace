@@ -11,6 +11,7 @@ from apps.orders.application.ports import (
     OrderCatalogPort,
     OrderFlashSalePort,
     OrderInventoryPort,
+    OrderVendorPort,
 )
 from apps.orders.domain.entities import allocate_discount_across_sub_orders
 from apps.orders.domain.exceptions import (
@@ -42,6 +43,7 @@ class PlaceOrderUseCase:
         cart_port: OrderCartPort,
         catalog_port: OrderCatalogPort,
         inventory_port: OrderInventoryPort,
+        vendor_port: OrderVendorPort,
         coupon_repo: CouponRepository | None = None,
         flash_sale_port: OrderFlashSalePort | None = None,
     ) -> None:
@@ -50,6 +52,7 @@ class PlaceOrderUseCase:
         self._cart_port = cart_port
         self._catalog_port = catalog_port
         self._inventory_port = inventory_port
+        self._vendor_port = vendor_port
         self._coupon_repo = coupon_repo
         self._flash_sale_port = flash_sale_port
 
@@ -145,18 +148,21 @@ class PlaceOrderUseCase:
                 self._coupon_repo.increment_used_count(coupon.id)
                 applied_code = coupon.code
 
+            # On the price before the discount, like the cart page shows it
+            shipping_fees = self._vendor_port.quote_shipping_fees(sub_subtotals)
             sub_specs = tuple(
                 NewSubOrderSpec(
                     store_id=sid,
                     store_name=store_names[sid],
                     subtotal_satang=sub_subtotals[sid],
                     discount_satang=per_store_discounts.get(sid, 0),
+                    shipping_fee_satang=shipping_fees.get(sid, 0),
                     items=tuple(items),
                 )
                 for sid, items in grouped_items.items()
             )
             gross_total = sum(sub.subtotal_satang for sub in sub_specs)
-            total_satang = max(1, gross_total - total_discount)
+            total_satang = max(1, gross_total - total_discount) + sum(shipping_fees.values())
             if cmd.expected_total_satang not in (None, total_satang):
                 raise OrderTotalChangedError(total_satang)
 

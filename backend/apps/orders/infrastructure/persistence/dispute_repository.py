@@ -34,8 +34,13 @@ class DjangoDisputeRepository:
         m = DisputeTicketModel.objects.select_for_update().filter(id=dispute_id).first()
         return _to_result(m) if m is not None else None
 
-    def exists_for_sub_order(self, sub_order_id: UUID) -> bool:
-        return bool(DisputeTicketModel.objects.filter(sub_order_id=sub_order_id).exists())
+    def get_latest_for_sub_order(self, sub_order_id: UUID) -> DisputeTicketResult | None:
+        m = (
+            DisputeTicketModel.objects.filter(sub_order_id=sub_order_id)
+            .order_by("-created_at", "-id")
+            .first()
+        )
+        return _to_result(m) if m is not None else None
 
     def create_ticket(
         self,

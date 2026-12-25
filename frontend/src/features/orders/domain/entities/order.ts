@@ -29,6 +29,7 @@ export interface CouponPreview {
   readonly couponCode: string
   readonly subtotalSatang: number
   readonly discountSatang: number
+  readonly shippingFeeSatang: number
   readonly finalTotalSatang: number
 }
 
@@ -69,11 +70,20 @@ export interface SellerSubOrder {
   readonly fulfillmentStatus: FulfillmentStatus
   readonly subtotalSatang: number
   readonly discountSatang: number
+  readonly shippingFeeSatang: number
+  /** Products after the discount, plus the shipping fee. */
+  readonly paidSatang: number
   readonly trackingNumber: string
   readonly shippingAddress: ShippingAddress
   readonly items: readonly OrderItem[]
   readonly createdAt: string
   readonly updatedAt: string
+  readonly shipBy: string
+  readonly deliveredAt: string | null
+  readonly returnWindowEndsAt: string | null
+  readonly canBuyerCancel: boolean
+  readonly canBuyerConfirmReceipt: boolean
+  readonly canBuyerReportProblem: boolean
 }
 
 export interface OrderDetail {
@@ -84,6 +94,7 @@ export interface OrderDetail {
   readonly totalSatang: number
   readonly couponCode: string
   readonly discountSatang: number
+  readonly shippingFeeSatang: number
   readonly currency: string
   readonly shippingAddress: ShippingAddress
   readonly idempotencyKey: string

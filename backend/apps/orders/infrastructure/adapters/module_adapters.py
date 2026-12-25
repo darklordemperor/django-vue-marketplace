@@ -9,6 +9,7 @@ from apps.inventory.container import InventoryContainer
 from apps.inventory.domain.repositories import StockLineRequest
 from apps.orders.application.ports import OrderSkuMetadata
 from apps.vendors.container import VendorsContainer
+from apps.vendors.domain.value_objects import VendorStatus
 
 
 class OrderCartAdapter:
@@ -117,11 +118,17 @@ class OrderInventoryAdapter:
 
 
 class OrderVendorAdapter:
-    """Resolves approved seller store ID via vendors application layer."""
+    """Answers store questions via vendors application layer."""
 
-    def require_approved_store_id(self, owner_user_id: UUID) -> UUID:
-        store = VendorsContainer.require_approved_vendor_by_owner_query().execute(owner_user_id)
-        return store.id
+    def require_store_id_for_orders(self, owner_user_id: UUID) -> UUID:
+        return VendorsContainer.require_vendor_for_orders_query().execute(owner_user_id).id
+
+    def get_suspended_store_ids(self, store_ids: set[UUID]) -> set[UUID]:
+        stores = VendorsContainer.get_vendor_map_by_ids_query().execute(store_ids)
+        return {sid for sid, store in stores.items() if store.status == VendorStatus.SUSPENDED}
+
+    def quote_shipping_fees(self, goods_satang_by_store: dict[UUID, int]) -> dict[UUID, int]:
+        return VendorsContainer.quote_shipping_fees_query().execute(goods_satang_by_store)
 
     def get_platform_vendor_summary(self) -> tuple[int, int, int, int]:
         counts = VendorsContainer.get_platform_vendor_counts_query().execute()
@@ -191,24 +198,41 @@ class OrderPayoutAdapter:
         *,
         store_id: UUID,
         sub_order_id: UUID,
-        net_sale_satang: int,
+        goods_satang: int,
+        shipping_fee_satang: int,
         order_number: str,
+        release_at: datetime,
     ) -> None:
         from apps.payouts.container import PayoutsContainer
 
         PayoutsContainer.record_delivered_sale_use_case().execute(
             store_id=store_id,
             sub_order_id=sub_order_id,
-            net_sale_satang=net_sale_satang,
+            goods_satang=goods_satang,
+            shipping_fee_satang=shipping_fee_satang,
             order_number=order_number,
+            release_at=release_at,
         )
+
+    def hold_for_dispute(self, *, store_id: UUID, sub_order_id: UUID) -> None:
+        from apps.payouts.container import PayoutsContainer
+
+        PayoutsContainer.earnings_hold_use_case().hold_for_dispute(
+            store_id=store_id, sub_order_id=sub_order_id
+        )
+
+    def release_earnings(self, *, sub_order_id: UUID) -> None:
+        from apps.payouts.container import PayoutsContainer
+
+        PayoutsContainer.earnings_hold_use_case().release(sub_order_id=sub_order_id)
 
     def record_refund_clawback(
         self,
         *,
         store_id: UUID,
         sub_order_id: UUID,
-        refund_satang: int,
+        goods_satang: int,
+        shipping_fee_satang: int,
         order_number: str,
     ) -> None:
         from apps.payouts.container import PayoutsContainer
@@ -216,7 +240,8 @@ class OrderPayoutAdapter:
         PayoutsContainer.record_refund_clawback_use_case().execute(
             store_id=store_id,
             sub_order_id=sub_order_id,
-            net_refund_satang=refund_satang,
+            goods_satang=goods_satang,
+            shipping_fee_satang=shipping_fee_satang,
             order_number=order_number,
         )
 

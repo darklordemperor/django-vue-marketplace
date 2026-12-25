@@ -13,6 +13,8 @@ export const VendorMapper = {
       rejectionReason: dto.rejection_reason,
       createdAt: dto.created_at,
       updatedAt: dto.updated_at,
+      shippingFeeSatang: dto.shipping_fee_satang,
+      freeShippingFromSatang: dto.free_shipping_from_satang,
     }
   },
 }

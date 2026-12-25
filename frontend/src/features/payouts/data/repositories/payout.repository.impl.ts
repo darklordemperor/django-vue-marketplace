@@ -36,6 +36,7 @@ interface SellerWalletDto {
   clawbacks_satang: number
   paid_out_satang: number
   pending_payout_satang: number
+  held_satang: number
   available_balance_satang: number
   entries: LedgerEntryDto[]
   requests: PayoutRequestDto[]
@@ -82,6 +83,7 @@ export class PayoutRepositoryImpl implements PayoutRepository {
       clawbacksSatang: d.clawbacks_satang,
       paidOutSatang: d.paid_out_satang,
       pendingPayoutSatang: d.pending_payout_satang,
+      heldSatang: d.held_satang,
       availableBalanceSatang: d.available_balance_satang,
       entries: d.entries.map(mapEntry),
       requests: d.requests.map(mapRequest),

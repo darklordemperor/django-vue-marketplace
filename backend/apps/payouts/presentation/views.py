@@ -56,6 +56,9 @@ class SellerWalletResponseSerializer(serializers.Serializer):
     clawbacks_satang = serializers.IntegerField(read_only=True)
     paid_out_satang = serializers.IntegerField(read_only=True)
     pending_payout_satang = serializers.IntegerField(read_only=True)
+    held_satang = serializers.IntegerField(
+        read_only=True, help_text="From delivered sales whose return period has not ended."
+    )
     available_balance_satang = serializers.IntegerField(read_only=True)
     entries = PayoutLedgerEntryResponseSerializer(many=True, read_only=True)
     requests = PayoutRequestResponseSerializer(many=True, read_only=True)

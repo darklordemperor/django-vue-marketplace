@@ -211,13 +211,17 @@ def test_task14_commission_escrow_ledger_and_seller_payout_settlement() -> None:
         HTTP_AUTHORIZATION=f"Bearer {_login(admin_client, 't14_admin@example.com', str(ctx['pw']))}"
     )
 
-    _place_pay_and_deliver(
+    order_id, sub_order_id = _place_pay_and_deliver(
         buyer_client=buyer_client,
         seller_client=seller_client,
         sku_id=ctx["sku_id"],  # type: ignore[arg-type]
         qty=1,
         idem="wave5-task14-order-1",
     )
+    received = buyer_client.post(
+        f"/api/v1/orders/{order_id}/sub-orders/{sub_order_id}/confirm-receipt/"
+    )
+    assert received.status_code == 200, received.json()
 
     wallet = seller_client.get("/api/v1/payouts/seller/wallet/")
     assert wallet.status_code == 200, wallet.json()

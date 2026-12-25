@@ -1,6 +1,7 @@
 """DI container for the vendors bounded context."""
 
 from apps.vendors.application.use_cases.apply_for_vendor import ApplyForVendorStoreUseCase
+from apps.vendors.application.use_cases.edit_store import EditVendorStoreUseCase
 from apps.vendors.application.use_cases.queries import (
     FindApprovedVendorBySlugQuery,
     GetMyVendorStoreQuery,
@@ -8,7 +9,9 @@ from apps.vendors.application.use_cases.queries import (
     GetPublicVendorStoreQuery,
     GetVendorMapByIdsQuery,
     ListVendorStoresQuery,
+    QuoteShippingFeesQuery,
     RequireApprovedVendorByOwnerQuery,
+    RequireVendorForOrdersQuery,
 )
 from apps.vendors.application.use_cases.review_vendor_store import ReviewVendorStoreUseCase
 from apps.vendors.infrastructure.adapters.account_role_adapter import (
@@ -46,6 +49,18 @@ class VendorsContainer:
     @staticmethod
     def require_approved_vendor_by_owner_query() -> RequireApprovedVendorByOwnerQuery:
         return RequireApprovedVendorByOwnerQuery(vendor_repo=DjangoVendorRepository())
+
+    @staticmethod
+    def require_vendor_for_orders_query() -> RequireVendorForOrdersQuery:
+        return RequireVendorForOrdersQuery(vendor_repo=DjangoVendorRepository())
+
+    @staticmethod
+    def edit_vendor_store_use_case() -> EditVendorStoreUseCase:
+        return EditVendorStoreUseCase(uow=DjangoUnitOfWork(), vendor_repo=DjangoVendorRepository())
+
+    @staticmethod
+    def quote_shipping_fees_query() -> QuoteShippingFeesQuery:
+        return QuoteShippingFeesQuery(vendor_repo=DjangoVendorRepository())
 
     @staticmethod
     def get_vendor_map_by_ids_query() -> GetVendorMapByIdsQuery:

@@ -38,6 +38,7 @@ export const CartMapper = {
       storeId: dto.store_id,
       storeName: dto.store_name,
       subtotalSatang: dto.subtotal_satang,
+      shippingFeeSatang: dto.shipping_fee_satang,
       items: dto.items.map(CartMapper.toItem),
     }
   },
@@ -46,6 +47,8 @@ export const CartMapper = {
     return {
       totalItems: dto.total_items,
       subtotalSatang: dto.subtotal_satang,
+      shippingFeeSatang: dto.shipping_fee_satang,
+      totalSatang: dto.total_satang,
       vendorGroups: dto.vendor_groups.map(CartMapper.toVendorGroup),
       items: dto.items.map(CartMapper.toItem),
     }

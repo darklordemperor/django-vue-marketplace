@@ -329,7 +329,6 @@ export const th = {
     'สินค้าที่จองไว้ของร้านนี้จะถูกปล่อยทันที',
   'Keep Shipment': 'ไม่ยกเลิก',
   'Confirm Cancel': 'ยืนยันการยกเลิก',
-  'Open Post-Delivery RMA / Dispute': 'ขอคืนสินค้า / แจ้งปัญหาหลังได้รับของ',
   '. Describe the item defect or missing piece for Seller response & Admin mediation.':
     ' อธิบายปัญหาหรือชิ้นส่วนที่ขาด เพื่อให้ผู้ขายตอบกลับและผู้ดูแลช่วยตัดสิน',
   'Dispute Reason': 'เหตุผล',
@@ -509,6 +508,37 @@ export const th = {
   'Store suspended: {reason}': 'ร้านถูกระงับ: {reason}',
   'Contact platform support.': 'กรุณาติดต่อฝ่ายสนับสนุน',
   'Store display name': 'ชื่อร้าน',
+  'Shop details': 'ข้อมูลร้าน',
+  'Save shop details': 'บันทึกข้อมูลร้าน',
+  'Your shop is suspended: {reason}. You cannot sell or withdraw money, but please finish the orders buyers already paid for.':
+    'ร้านของคุณถูกระงับ: {reason} ตอนนี้ขายสินค้าหรือถอนเงินไม่ได้ แต่กรุณาจัดส่งคำสั่งซื้อที่ลูกค้าจ่ายเงินแล้วให้ครบ',
+  'Ship by {date}, or the buyer can cancel': 'จัดส่งภายใน {date} ไม่เช่นนั้นผู้ซื้อยกเลิกได้',
+  'Includes {amount} shipping': 'รวมค่าส่ง {amount}',
+  Shipping: 'ค่าส่ง',
+  'On Hold': 'เงินที่ยังถอนไม่ได้',
+  'Money on hold becomes available when the buyer confirms the parcel, or 7 days after delivery if nobody reports a problem.':
+    'เงินส่วนนี้จะถอนได้เมื่อผู้ซื้อยืนยันว่าได้รับสินค้า หรือครบ 7 วันหลังส่งถึงโดยไม่มีใครแจ้งปัญหา',
+  'The shop should ship by {date}. After that you can still cancel and get your money back.':
+    'ร้านควรจัดส่งภายใน {date} หลังจากนั้นคุณยังยกเลิกและรับเงินคืนได้',
+  'You can report a problem until {date}.': 'แจ้งปัญหาได้ถึงวันที่ {date}',
+  'I Received It': 'ได้รับสินค้าแล้ว',
+  'It Never Arrived': 'ยังไม่ได้รับสินค้า',
+  'Report a Problem': 'แจ้งปัญหา',
+  'Did everything arrive?': 'ได้รับสินค้าครบไหม',
+  'Confirm only if you have the parcel from {storeName} and it is fine. The shop is then paid, and you can no longer report a problem.':
+    'กดยืนยันเมื่อได้รับพัสดุจาก {storeName} แล้วและสินค้าไม่มีปัญหา หลังจากนั้นร้านจะได้รับเงิน และคุณจะแจ้งปัญหาไม่ได้อีก',
+  'Not Yet': 'ยังไม่ยืนยัน',
+  'Yes, It Is Fine': 'ใช่ สินค้าเรียบร้อยดี',
+  'Unable to confirm this shipment.': 'ยืนยันการรับสินค้าไม่สำเร็จ',
+  'Shipping fee per order (THB)': 'ค่าส่งต่อคำสั่งซื้อ (บาท)',
+  'Free shipping from (THB, optional)': 'ส่งฟรีเมื่อซื้อครบ (บาท, ไม่บังคับ)',
+  'Enter 0 to ship for free.': 'ใส่ 0 หากส่งฟรี',
+  'Enter the shipping amounts as numbers.': 'กรอกค่าส่งเป็นตัวเลข',
+  'Your shop details were saved.': 'บันทึกข้อมูลร้านแล้ว',
+  'Unable to save your shop details.': 'บันทึกข้อมูลร้านไม่สำเร็จ',
+  'Free shipping': 'ส่งฟรี',
+  'Shipping {amount}': 'ค่าส่ง {amount}',
+  'Free shipping from {amount}': 'ส่งฟรีเมื่อซื้อครบ {amount}',
   'Custom URL slug (optional)': 'slug ของ URL (ไม่บังคับ)',
   'Store description': 'รายละเอียดร้าน',
   'Describe what your store specializes in...': 'อธิบายว่าร้านของคุณขายอะไร...',
@@ -662,8 +692,8 @@ export const serverMessages: Readonly<Record<string, string>> = {
   "Cannot refund payment in status '{status}'.": 'คืนเงินไม่ได้ เพราะการชำระเงินอยู่ในสถานะ "{status}"',
   "Only paid orders can be refunded (current: '{status}').":
     'คืนเงินได้เฉพาะคำสั่งซื้อที่ชำระแล้ว (ปัจจุบัน: "{status}")',
-  'Shipped or delivered items cannot be refunded instantly. Open a dispute once the shipment is delivered.':
-    'สินค้าที่ส่งแล้วขอคืนเงินทันทีไม่ได้ กรุณาแจ้งปัญหาหลังได้รับสินค้า',
+  'Shipped or delivered items cannot be refunded instantly. Report a problem with the shipment instead.':
+    'สินค้าที่ส่งแล้วขอคืนเงินทันทีไม่ได้ กรุณาแจ้งปัญหาของสินค้านั้นแทน',
   "Order {number} is currently '{status}' and cannot accept a new payment.":
     'คำสั่งซื้อ {number} อยู่ในสถานะ "{status}" จึงชำระเงินไม่ได้',
   'Payment was not found.': 'ไม่พบรายการชำระเงิน',
@@ -680,7 +710,13 @@ export const serverMessages: Readonly<Record<string, string>> = {
   'A shipping tracking number (at least 3 characters) is required when shipping.':
     'ต้องกรอกเลขพัสดุอย่างน้อย 3 ตัวอักษรเมื่อส่งสินค้า',
   'A dispute ticket already exists for this shipment.': 'การจัดส่งนี้มีข้อพิพาทอยู่แล้ว',
-  'Disputes can only be opened after shipment is DELIVERED.': 'แจ้งปัญหาได้หลังจากได้รับสินค้าแล้วเท่านั้น',
+  'You can report a problem after delivery, or when a shipment has been on its way for {days} days.':
+    'แจ้งปัญหาได้หลังจากสินค้าส่งถึงแล้ว หรือเมื่อสินค้าอยู่ระหว่างทางนานเกิน {days} วัน',
+  'The time to report a problem with this shipment has ended.': 'หมดเวลาแจ้งปัญหาสำหรับสินค้านี้แล้ว',
+  'Only a shipment on its way or delivered can be confirmed as received.':
+    'ยืนยันการรับได้เฉพาะสินค้าที่กำลังจัดส่งหรือส่งถึงแล้ว',
+  'You reported a problem with this shipment. Wait for the decision first.':
+    'คุณแจ้งปัญหาสินค้านี้ไว้ กรุณารอผลการตัดสินก่อน',
   'Dispute reason must be at least 5 characters.': 'เหตุผลต้องมีอย่างน้อย 5 ตัวอักษร',
   'Dispute ticket not found.': 'ไม่พบข้อพิพาท',
   'Dispute ticket has already been resolved.': 'ข้อพิพาทนี้ตัดสินไปแล้ว',
@@ -733,6 +769,8 @@ export const serverMessages: Readonly<Record<string, string>> = {
 
   // Stores and payouts
   'Vendor store not found.': 'ไม่พบร้านค้า',
+  'The shipping fee must be between 0 and 10,000 THB.': 'ค่าส่งต้องอยู่ระหว่าง 0 ถึง 10,000 บาท',
+  'The free shipping amount must be more than 0.': 'ยอดส่งฟรีต้องมากกว่า 0',
   'Store name must be at least 3 characters.': 'ชื่อร้านต้องมีอย่างน้อย 3 ตัวอักษร',
   "Store slug '{slug}' is already taken.": "slug '{slug}' ถูกใช้แล้ว",
   'You have already registered or applied for a vendor store.': 'คุณสมัครเปิดร้านไปแล้ว',

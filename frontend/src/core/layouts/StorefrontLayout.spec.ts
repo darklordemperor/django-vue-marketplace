@@ -143,6 +143,8 @@ describe('StorefrontLayout & DevQuickSwitchBar UX', () => {
       vendorGroups: [],
       totalItems: 3,
       subtotalSatang: 99000,
+      shippingFeeSatang: 0,
+      totalSatang: 99000,
     }
     await flushPromises()
 

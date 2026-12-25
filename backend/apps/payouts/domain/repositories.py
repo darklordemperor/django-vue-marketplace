@@ -1,5 +1,6 @@
 """Domain repository protocol for payout ledger entries and withdrawal requests."""
 
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -25,6 +26,18 @@ class PayoutRepository(Protocol):
         description: str,
         idempotency_key: str,
     ) -> PayoutLedgerEntry: ...
+
+    def hold_earnings(
+        self, *, store_id: UUID, sub_order_id: UUID, release_at: datetime
+    ) -> None:
+        """Keep a sale's money out of the available balance until then."""
+        ...
+
+    def mark_disputed(self, *, store_id: UUID, sub_order_id: UUID) -> None:
+        """Keep a sale's money back for as long as its dispute is open."""
+        ...
+
+    def release_earnings(self, *, sub_order_id: UUID, now: datetime) -> None: ...
 
     def get_seller_wallet(self, store_id: UUID) -> SellerWalletSummary: ...
 

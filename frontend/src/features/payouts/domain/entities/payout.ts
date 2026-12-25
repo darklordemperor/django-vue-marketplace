@@ -33,6 +33,8 @@ export interface SellerWalletSummary {
   readonly clawbacksSatang: number
   readonly paidOutSatang: number
   readonly pendingPayoutSatang: number
+  /** From delivered sales the buyer can still report a problem with. */
+  readonly heldSatang: number
   readonly availableBalanceSatang: number
   readonly entries: readonly PayoutLedgerEntry[]
   readonly requests: readonly PayoutRequest[]

@@ -12,6 +12,8 @@ import type { SellerWalletSummary } from '@/features/payouts/domain/entities/pay
 
 const props = defineProps<{
   wallet: SellerWalletSummary
+  /** A suspended shop can look at its wallet but not withdraw. */
+  canWithdraw: boolean
 }>()
 
 const emit = defineEmits<{
@@ -66,7 +68,7 @@ async function handleWithdraw(): Promise<void> {
       </div>
     </template>
 
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
       <div class="rounded-control border border-line-subtle bg-surface-subtle p-3">
         <div class="text-xs text-ink-secondary">{{ t('Gross Earned') }}</div>
         <div class="mt-1 font-mono text-base font-bold tabular-nums text-ink-primary">
@@ -77,6 +79,12 @@ async function handleWithdraw(): Promise<void> {
         <div class="text-xs text-ink-secondary">{{ t('Platform Fee (5%)') }}</div>
         <div class="mt-1 font-mono text-base font-bold tabular-nums text-status-danger-fg">
           -{{ formatSatangToThb(props.wallet.platformFeesSatang) }}
+        </div>
+      </div>
+      <div class="rounded-control border border-line-subtle bg-surface-subtle p-3">
+        <div class="text-xs text-ink-secondary">{{ t('On Hold') }}</div>
+        <div class="mt-1 font-mono text-base font-bold tabular-nums text-ink-primary">
+          {{ formatSatangToThb(props.wallet.heldSatang) }}
         </div>
       </div>
       <div class="rounded-control border border-line-subtle bg-surface-subtle p-3">
@@ -93,7 +101,12 @@ async function handleWithdraw(): Promise<void> {
       </div>
     </div>
 
+    <p v-if="props.wallet.heldSatang > 0" class="mt-3 text-xs text-ink-secondary">
+      {{ t('Money on hold becomes available when the buyer confirms the parcel, or 7 days after delivery if nobody reports a problem.') }}
+    </p>
+
     <form
+      v-if="props.canWithdraw"
       class="mt-4 grid grid-cols-1 items-end gap-3 border-t border-line-subtle pt-4 md:grid-cols-3"
       @submit.prevent="handleWithdraw"
     >

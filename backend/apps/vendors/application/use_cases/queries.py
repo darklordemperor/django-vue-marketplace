@@ -36,6 +36,20 @@ class RequireApprovedVendorByOwnerQuery:
         return VendorStoreResult.from_entity(store)
 
 
+class RequireVendorForOrdersQuery:
+    """Cross-module query for work on orders already placed; a suspended store may do it."""
+
+    def __init__(self, *, vendor_repo: VendorRepository) -> None:
+        self._vendor_repo = vendor_repo
+
+    def execute(self, owner_user_id: UUID) -> VendorStoreResult:
+        store = self._vendor_repo.get_by_owner_id(owner_user_id)
+        if store is None:
+            raise VendorStoreNotFoundError()
+        store.ensure_can_finish_orders()
+        return VendorStoreResult.from_entity(store)
+
+
 class GetVendorMapByIdsQuery:
     """Batched lookup returning {store_id: VendorStoreResult} without N+1 queries."""
 
@@ -47,6 +61,26 @@ class GetVendorMapByIdsQuery:
             return {}
         entities = self._vendor_repo.get_by_ids(store_ids)
         return {sid: VendorStoreResult.from_entity(store) for sid, store in entities.items()}
+
+
+class QuoteShippingFeesQuery:
+    """Works out what each store charges to ship goods worth the given amount.
+
+    The cart and checkout both ask here, so they always agree on the total.
+    """
+
+    def __init__(self, *, vendor_repo: VendorRepository) -> None:
+        self._vendor_repo = vendor_repo
+
+    def execute(self, goods_satang_by_store: dict[UUID, int]) -> dict[UUID, int]:
+        if not goods_satang_by_store:
+            return {}
+        stores = self._vendor_repo.get_by_ids(set(goods_satang_by_store))
+        return {
+            store_id: stores[store_id].shipping.fee_for(goods_satang)
+            for store_id, goods_satang in goods_satang_by_store.items()
+            if store_id in stores
+        }
 
 
 class ListVendorStoresQuery:
@@ -104,5 +138,7 @@ class GetPublicVendorStoreQuery:
             slug=store.slug,
             description=store.description,
             active_product_count=active_count,
+            shipping_fee_satang=store.shipping.fee_satang,
+            free_shipping_from_satang=store.shipping.free_from_satang,
             created_at=store.created_at,
         )

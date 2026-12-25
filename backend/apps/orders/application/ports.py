@@ -72,9 +72,15 @@ class OrderInventoryPort(Protocol):
 
 
 class OrderVendorPort(Protocol):
-    """Port resolving an authenticated seller user ID to their APPROVED store ID."""
+    """Port asking the vendors module about stores."""
 
-    def require_approved_store_id(self, owner_user_id: UUID) -> UUID: ...
+    def require_store_id_for_orders(self, owner_user_id: UUID) -> UUID:
+        """The seller's store. A suspended one may still finish the orders it has."""
+        ...
+
+    def get_suspended_store_ids(self, store_ids: set[UUID]) -> set[UUID]: ...
+
+    def quote_shipping_fees(self, goods_satang_by_store: dict[UUID, int]) -> dict[UUID, int]: ...
 
     def get_platform_vendor_summary(self) -> tuple[int, int, int, int]: ...
 
@@ -110,23 +116,32 @@ class OrderNotificationPort(Protocol):
 
 
 class OrderPayoutPort(Protocol):
-    """Port recording double-entry commission & refund clawback entries in payouts."""
+    """Port recording what a seller earned, and when they may withdraw it."""
 
     def record_delivered_sale(
         self,
         *,
         store_id: UUID,
         sub_order_id: UUID,
-        net_sale_satang: int,
+        goods_satang: int,
+        shipping_fee_satang: int,
         order_number: str,
+        release_at: datetime,
     ) -> None: ...
+
+    def hold_for_dispute(self, *, store_id: UUID, sub_order_id: UUID) -> None:
+        """Keep the money of a delivered sale until release_earnings."""
+        ...
+
+    def release_earnings(self, *, sub_order_id: UUID) -> None: ...
 
     def record_refund_clawback(
         self,
         *,
         store_id: UUID,
         sub_order_id: UUID,
-        refund_satang: int,
+        goods_satang: int,
+        shipping_fee_satang: int,
         order_number: str,
     ) -> None: ...
 

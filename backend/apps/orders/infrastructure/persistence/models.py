@@ -76,7 +76,11 @@ class SellerSubOrderModel(UUIDv7TimestampedModel):
     )
     subtotal_satang = models.BigIntegerField()
     discount_satang = models.BigIntegerField(default=0)
+    shipping_fee_satang = models.BigIntegerField(default=0, db_default=0)
     tracking_number = models.CharField(max_length=120, blank=True, default="")
+    shipped_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    receipt_confirmed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "seller_sub_orders"
@@ -99,6 +103,10 @@ class SellerSubOrderModel(UUIDv7TimestampedModel):
             models.CheckConstraint(
                 condition=models.Q(subtotal_satang__gt=0),
                 name="seller_sub_orders_subtotal_positive_check",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(shipping_fee_satang__gte=0),
+                name="seller_sub_orders_shipping_fee_check",
             ),
         ]
 
@@ -182,10 +190,10 @@ class DisputeTicketModel(UUIDv7TimestampedModel):
         ("rejected", "Rejected"),
     ]
 
-    sub_order = models.OneToOneField(
+    sub_order = models.ForeignKey(
         SellerSubOrderModel,
         on_delete=models.CASCADE,
-        related_name="dispute",
+        related_name="disputes",
     )
     order_id = models.UUIDField()
     order_number = models.CharField(max_length=32)
@@ -208,4 +216,11 @@ class DisputeTicketModel(UUIDv7TimestampedModel):
             models.Index(fields=["buyer_user_id", "-created_at"], name="idx_dispute_buyer"),
             models.Index(fields=["store_id", "-created_at"], name="idx_dispute_store"),
             models.Index(fields=["status", "-created_at"], name="idx_dispute_status"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sub_order"],
+                condition=models.Q(status__in=["open", "seller_responded"]),
+                name="dispute_tickets_one_open_per_sub_order",
+            ),
         ]

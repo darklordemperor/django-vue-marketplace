@@ -47,6 +47,7 @@ class CartVendorGroupResponseSerializer(serializers.Serializer):
     store_id = serializers.UUIDField(read_only=True)
     store_name = serializers.CharField(read_only=True)
     subtotal_satang = serializers.IntegerField(read_only=True)
+    shipping_fee_satang = serializers.IntegerField(read_only=True)
     items = CartItemResponseSerializer(many=True, read_only=True)
 
 
@@ -55,5 +56,7 @@ class CartViewResponseSerializer(serializers.Serializer):
 
     total_items = serializers.IntegerField(read_only=True)
     subtotal_satang = serializers.IntegerField(read_only=True)
+    shipping_fee_satang = serializers.IntegerField(read_only=True)
+    total_satang = serializers.IntegerField(read_only=True)
     vendor_groups = CartVendorGroupResponseSerializer(many=True, read_only=True)
     items = CartItemResponseSerializer(many=True, read_only=True)

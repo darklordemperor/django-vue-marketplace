@@ -72,6 +72,12 @@ function goToCheckout(): void {
               </span>
               <span class="text-xs font-semibold text-ink-secondary">
                 {{ t('Shipment Subtotal: {amount}', { amount: formatSatangToThb(group.subtotalSatang) }) }}
+                •
+                {{
+                  group.shippingFeeSatang > 0
+                    ? t('Shipping {amount}', { amount: formatSatangToThb(group.shippingFeeSatang) })
+                    : t('Free shipping')
+                }}
               </span>
             </div>
           </template>
@@ -160,12 +166,18 @@ function goToCheckout(): void {
                 {{ cartStore.vendorGroups.length }}
               </span>
             </div>
+            <div class="flex justify-between text-ink-secondary">
+              <span>{{ t('Shipping') }}</span>
+              <span class="font-semibold text-ink-primary">
+                {{ formatSatangToThb(cartStore.shippingFeeSatang) }}
+              </span>
+            </div>
             <div
               class="flex justify-between border-t border-line-subtle pt-3 text-base font-bold text-ink-primary"
             >
               <span>{{ t('Grand Total') }}</span>
               <span class="text-brand-700">
-                {{ formatSatangToThb(cartStore.subtotalSatang) }}
+                {{ formatSatangToThb(cartStore.totalSatang) }}
               </span>
             </div>
 

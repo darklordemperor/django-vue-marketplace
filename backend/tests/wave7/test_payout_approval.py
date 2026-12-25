@@ -2,6 +2,8 @@
 
 import pytest
 
+from apps.orders.infrastructure.persistence.models import SellerSubOrderModel
+from apps.payouts.infrastructure.persistence.models import EarningsHoldModel
 from tests.wave6.conftest import Market
 from tests.wave6.test_concurrency import _earn_95_000_satang, _withdraw
 
@@ -10,6 +12,9 @@ pytestmark = pytest.mark.django_db
 
 def test_a_payout_is_not_approved_after_a_refund_took_the_money_back(market: Market) -> None:
     _earn_95_000_satang(market)
+    # As for a sale from before earnings were held: it can be paid out and disputed later
+    EarningsHoldModel.objects.all().delete()
+    SellerSubOrderModel.objects.update(delivered_at=None, receipt_confirmed_at=None)
     request = _withdraw(market.sellers["alpha"], 95_000).json()
     order = market.buyer.get("/api/v1/orders/").json()["items"][0]
     shipment = market.sub_order(order, "alpha")["id"]

@@ -1,5 +1,6 @@
 """PostgreSQL 18 Django ORM implementation of PayoutRepository."""
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 from django.db import connection, models
@@ -12,6 +13,7 @@ from apps.payouts.domain.entities import (
     SellerWalletSummary,
 )
 from apps.payouts.infrastructure.persistence.models import (
+    EarningsHoldModel,
     PayoutLedgerEntryModel,
     PayoutRequestModel,
 )
@@ -88,7 +90,43 @@ class DjangoPayoutRepository:
         )
         return self._entry_to_domain(rec)
 
-    def _compute_balances(self, store_id: UUID) -> tuple[int, int, int, int, int, int]:
+    def hold_earnings(
+        self, *, store_id: UUID, sub_order_id: UUID, release_at: datetime
+    ) -> None:
+        EarningsHoldModel.objects.get_or_create(
+            sub_order_id=sub_order_id,
+            defaults={"store_id": store_id, "release_at": release_at},
+        )
+
+    def mark_disputed(self, *, store_id: UUID, sub_order_id: UUID) -> None:
+        # A sale from before holds existed has none yet
+        EarningsHoldModel.objects.update_or_create(
+            sub_order_id=sub_order_id,
+            defaults={"is_disputed": True},
+            create_defaults={
+                "store_id": store_id,
+                "release_at": datetime.now(UTC),
+                "is_disputed": True,
+            },
+        )
+
+    def release_earnings(self, *, sub_order_id: UUID, now: datetime) -> None:
+        EarningsHoldModel.objects.filter(sub_order_id=sub_order_id).update(
+            is_disputed=False, release_at=now
+        )
+
+    @staticmethod
+    def _compute_held(store_id: UUID) -> int:
+        """Money of delivered sales the seller must still wait for."""
+        held_sales = EarningsHoldModel.objects.filter(store_id=store_id).filter(
+            models.Q(is_disputed=True) | models.Q(release_at__gt=datetime.now(UTC))
+        )
+        agg = PayoutLedgerEntryModel.objects.filter(
+            store_id=store_id, sub_order_id__in=held_sales.values("sub_order_id")
+        ).aggregate(net=models.Sum("signed_amount_satang"))
+        return max(0, int(agg["net"] or 0))
+
+    def _compute_balances(self, store_id: UUID) -> tuple[int, int, int, int, int, int, int]:
         agg = PayoutLedgerEntryModel.objects.filter(store_id=store_id).aggregate(
             gross=models.Sum(
                 "signed_amount_satang",
@@ -119,8 +157,9 @@ class DjangoPayoutRepository:
         paid_out = abs(int(agg["paid_out"] or 0))
         pending_amt = int(pending_agg["total"] or 0)
         net_ledger = int(agg["net"] or 0)
-        available = max(0, net_ledger - pending_amt)
-        return (gross, fees, clawbacks, paid_out, pending_amt, available)
+        held = self._compute_held(store_id)
+        available = max(0, net_ledger - held - pending_amt)
+        return (gross, fees, clawbacks, paid_out, pending_amt, held, available)
 
     @staticmethod
     def _compute_net_ledger(store_id: UUID) -> int:
@@ -130,7 +169,9 @@ class DjangoPayoutRepository:
         return int(agg["net"] or 0)
 
     def get_seller_wallet(self, store_id: UUID) -> SellerWalletSummary:
-        gross, fees, clawbacks, paid_out, pending_amt, available = self._compute_balances(store_id)
+        gross, fees, clawbacks, paid_out, pending_amt, held, available = self._compute_balances(
+            store_id
+        )
         entries = tuple(
             self._entry_to_domain(r)
             for r in PayoutLedgerEntryModel.objects.filter(store_id=store_id)[:30]
@@ -146,6 +187,7 @@ class DjangoPayoutRepository:
             clawbacks_satang=clawbacks,
             paid_out_satang=paid_out,
             pending_payout_satang=pending_amt,
+            held_satang=held,
             available_balance_satang=available,
             entries=entries,
             requests=reqs,
@@ -161,7 +203,7 @@ class DjangoPayoutRepository:
         bank_account_label: str,
     ) -> PayoutRequest:
         self._lock_wallet(store_id)
-        _, _, _, _, _, available = self._compute_balances(store_id)
+        *_, available = self._compute_balances(store_id)
         if amount_satang <= 0:
             raise ValidationDomainError("Payout amount must be positive.")
         if amount_satang > available:
@@ -205,7 +247,7 @@ class DjangoPayoutRepository:
         self._lock_wallet(rec.store_id)
         if approve:
             # The balance can have dropped since the request, when a sale was refunded
-            earned = self._compute_net_ledger(rec.store_id)
+            earned = self._compute_net_ledger(rec.store_id) - self._compute_held(rec.store_id)
             if rec.amount_satang > earned:
                 raise ConflictDomainError(
                     f"The seller now has {max(0, earned)} satang, less than the "

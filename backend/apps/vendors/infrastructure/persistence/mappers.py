@@ -1,7 +1,7 @@
 """ORM <-> Domain Entity mapper for VendorStore."""
 
 from apps.vendors.domain.entities import VendorStore
-from apps.vendors.domain.value_objects import VendorStatus
+from apps.vendors.domain.value_objects import ShippingPolicy, VendorStatus
 from apps.vendors.infrastructure.persistence.models import VendorStoreModel
 
 
@@ -20,4 +20,8 @@ class VendorMapper:
             rejection_reason=record.rejection_reason,
             created_at=record.created_at,
             updated_at=record.updated_at,
+            shipping=ShippingPolicy(
+                fee_satang=record.shipping_fee_satang,
+                free_from_satang=record.free_shipping_from_satang,
+            ),
         )

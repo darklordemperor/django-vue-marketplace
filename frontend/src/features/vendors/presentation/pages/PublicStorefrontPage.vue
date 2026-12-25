@@ -6,6 +6,7 @@ import BaseButton from '@/core/design-system/BaseButton.vue'
 import BaseCard from '@/core/design-system/BaseCard.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
+import { formatSatangToThb } from '@/core/format/money'
 import { t } from '@/core/i18n'
 import type { PagedProducts } from '@/features/catalog/domain/entities/catalog'
 import ProductCard from '@/features/catalog/presentation/components/ProductCard.vue'
@@ -97,6 +98,19 @@ onMounted(() => {
               <BaseBadge variant="success">{{ t('Verified Storefront') }}</BaseBadge>
               <BaseBadge variant="neutral">
                 {{ t('{activeProductCount} Active Products', { activeProductCount: store.activeProductCount }) }}
+              </BaseBadge>
+              <BaseBadge variant="neutral">
+                {{
+                  store.shippingFeeSatang === 0
+                    ? t('Free shipping')
+                    : t('Shipping {amount}', { amount: formatSatangToThb(store.shippingFeeSatang) })
+                }}
+              </BaseBadge>
+              <BaseBadge
+                v-if="store.shippingFeeSatang > 0 && store.freeShippingFromSatang !== null"
+                variant="neutral"
+              >
+                {{ t('Free shipping from {amount}', { amount: formatSatangToThb(store.freeShippingFromSatang) }) }}
               </BaseBadge>
             </div>
             <h1 class="mt-2 text-2xl font-bold text-ink-primary">{{ store.storeName }}</h1>

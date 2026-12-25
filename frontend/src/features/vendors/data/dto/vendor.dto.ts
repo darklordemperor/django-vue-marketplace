@@ -10,6 +10,8 @@ export interface VendorStoreResponseDto {
   rejection_reason: string
   created_at: string
   updated_at: string
+  shipping_fee_satang: number
+  free_shipping_from_satang: number | null
 }
 
 export interface PublicVendorStoreResponseDto {
@@ -18,5 +20,7 @@ export interface PublicVendorStoreResponseDto {
   slug: string
   description: string
   active_product_count: number
+  shipping_fee_satang: number
+  free_shipping_from_satang: number | null
   created_at: string
 }

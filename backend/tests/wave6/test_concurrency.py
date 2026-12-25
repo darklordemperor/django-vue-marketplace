@@ -324,14 +324,8 @@ def test_two_sellers_creating_the_same_sku_code_get_a_clear_answer(market: Marke
 def _earn_95_000_satang(market: Market) -> None:
     order = market.place_order({"alpha": 1})
     market.pay(order["id"])
-    shipment = market.sub_order(order, "alpha")["id"]
-    for step in ("packed", "shipped", "delivered"):
-        res = market.sellers["alpha"].post(
-            f"/api/v1/orders/seller/sub-orders/{shipment}/fulfillment/",
-            {"target_status": step, "tracking_number": "TH-1"},
-            format="json",
-        )
-        assert res.status_code == 200, res.content
+    market.ship(order, "alpha", "packed", "shipped", "delivered")
+    assert market.buyer_action(order, "alpha", "confirm-receipt").status_code == 200
 
 
 def _withdraw(client: APIClient, amount_satang: int) -> Any:

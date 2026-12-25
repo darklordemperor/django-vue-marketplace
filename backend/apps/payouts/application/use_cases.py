@@ -1,5 +1,6 @@
 """Application use cases for marketplace commission, escrow release, and payouts."""
 
+from datetime import UTC, datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -16,13 +17,17 @@ from shared_kernel.domain.exceptions import ValidationDomainError
 
 
 class PayoutVendorPort(Protocol):
-    """Outbound port resolving seller owner to approved (store_id, store_name)."""
+    """Outbound port resolving a seller to their (store_id, store_name)."""
 
     def require_approved_store(self, owner_user_id: UUID) -> tuple[UUID, str]: ...
 
+    def require_store_for_orders(self, owner_user_id: UUID) -> tuple[UUID, str]:
+        """Also answers for a suspended store, which may look but not withdraw."""
+        ...
+
 
 class RecordDeliveredSaleUseCase:
-    """Credits gross sale and debits 5% platform fee when a SellerSubOrder is DELIVERED."""
+    """Credits a delivered sale, held until release_at, and debits 5% of the goods."""
 
     def __init__(self, *, payout_repo: PayoutRepository) -> None:
         self._repo = payout_repo
@@ -33,16 +38,22 @@ class RecordDeliveredSaleUseCase:
         store_id: UUID,
         sub_order_id: UUID,
         order_number: str,
-        net_sale_satang: int,
+        goods_satang: int,
+        shipping_fee_satang: int,
+        release_at: datetime,
     ) -> None:
-        if net_sale_satang <= 0:
+        if goods_satang <= 0:
             return
-        fee_satang = compute_platform_fee_satang(net_sale_satang)
+        # The shipping fee goes to the seller in full: they pay the carrier with it
+        fee_satang = compute_platform_fee_satang(goods_satang)
+        self._repo.hold_earnings(
+            store_id=store_id, sub_order_id=sub_order_id, release_at=release_at
+        )
         self._repo.append_ledger_entry_idempotent(
             store_id=store_id,
             sub_order_id=sub_order_id,
             entry_type=LedgerEntryType.GROSS_SALE,
-            signed_amount_satang=net_sale_satang,
+            signed_amount_satang=goods_satang + shipping_fee_satang,
             description=f"Escrow release for delivered {order_number}",
             idempotency_key=f"gross-sale:{sub_order_id}",
         )
@@ -69,12 +80,13 @@ class RecordRefundClawbackUseCase:
         store_id: UUID,
         sub_order_id: UUID,
         order_number: str,
-        net_refund_satang: int,
+        goods_satang: int,
+        shipping_fee_satang: int,
     ) -> None:
-        if net_refund_satang <= 0:
+        if goods_satang <= 0:
             return
-        fee_satang = compute_platform_fee_satang(net_refund_satang)
-        clawback_satang = max(1, net_refund_satang - fee_satang)
+        fee_satang = compute_platform_fee_satang(goods_satang)
+        clawback_satang = goods_satang + shipping_fee_satang - fee_satang
         self._repo.append_ledger_entry_idempotent(
             store_id=store_id,
             sub_order_id=sub_order_id,
@@ -83,6 +95,19 @@ class RecordRefundClawbackUseCase:
             description=f"Dispute refund clawback for {order_number}",
             idempotency_key=f"refund-clawback:{sub_order_id}",
         )
+
+
+class EarningsHoldUseCase:
+    """Decides, for one delivered sale, whether the seller may withdraw its money yet."""
+
+    def __init__(self, *, payout_repo: PayoutRepository) -> None:
+        self._repo = payout_repo
+
+    def hold_for_dispute(self, *, store_id: UUID, sub_order_id: UUID) -> None:
+        self._repo.mark_disputed(store_id=store_id, sub_order_id=sub_order_id)
+
+    def release(self, *, sub_order_id: UUID) -> None:
+        self._repo.release_earnings(sub_order_id=sub_order_id, now=datetime.now(UTC))
 
 
 class GetSellerWalletQuery:
@@ -98,7 +123,7 @@ class GetSellerWalletQuery:
         self._vendor_port = vendor_port
 
     def execute(self, actor_user_id: UUID) -> SellerWalletSummary:
-        store_id, _ = self._vendor_port.require_approved_store(actor_user_id)
+        store_id, _ = self._vendor_port.require_store_for_orders(actor_user_id)
         return self._repo.get_seller_wallet(store_id)
 
 

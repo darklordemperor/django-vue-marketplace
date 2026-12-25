@@ -72,6 +72,7 @@ class SellerWalletSummary:
     clawbacks_satang: int
     paid_out_satang: int
     pending_payout_satang: int
+    held_satang: int
     available_balance_satang: int
     entries: tuple[PayoutLedgerEntry, ...]
     requests: tuple[PayoutRequest, ...]

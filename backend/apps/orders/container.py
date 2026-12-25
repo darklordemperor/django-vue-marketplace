@@ -26,6 +26,7 @@ from apps.orders.application.use_cases.order_lifecycle import (
     AdvanceSubOrderFulfillmentUseCase,
     CancelBuyerSubOrderUseCase,
     CancelUnpaidOrderUseCase,
+    ConfirmReceiptUseCase,
     FindDeliveredSubOrderForSkusQuery,
     GetBuyerOrderDetailQuery,
     GetOrderForPaymentQuery,
@@ -72,6 +73,7 @@ class OrdersContainer:
             cart_port=OrderCartAdapter(),
             catalog_port=OrderCatalogAdapter(),
             inventory_port=OrderInventoryAdapter(),
+            vendor_port=OrderVendorAdapter(),
             coupon_repo=DjangoCouponRepository(),
             flash_sale_port=OrderFlashSaleAdapter(),
         )
@@ -93,6 +95,17 @@ class OrdersContainer:
             inventory_port=OrderInventoryAdapter(),
             payment_refund_port=OrderPaymentRefundAdapter(),
             promotions=OrdersContainer._promotion_releaser(),
+            vendor_port=OrderVendorAdapter(),
+        )
+
+    @staticmethod
+    def confirm_receipt_use_case() -> ConfirmReceiptUseCase:
+        return ConfirmReceiptUseCase(
+            uow=DjangoUnitOfWork(),
+            order_repo=DjangoOrderRepository(),
+            vendor_port=OrderVendorAdapter(),
+            payout_port=OrderPayoutAdapter(),
+            dispute_repo=DjangoDisputeRepository(),
         )
 
     @staticmethod
@@ -117,17 +130,24 @@ class OrdersContainer:
             uow=DjangoUnitOfWork(),
             order_repo=DjangoOrderRepository(),
             vendor_port=OrderVendorAdapter(),
-            notification_port=OrderNotificationAdapter(),
             payout_port=OrderPayoutAdapter(),
+            dispute_repo=DjangoDisputeRepository(),
+            notification_port=OrderNotificationAdapter(),
         )
 
     @staticmethod
     def list_buyer_orders_query() -> ListBuyerOrdersQuery:
-        return ListBuyerOrdersQuery(order_repo=DjangoOrderRepository())
+        return ListBuyerOrdersQuery(
+            order_repo=DjangoOrderRepository(),
+            vendor_port=OrderVendorAdapter(),
+        )
 
     @staticmethod
     def get_buyer_order_detail_query() -> GetBuyerOrderDetailQuery:
-        return GetBuyerOrderDetailQuery(order_repo=DjangoOrderRepository())
+        return GetBuyerOrderDetailQuery(
+            order_repo=DjangoOrderRepository(),
+            vendor_port=OrderVendorAdapter(),
+        )
 
     @staticmethod
     def get_order_for_payment_query() -> GetOrderForPaymentQuery:
@@ -157,6 +177,7 @@ class OrdersContainer:
             coupon_repo=DjangoCouponRepository(),
             cart_port=OrderCartAdapter(),
             catalog_port=OrderCatalogAdapter(),
+            vendor_port=OrderVendorAdapter(),
         )
 
     @staticmethod
@@ -208,6 +229,7 @@ class OrdersContainer:
             uow=DjangoUnitOfWork(),
             order_repo=DjangoOrderRepository(),
             dispute_repo=DjangoDisputeRepository(),
+            payout_port=OrderPayoutAdapter(),
         )
 
     @staticmethod

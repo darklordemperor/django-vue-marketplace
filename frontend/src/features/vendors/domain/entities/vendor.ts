@@ -11,6 +11,9 @@ export interface VendorStore {
   readonly rejectionReason: string
   readonly createdAt: string
   readonly updatedAt: string
+  readonly shippingFeeSatang: number
+  /** Orders of at least this much ship for free; null means the fee always applies. */
+  readonly freeShippingFromSatang: number | null
 }
 
 export interface ApplyVendorInput {
@@ -19,11 +22,21 @@ export interface ApplyVendorInput {
   readonly description: string
 }
 
+export interface EditStoreInput {
+  readonly storeName: string
+  readonly description: string
+  readonly shippingFeeSatang: number
+  readonly freeShippingFromSatang: number | null
+}
+
 export interface PublicVendorStore {
   readonly id: string
   readonly storeName: string
   readonly slug: string
   readonly description: string
   readonly activeProductCount: number
+  readonly shippingFeeSatang: number
+  /** Orders of at least this much ship for free; null means the fee always applies. */
+  readonly freeShippingFromSatang: number | null
   readonly createdAt: string
 }

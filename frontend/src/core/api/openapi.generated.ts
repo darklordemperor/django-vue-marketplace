@@ -988,6 +988,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{order_id}/sub-orders/{sub_order_id}/confirm-receipt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a shipment arrived, which releases the seller's money
+         * @description POST /api/v1/orders/<order_id>/sub-orders/<sub_order_id>/confirm-receipt/.
+         */
+        post: operations["api_v1_orders_sub_orders_confirm_receipt_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{order_id}/sub-orders/{sub_order_id}/dispute/": {
         parameters: {
             query?: never;
@@ -998,7 +1018,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Open a post-delivery RMA / dispute ticket on a DELIVERED shipment
+         * Report a problem with a delivered shipment, or one lost on its way
          * @description POST /api/v1/orders/<order_id>/sub-orders/<sub_order_id>/dispute/.
          */
         post: operations["api_v1_orders_sub_orders_dispute_create"];
@@ -1585,10 +1605,14 @@ export interface paths {
         };
         /**
          * Get the authenticated user's vendor store
-         * @description GET /api/v1/vendors/me/ — Inspect current user's vendor store status.
+         * @description GET/PUT /api/v1/vendors/me/ — See or edit your own vendor store.
          */
         get: operations["api_v1_vendors_me_retrieve"];
-        put?: never;
+        /**
+         * Edit your approved store's name, description and shipping fee
+         * @description GET/PUT /api/v1/vendors/me/ — See or edit your own vendor store.
+         */
+        put: operations["api_v1_vendors_me_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1743,12 +1767,15 @@ export interface components {
             readonly store_id: string;
             readonly store_name: string;
             readonly subtotal_satang: number;
+            readonly shipping_fee_satang: number;
             readonly items: components["schemas"]["CartItemResponse"][];
         };
         /** @description Complete enriched cart wire DTO. */
         CartViewResponse: {
             readonly total_items: number;
             readonly subtotal_satang: number;
+            readonly shipping_fee_satang: number;
+            readonly total_satang: number;
             readonly vendor_groups: components["schemas"]["CartVendorGroupResponse"][];
             readonly items: components["schemas"]["CartItemResponse"][];
         };
@@ -1787,6 +1814,7 @@ export interface components {
             readonly coupon_code: string;
             readonly subtotal_satang: number;
             readonly discount_satang: number;
+            readonly shipping_fee_satang: number;
             readonly final_total_satang: number;
         };
         /** @description Wire representation of a Coupon. */
@@ -1946,6 +1974,14 @@ export interface components {
             id: string;
             price_satang: number;
         };
+        /** @description Input payload for PUT /api/v1/vendors/me/. */
+        EditVendorStoreRequestRequest: {
+            store_name: string;
+            description: string;
+            shipping_fee_satang: number;
+            /** @description Orders of at least this much ship for free. Null: the fee always applies. */
+            free_shipping_from_satang: number | null;
+        };
         /** @description Input payload for POST /api/v1/auth/email/verify/. */
         EmailVerificationRequest: {
             token: string;
@@ -2070,6 +2106,7 @@ export interface components {
             readonly total_satang: number;
             readonly coupon_code: string;
             readonly discount_satang: number;
+            readonly shipping_fee_satang: number;
             readonly currency: string;
             readonly shipping_address: components["schemas"]["ShippingAddressResponse"];
             readonly idempotency_key: string;
@@ -2423,6 +2460,8 @@ export interface components {
             readonly slug: string;
             readonly description: string;
             readonly active_product_count: number;
+            readonly shipping_fee_satang: number;
+            readonly free_shipping_from_satang: number | null;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -2526,6 +2565,9 @@ export interface components {
             readonly fulfillment_status: components["schemas"]["FulfillmentStatusEnum"];
             readonly subtotal_satang: number;
             readonly discount_satang: number;
+            readonly shipping_fee_satang: number;
+            /** @description Products after the discount, plus the shipping fee. */
+            readonly paid_satang: number;
             readonly tracking_number: string;
             readonly shipping_address: components["schemas"]["ShippingAddressResponse"];
             readonly items: components["schemas"]["OrderItemResponse"][];
@@ -2533,6 +2575,19 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            /** Format: date-time */
+            readonly ship_by: string;
+            /** Format: date-time */
+            readonly shipped_at: string | null;
+            /** Format: date-time */
+            readonly delivered_at: string | null;
+            /** Format: date-time */
+            readonly receipt_confirmed_at: string | null;
+            /** Format: date-time */
+            readonly return_window_ends_at: string | null;
+            readonly can_buyer_cancel: boolean;
+            readonly can_buyer_confirm_receipt: boolean;
+            readonly can_buyer_report_problem: boolean;
         };
         /** @description Aggregated seller wallet balances and ledger history. */
         SellerWalletResponse: {
@@ -2543,6 +2598,8 @@ export interface components {
             readonly clawbacks_satang: number;
             readonly paid_out_satang: number;
             readonly pending_payout_satang: number;
+            /** @description From delivered sales whose return period has not ended. */
+            readonly held_satang: number;
             readonly available_balance_satang: number;
             readonly entries: components["schemas"]["PayoutLedgerEntryResponse"][];
             readonly requests: components["schemas"]["PayoutRequestResponse"][];
@@ -2658,6 +2715,8 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            readonly shipping_fee_satang: number;
+            readonly free_shipping_from_satang: number | null;
         };
         /** @description Wire representation of an enriched buyer wishlist item. */
         WishlistEntryResponse: {
@@ -3897,6 +3956,28 @@ export interface operations {
             };
         };
     };
+    api_v1_orders_sub_orders_confirm_receipt_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                sub_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponse"];
+                };
+            };
+        };
+    };
     api_v1_orders_sub_orders_dispute_create: {
         parameters: {
             query?: never;
@@ -4609,6 +4690,31 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorStoreResponse"];
+                };
+            };
+        };
+    };
+    api_v1_vendors_me_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditVendorStoreRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EditVendorStoreRequestRequest"];
+                "multipart/form-data": components["schemas"]["EditVendorStoreRequestRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

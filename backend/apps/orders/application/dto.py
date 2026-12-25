@@ -1,7 +1,8 @@
 """Application commands and output DTOs for orders and seller sub-orders."""
 
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from apps.orders.domain.entities import Coupon, Order, OrderItem, SellerSubOrder
@@ -82,6 +83,7 @@ class CouponPreviewResult:
     coupon_code: str
     subtotal_satang: int
     discount_satang: int
+    shipping_fee_satang: int
     final_total_satang: int
 
 
@@ -135,14 +137,28 @@ class SellerSubOrderResult:
     fulfillment_status: FulfillmentStatus
     subtotal_satang: int
     discount_satang: int
+    shipping_fee_satang: int
+    paid_satang: int
     tracking_number: str
     shipping_address: ShippingAddressSnapshot
     items: tuple[OrderItemResult, ...]
     created_at: datetime
     updated_at: datetime
+    ship_by: datetime
+    shipped_at: datetime | None
+    delivered_at: datetime | None
+    receipt_confirmed_at: datetime | None
+    return_window_ends_at: datetime | None
+    # What the buyer may do right now, so the rules live only on the server
+    can_buyer_cancel: bool
+    can_buyer_confirm_receipt: bool
+    can_buyer_report_problem: bool
 
     @classmethod
-    def from_entity(cls, entity: SellerSubOrder) -> SellerSubOrderResult:
+    def from_entity(
+        cls, entity: SellerSubOrder, *, store_suspended: bool = False
+    ) -> SellerSubOrderResult:
+        now = datetime.now(UTC)
         return cls(
             id=entity.id,
             order_id=entity.order_id,
@@ -153,11 +169,21 @@ class SellerSubOrderResult:
             fulfillment_status=entity.fulfillment_status,
             subtotal_satang=entity.subtotal_satang,
             discount_satang=entity.discount_satang,
+            shipping_fee_satang=entity.shipping_fee_satang,
+            paid_satang=entity.paid_satang,
             tracking_number=entity.tracking_number,
             shipping_address=entity.shipping_address,
             items=tuple(OrderItemResult.from_entity(i) for i in entity.items),
             created_at=entity.created_at,
             updated_at=entity.updated_at,
+            ship_by=entity.ship_by,
+            shipped_at=entity.shipped_at,
+            delivered_at=entity.delivered_at,
+            receipt_confirmed_at=entity.receipt_confirmed_at,
+            return_window_ends_at=entity.return_window_ends_at,
+            can_buyer_cancel=entity.can_buyer_cancel(now=now, store_suspended=store_suspended),
+            can_buyer_confirm_receipt=entity.can_buyer_confirm_receipt(),
+            can_buyer_report_problem=entity.can_buyer_report_problem(now=now),
         )
 
 
@@ -172,6 +198,7 @@ class OrderDetailResult:
     total_satang: int
     coupon_code: str
     discount_satang: int
+    shipping_fee_satang: int
     currency: str
     shipping_address: ShippingAddressSnapshot
     idempotency_key: str
@@ -181,7 +208,9 @@ class OrderDetailResult:
     updated_at: datetime
 
     @classmethod
-    def from_entity(cls, entity: Order) -> OrderDetailResult:
+    def from_entity(
+        cls, entity: Order, *, suspended_store_ids: AbstractSet[UUID] = frozenset()
+    ) -> OrderDetailResult:
         return cls(
             id=entity.id,
             order_number=entity.order_number,
@@ -190,11 +219,17 @@ class OrderDetailResult:
             total_satang=entity.total_satang,
             coupon_code=entity.coupon_code,
             discount_satang=entity.discount_satang,
+            shipping_fee_satang=entity.shipping_fee_satang,
             currency=entity.currency,
             shipping_address=entity.shipping_address,
             idempotency_key=entity.idempotency_key,
             reservation_expires_at=entity.reservation_expires_at,
-            sub_orders=tuple(SellerSubOrderResult.from_entity(s) for s in entity.sub_orders),
+            sub_orders=tuple(
+                SellerSubOrderResult.from_entity(
+                    s, store_suspended=s.store_id in suspended_store_ids
+                )
+                for s in entity.sub_orders
+            ),
             created_at=entity.created_at,
             updated_at=entity.updated_at,
         )

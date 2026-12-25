@@ -9,7 +9,7 @@ from apps.orders.application.dto import (
     CouponResult,
     CreateCouponCommand,
 )
-from apps.orders.application.ports import OrderCartPort, OrderCatalogPort
+from apps.orders.application.ports import OrderCartPort, OrderCatalogPort, OrderVendorPort
 from apps.orders.domain.entities import allocate_discount_across_sub_orders
 from apps.orders.domain.exceptions import EmptyCheckoutError, OrderSkuUnavailableError
 from apps.orders.domain.repositories import CouponRepository
@@ -27,10 +27,12 @@ class PreviewCartCouponUseCase:
         coupon_repo: CouponRepository,
         cart_port: OrderCartPort,
         catalog_port: OrderCatalogPort,
+        vendor_port: OrderVendorPort,
     ) -> None:
         self._coupon_repo = coupon_repo
         self._cart_port = cart_port
         self._catalog_port = catalog_port
+        self._vendor_port = vendor_port
 
     def execute(self, *, buyer_user_id: UUID, coupon_code: str) -> CouponPreviewResult:
         cleaned = coupon_code.strip().upper()
@@ -57,11 +59,15 @@ class PreviewCartCouponUseCase:
             now=datetime.now(UTC),
         )
         subtotal_satang = sum(sub_subtotals.values())
+        shipping_fee_satang = sum(
+            self._vendor_port.quote_shipping_fees(dict(sub_subtotals)).values()
+        )
         return CouponPreviewResult(
             coupon_code=coupon.code,
             subtotal_satang=subtotal_satang,
             discount_satang=discount_satang,
-            final_total_satang=max(1, subtotal_satang - discount_satang),
+            shipping_fee_satang=shipping_fee_satang,
+            final_total_satang=max(1, subtotal_satang - discount_satang) + shipping_fee_satang,
         )
 
 

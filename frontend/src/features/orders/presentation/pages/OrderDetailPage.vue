@@ -9,7 +9,7 @@ import BaseModal from '@/core/design-system/BaseModal.vue'
 import { getContainer } from '@/core/di/container'
 import { AppError } from '@/core/error/app-error'
 import { formatSatangToThb } from '@/core/format/money'
-import { t, tLabel, tMessage } from '@/core/i18n'
+import { formatDate, t, tLabel, tMessage } from '@/core/i18n'
 import type {
   DisputeTicket,
   MockPaymentOutcome,
@@ -28,6 +28,7 @@ const paymentProvider = ref<PaymentProvider | null>(null)
 const noticeMessage = ref<string | null>(null)
 const disputes = ref<readonly DisputeTicket[]>([])
 const cancelTargetSub = ref<SellerSubOrder | null>(null)
+const receivedTargetSub = ref<SellerSubOrder | null>(null)
 const disputeTargetSub = ref<SellerSubOrder | null>(null)
 const disputeReason = ref('')
 const disputeEvidenceUrl = ref('')
@@ -39,6 +40,19 @@ function getDisputeForSubOrder(subOrderId: string): DisputeTicket | undefined {
   return disputes.value.find((d) => d.subOrderId === subOrderId)
 }
 
+/** Tells the buyer which date matters now for this shipment. */
+function deadlineText(sub: SellerSubOrder): string {
+  if (sub.fulfillmentStatus === 'processing' || sub.fulfillmentStatus === 'packed') {
+    return t('The shop should ship by {date}. After that you can still cancel and get your money back.', {
+      date: formatDate(sub.shipBy),
+    })
+  }
+  if (canReportProblem(sub) && sub.returnWindowEndsAt) {
+    return t('You can report a problem until {date}.', { date: formatDate(sub.returnWindowEndsAt) })
+  }
+  return ''
+}
+
 const canRefund = computed(() => {
   if (!order.value || order.value.status !== 'paid') return false
   return order.value.subOrders.every(
@@ -46,8 +60,19 @@ const canRefund = computed(() => {
   )
 })
 
-function canCancelSubOrder(sub: SellerSubOrder): boolean {
-  return sub.fulfillmentStatus === 'awaiting_payment' || sub.fulfillmentStatus === 'processing'
+/** Once per shipment, but one reported as lost can still arrive later with a problem. */
+function canReportProblem(sub: SellerSubOrder): boolean {
+  const earlier = getDisputeForSubOrder(sub.id)
+  const arrivedSince =
+    !!earlier?.resolvedAt &&
+    !!sub.deliveredAt &&
+    new Date(earlier.resolvedAt) < new Date(sub.deliveredAt)
+  return sub.canBuyerReportProblem && (!earlier || arrivedSince)
+}
+
+function hasOpenDispute(sub: SellerSubOrder): boolean {
+  const status = getDisputeForSubOrder(sub.id)?.status
+  return status === 'open' || status === 'seller_responded'
 }
 
 async function reloadOrder(): Promise<void> {
@@ -167,6 +192,22 @@ async function confirmCancelSubOrder(): Promise<void> {
   }
 }
 
+async function confirmReceived(): Promise<void> {
+  if (!order.value || !receivedTargetSub.value) return
+  isActing.value = true
+  errorMessage.value = null
+  try {
+    const { orderRepository } = getContainer()
+    order.value = await orderRepository.confirmReceipt(order.value.id, receivedTargetSub.value.id)
+  } catch (err) {
+    errorMessage.value =
+      err instanceof AppError ? tMessage(err.message) : t('Unable to confirm this shipment.')
+  } finally {
+    receivedTargetSub.value = null
+    isActing.value = false
+  }
+}
+
 async function handleRefund(): Promise<void> {
   if (!order.value) return
   isActing.value = true
@@ -254,8 +295,13 @@ onMounted(async () => {
             </p>
           </div>
 
-          <div class="font-mono text-2xl font-bold tabular-nums text-brand-700">
-            {{ formatSatangToThb(order.totalSatang) }}
+          <div class="text-right">
+            <div class="font-mono text-2xl font-bold tabular-nums text-brand-700">
+              {{ formatSatangToThb(order.totalSatang) }}
+            </div>
+            <div v-if="order.shippingFeeSatang > 0" class="text-xs text-ink-secondary">
+              {{ t('Includes {amount} shipping', { amount: formatSatangToThb(order.shippingFeeSatang) }) }}
+            </div>
           </div>
         </div>
 
@@ -331,7 +377,7 @@ onMounted(async () => {
                     {{ tLabel(sub.fulfillmentStatus) }}
                   </BaseBadge>
                   <BaseButton
-                    v-if="canCancelSubOrder(sub)"
+                    v-if="sub.canBuyerCancel"
                     variant="ghost"
                     size="sm"
                     :disabled="isActing"
@@ -340,13 +386,21 @@ onMounted(async () => {
                     {{ t('Cancel Store Items') }}
                   </BaseButton>
                   <BaseButton
-                    v-if="sub.fulfillmentStatus === 'delivered' && !getDisputeForSubOrder(sub.id)"
+                    v-if="sub.canBuyerConfirmReceipt && !hasOpenDispute(sub)"
+                    size="sm"
+                    :disabled="isActing"
+                    @click="receivedTargetSub = sub"
+                  >
+                    {{ t('I Received It') }}
+                  </BaseButton>
+                  <BaseButton
+                    v-if="canReportProblem(sub)"
                     variant="secondary"
                     size="sm"
                     :disabled="isActing"
                     @click="disputeTargetSub = sub"
                   >
-                    {{ t('Request Return / Dispute') }}
+                    {{ sub.fulfillmentStatus === 'shipped' ? t('It Never Arrived') : t('Request Return / Dispute') }}
                   </BaseButton>
                   <BaseBadge
                     v-else-if="getDisputeForSubOrder(sub.id)"
@@ -375,7 +429,15 @@ onMounted(async () => {
                   {{ formatSatangToThb(item.lineTotalSatang) }}
                 </span>
               </li>
+              <li
+                v-if="sub.shippingFeeSatang > 0"
+                class="flex items-center justify-between py-2.5 text-ink-secondary"
+              >
+                <span>{{ t('Shipping') }}</span>
+                <span class="font-mono tabular-nums">{{ formatSatangToThb(sub.shippingFeeSatang) }}</span>
+              </li>
             </ul>
+            <p v-if="deadlineText(sub)" class="mt-2 text-xs text-ink-muted">{{ deadlineText(sub) }}</p>
           </BaseCard>
         </div>
 
@@ -426,10 +488,10 @@ onMounted(async () => {
       <div v-if="cancelTargetSub" class="flex flex-col gap-4 text-sm text-ink-secondary">
         <p>
           {{ t('Cancel items from') }} <strong class="text-ink-primary">{{ cancelTargetSub.storeName }}</strong>?
-          <template v-if="cancelTargetSub.fulfillmentStatus === 'processing'">
+          <template v-if="cancelTargetSub.fulfillmentStatus !== 'awaiting_payment'">
             {{ t('Stock will be restocked and an idempotent partial refund of') }}
             <strong class="font-mono text-ink-primary">
-              {{ formatSatangToThb(Math.max(1, cancelTargetSub.subtotalSatang - cancelTargetSub.discountSatang)) }}
+              {{ formatSatangToThb(cancelTargetSub.paidSatang) }}
             </strong>
             {{ t('will be recorded while other stores continue shipping.') }}
           </template>
@@ -449,8 +511,28 @@ onMounted(async () => {
     </BaseModal>
 
     <BaseModal
+      :open="receivedTargetSub !== null"
+      :title="t('Did everything arrive?')"
+      @close="receivedTargetSub = null"
+    >
+      <div v-if="receivedTargetSub" class="flex flex-col gap-4 text-sm text-ink-secondary">
+        <p>
+          {{ t('Confirm only if you have the parcel from {storeName} and it is fine. The shop is then paid, and you can no longer report a problem.', { storeName: receivedTargetSub.storeName }) }}
+        </p>
+        <div class="flex justify-end gap-2">
+          <BaseButton variant="secondary" size="sm" @click="receivedTargetSub = null">
+            {{ t('Not Yet') }}
+          </BaseButton>
+          <BaseButton size="sm" :loading="isActing" @click="confirmReceived">
+            {{ t('Yes, It Is Fine') }}
+          </BaseButton>
+        </div>
+      </div>
+    </BaseModal>
+
+    <BaseModal
       :open="disputeTargetSub !== null"
-      :title="t('Open Post-Delivery RMA / Dispute')"
+      :title="t('Report a Problem')"
       @close="disputeTargetSub = null"
     >
       <form v-if="disputeTargetSub" class="flex flex-col gap-3" @submit.prevent="submitDispute">

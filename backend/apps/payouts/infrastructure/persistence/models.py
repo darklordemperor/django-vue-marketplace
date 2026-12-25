@@ -29,6 +29,22 @@ class PayoutLedgerEntryModel(UUIDv7TimestampedModel):
         ]
 
 
+class EarningsHoldModel(UUIDv7TimestampedModel):
+    """Which sales a seller cannot withdraw yet. Kept apart so ledger rows never change."""
+
+    store_id = models.UUIDField()
+    sub_order_id = models.UUIDField(unique=True)
+    release_at = models.DateTimeField()
+    # An open dispute holds the money past release_at
+    is_disputed = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "payout_earnings_holds"
+        indexes = [
+            models.Index(fields=["store_id", "release_at"], name="idx_payout_holds_store"),
+        ]
+
+
 class PayoutRequestModel(UUIDv7TimestampedModel):
     """PostgreSQL 18 payout_requests table for seller withdrawal settlements."""
 

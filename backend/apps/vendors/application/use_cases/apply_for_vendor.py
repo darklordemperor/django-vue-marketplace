@@ -1,10 +1,10 @@
 """Use case: Customer submits an application to open a vendor store."""
 
 from apps.vendors.application.dto import ApplyForVendorCommand, VendorStoreResult
+from apps.vendors.domain.entities import clean_store_name
 from apps.vendors.domain.exceptions import VendorStoreAlreadyExistsError
 from apps.vendors.domain.repositories import VendorRepository
 from shared_kernel.application.unit_of_work import AbstractUnitOfWork
-from shared_kernel.domain.exceptions import ValidationDomainError
 from shared_kernel.domain.slugs import slugify_identifier
 
 
@@ -22,9 +22,7 @@ class ApplyForVendorStoreUseCase:
 
     def execute(self, cmd: ApplyForVendorCommand) -> VendorStoreResult:
         """Validate store fields and persist pending store application."""
-        cleaned_name = cmd.store_name.strip()
-        if len(cleaned_name) < 3:
-            raise ValidationDomainError("Store name must be at least 3 characters.")
+        cleaned_name = clean_store_name(cmd.store_name)
 
         raw_slug = cmd.slug.strip() if cmd.slug and cmd.slug.strip() else cleaned_name
         slug = slugify_identifier(raw_slug, field_name="slug")

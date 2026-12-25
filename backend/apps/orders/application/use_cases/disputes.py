@@ -13,11 +13,7 @@ from apps.orders.application.ports import (
     OrderPayoutPort,
     OrderVendorPort,
 )
-from apps.orders.domain.exceptions import (
-    InvalidOrderStateTransitionError,
-    OrderNotFoundError,
-    SubOrderNotFoundError,
-)
+from apps.orders.domain.exceptions import OrderNotFoundError
 from apps.orders.domain.repositories import OrderRepository
 from apps.orders.domain.value_objects import FulfillmentStatus, OrderStatus
 from shared_kernel.application.unit_of_work import AbstractUnitOfWork
@@ -27,6 +23,8 @@ from shared_kernel.domain.exceptions import (
     PermissionDeniedDomainError,
     ValidationDomainError,
 )
+
+OPEN_DISPUTE_STATUSES = frozenset({"open", "seller_responded"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,7 +53,7 @@ class DisputeRepositoryPort(Protocol):
 
     def get_by_id_for_update(self, dispute_id: UUID) -> DisputeTicketResult | None: ...
 
-    def exists_for_sub_order(self, sub_order_id: UUID) -> bool: ...
+    def get_latest_for_sub_order(self, sub_order_id: UUID) -> DisputeTicketResult | None: ...
 
     def create_ticket(
         self,
@@ -96,7 +94,7 @@ class DisputeRepositoryPort(Protocol):
 
 
 class OpenDisputeUseCase:
-    """Buyer opens a post-delivery RMA / dispute ticket on a DELIVERED SellerSubOrder."""
+    """Buyer reports a delivered shipment, or one that seems lost on its way."""
 
     def __init__(
         self,
@@ -104,10 +102,12 @@ class OpenDisputeUseCase:
         uow: AbstractUnitOfWork,
         order_repo: OrderRepository,
         dispute_repo: DisputeRepositoryPort,
+        payout_port: OrderPayoutPort,
     ) -> None:
         self._uow = uow
         self._order_repo = order_repo
         self._dispute_repo = dispute_repo
+        self._payout_port = payout_port
 
     def execute(
         self,
@@ -128,16 +128,23 @@ class OpenDisputeUseCase:
                 raise OrderNotFoundError()
             order.ensure_buyer_owns(buyer_user_id)
 
-            target_sub = next((s for s in order.sub_orders if s.id == sub_order_id), None)
-            if target_sub is None:
-                raise SubOrderNotFoundError()
-
-            if target_sub.fulfillment_status != FulfillmentStatus.DELIVERED:
-                raise InvalidOrderStateTransitionError(
-                    "Disputes can only be opened after shipment is DELIVERED."
-                )
-            if self._dispute_repo.exists_for_sub_order(sub_order_id):
+            target_sub = order.get_sub_order(sub_order_id)
+            target_sub.ensure_buyer_can_report_problem(now=datetime.now(UTC))
+            earlier = self._dispute_repo.get_latest_for_sub_order(sub_order_id)
+            # One decision per shipment, except that a parcel reported lost can still arrive
+            # broken
+            arrived_since = (
+                earlier is not None
+                and earlier.resolved_at is not None
+                and target_sub.delivered_at is not None
+                and earlier.resolved_at < target_sub.delivered_at
+            )
+            if earlier is not None and not arrived_since:
                 raise ConflictDomainError("A dispute ticket already exists for this shipment.")
+            if target_sub.fulfillment_status == FulfillmentStatus.DELIVERED:
+                self._payout_port.hold_for_dispute(
+                    store_id=target_sub.store_id, sub_order_id=target_sub.id
+                )
 
             return self._dispute_repo.create_ticket(
                 sub_order_id=target_sub.id,
@@ -175,7 +182,7 @@ class SellerRespondDisputeUseCase:
         cleaned = seller_response.strip()
         if len(cleaned) < 5:
             raise ValidationDomainError("Seller response must be at least 5 characters.")
-        store_id = self._vendor_port.require_approved_store_id(actor_user_id)
+        store_id = self._vendor_port.require_store_id_for_orders(actor_user_id)
 
         with self._uow:
             ticket = self._dispute_repo.get_by_id_for_update(dispute_id)
@@ -230,33 +237,19 @@ class AdminResolveDisputeUseCase:
             ticket = self._dispute_repo.get_by_id_for_update(dispute_id)
             if ticket is None:
                 raise NotFoundDomainError("Dispute ticket not found.")
-            if ticket.status not in {"open", "seller_responded"}:
+            if ticket.status not in OPEN_DISPUTE_STATUSES:
                 raise ConflictDomainError("Dispute ticket has already been resolved.")
 
+            # Also when rejecting, so the seller cannot mark it delivered at the same moment
+            order = self._order_repo.get_for_update(ticket.order_id)
+            if order is None:
+                raise OrderNotFoundError()
+            target_sub = order.get_sub_order(ticket.sub_order_id)
             refund_satang = 0
             final_status = "rejected"
             if decision == "approve_refund":
                 final_status = "approved_refund"
-                order = self._order_repo.get_for_update(ticket.order_id)
-                if order is None:
-                    raise OrderNotFoundError()
-                target_sub = next(
-                    (s for s in order.sub_orders if s.id == ticket.sub_order_id),
-                    None,
-                )
-                if target_sub is None:
-                    raise SubOrderNotFoundError()
-
-                sku_quantities: dict[UUID, int] = defaultdict(int)
-                for item in target_sub.items:
-                    sku_quantities[item.sku_id] += item.quantity
-
-                self._inventory_port.restock_refund(
-                    sku_quantities=dict(sku_quantities),
-                    actor_user_id=admin_user_id,
-                    reason=f"RMA dispute refund for {order.order_number}",
-                )
-                refund_satang = max(1, target_sub.subtotal_satang - target_sub.discount_satang)
+                refund_satang = target_sub.paid_satang
                 self._payment_refund_port.issue_partial_refund(
                     order_id=order.id,
                     sub_order_id=target_sub.id,
@@ -264,12 +257,23 @@ class AdminResolveDisputeUseCase:
                     amount_satang=refund_satang,
                     currency=order.currency,
                 )
-                self._payout_port.record_refund_clawback(
-                    store_id=target_sub.store_id,
-                    sub_order_id=target_sub.id,
-                    refund_satang=refund_satang,
-                    order_number=order.order_number,
-                )
+                # A lost parcel never came back to the shelf, and its seller was never paid
+                if target_sub.fulfillment_status == FulfillmentStatus.DELIVERED:
+                    sku_quantities: dict[UUID, int] = defaultdict(int)
+                    for item in target_sub.items:
+                        sku_quantities[item.sku_id] += item.quantity
+                    self._inventory_port.restock_refund(
+                        sku_quantities=dict(sku_quantities),
+                        actor_user_id=admin_user_id,
+                        reason=f"RMA dispute refund for {order.order_number}",
+                    )
+                    self._payout_port.record_refund_clawback(
+                        store_id=target_sub.store_id,
+                        sub_order_id=target_sub.id,
+                        goods_satang=target_sub.goods_paid_satang,
+                        shipping_fee_satang=target_sub.shipping_fee_satang,
+                        order_number=order.order_number,
+                    )
                 other_subs = [s for s in order.sub_orders if s.id != target_sub.id]
                 all_terminated = all(
                     s.fulfillment_status
@@ -284,6 +288,7 @@ class AdminResolveDisputeUseCase:
                     parent_order_status=next_parent_status,
                 )
 
+            self._payout_port.release_earnings(sub_order_id=target_sub.id)
             resolved = self._dispute_repo.save_admin_resolution(
                 dispute_id=ticket.id,
                 status=final_status,
@@ -326,7 +331,7 @@ class ListBuyerDisputesQuery:
 
 
 class ListSellerDisputesQuery:
-    """Lists all RMA dispute tickets scoped to the seller's approved store."""
+    """Lists all RMA dispute tickets scoped to the seller's store."""
 
     def __init__(
         self,
@@ -338,7 +343,7 @@ class ListSellerDisputesQuery:
         self._vendor_port = vendor_port
 
     def execute(self, actor_user_id: UUID) -> tuple[DisputeTicketResult, ...]:
-        store_id = self._vendor_port.require_approved_store_id(actor_user_id)
+        store_id = self._vendor_port.require_store_id_for_orders(actor_user_id)
         return self._repo.list_for_store(store_id)
 
 

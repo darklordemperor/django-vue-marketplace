@@ -32,11 +32,14 @@ class FakeCartRepository implements CartRepository {
     return {
       totalItems: items.reduce((acc, i) => acc + i.quantity, 0),
       subtotalSatang,
+      shippingFeeSatang: 0,
+      totalSatang: subtotalSatang,
       vendorGroups: [
         {
           storeId: 'store-1',
           storeName: 'Alpha Store',
           subtotalSatang,
+          shippingFeeSatang: 0,
           items,
         },
       ],

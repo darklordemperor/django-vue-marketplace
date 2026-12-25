@@ -69,19 +69,21 @@ def test_phase3_reservation_and_fulfillment_domain_state_machines() -> None:
     with pytest.raises(InvalidOrderStateTransitionError):
         sub.advance_fulfillment(
             target_status=FulfillmentStatus.SHIPPED,
+            now=now,
             tracking_number="TH123",
         )
 
-    packed = sub.advance_fulfillment(target_status=FulfillmentStatus.PACKED)
+    packed = sub.advance_fulfillment(target_status=FulfillmentStatus.PACKED, now=now)
     # Shipping requires tracking number
     with pytest.raises(InvalidOrderStateTransitionError):
-        packed.advance_fulfillment(target_status=FulfillmentStatus.SHIPPED)
+        packed.advance_fulfillment(target_status=FulfillmentStatus.SHIPPED, now=now)
 
     shipped = packed.advance_fulfillment(
         target_status=FulfillmentStatus.SHIPPED,
+        now=now,
         tracking_number="KERRY-TH-8899",
     )
-    delivered = shipped.advance_fulfillment(target_status=FulfillmentStatus.DELIVERED)
+    delivered = shipped.advance_fulfillment(target_status=FulfillmentStatus.DELIVERED, now=now)
     assert delivered.fulfillment_status == FulfillmentStatus.DELIVERED
     assert delivered.tracking_number == "KERRY-TH-8899"
 

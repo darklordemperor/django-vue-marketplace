@@ -18,12 +18,15 @@ export interface CartVendorGroupResponseDto {
   store_id: string
   store_name: string
   subtotal_satang: number
+  shipping_fee_satang: number
   items: CartItemResponseDto[]
 }
 
 export interface CartViewResponseDto {
   total_items: number
   subtotal_satang: number
+  shipping_fee_satang: number
+  total_satang: number
   vendor_groups: CartVendorGroupResponseDto[]
   items: CartItemResponseDto[]
 }

@@ -26,6 +26,9 @@ class VendorStoreModel(UUIDv7TimestampedModel):
     )
     rejection_reason = models.CharField(max_length=255, blank=True, default="")
 
+    shipping_fee_satang = models.PositiveIntegerField(default=0, db_default=0)
+    free_shipping_from_satang = models.PositiveBigIntegerField(null=True, blank=True)
+
     class Meta:
         db_table = "vendor_stores"
         indexes = [

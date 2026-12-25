@@ -1367,11 +1367,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/OrderDetailResponse'
           description: ''
+  /api/v1/orders/{order_id}/sub-orders/{sub_order_id}/confirm-receipt/:
+    post:
+      operationId: api_v1_orders_sub_orders_confirm_receipt_create
+      description: POST /api/v1/orders/<order_id>/sub-orders/<sub_order_id>/confirm-receipt/.
+      summary: Confirm a shipment arrived, which releases the seller's money
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: sub_order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailResponse'
+          description: ''
   /api/v1/orders/{order_id}/sub-orders/{sub_order_id}/dispute/:
     post:
       operationId: api_v1_orders_sub_orders_dispute_create
       description: POST /api/v1/orders/<order_id>/sub-orders/<sub_order_id>/dispute/.
-      summary: Open a post-delivery RMA / dispute ticket on a DELIVERED shipment
+      summary: Report a problem with a delivered shipment, or one lost on its way
       parameters:
       - in: path
         name: order_id
@@ -2168,10 +2197,37 @@ paths:
   /api/v1/vendors/me/:
     get:
       operationId: api_v1_vendors_me_retrieve
-      description: GET /api/v1/vendors/me/ — Inspect current user's vendor store status.
+      description: GET/PUT /api/v1/vendors/me/ — See or edit your own vendor store.
       summary: Get the authenticated user's vendor store
       tags:
       - Vendors
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorStoreResponse'
+          description: ''
+    put:
+      operationId: api_v1_vendors_me_update
+      description: GET/PUT /api/v1/vendors/me/ — See or edit your own vendor store.
+      summary: Edit your approved store's name, description and shipping fee
+      tags:
+      - Vendors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditVendorStoreRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EditVendorStoreRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EditVendorStoreRequestRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -2493,6 +2549,9 @@ components:
         subtotal_satang:
           type: integer
           readOnly: true
+        shipping_fee_satang:
+          type: integer
+          readOnly: true
         items:
           type: array
           items:
@@ -2500,6 +2559,7 @@ components:
           readOnly: true
       required:
       - items
+      - shipping_fee_satang
       - store_id
       - store_name
       - subtotal_satang
@@ -2511,6 +2571,12 @@ components:
           type: integer
           readOnly: true
         subtotal_satang:
+          type: integer
+          readOnly: true
+        shipping_fee_satang:
+          type: integer
+          readOnly: true
+        total_satang:
           type: integer
           readOnly: true
         vendor_groups:
@@ -2525,8 +2591,10 @@ components:
           readOnly: true
       required:
       - items
+      - shipping_fee_satang
       - subtotal_satang
       - total_items
+      - total_satang
       - vendor_groups
     CatalogFacetsResponse:
       type: object
@@ -2628,6 +2696,9 @@ components:
         discount_satang:
           type: integer
           readOnly: true
+        shipping_fee_satang:
+          type: integer
+          readOnly: true
         final_total_satang:
           type: integer
           readOnly: true
@@ -2635,6 +2706,7 @@ components:
       - coupon_code
       - discount_satang
       - final_total_satang
+      - shipping_fee_satang
       - subtotal_satang
     CouponResponse:
       type: object
@@ -3056,6 +3128,33 @@ components:
       required:
       - id
       - price_satang
+    EditVendorStoreRequestRequest:
+      type: object
+      description: Input payload for PUT /api/v1/vendors/me/.
+      properties:
+        store_name:
+          type: string
+          minLength: 3
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 2000
+        shipping_fee_satang:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        free_shipping_from_satang:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+          nullable: true
+          description: 'Orders of at least this much ship for free. Null: the fee
+            always applies.'
+      required:
+      - description
+      - free_shipping_from_satang
+      - shipping_fee_satang
+      - store_name
     EmailVerificationRequest:
       type: object
       description: Input payload for POST /api/v1/auth/email/verify/.
@@ -3367,6 +3466,9 @@ components:
         discount_satang:
           type: integer
           readOnly: true
+        shipping_fee_satang:
+          type: integer
+          readOnly: true
         currency:
           type: string
           readOnly: true
@@ -3405,6 +3507,7 @@ components:
       - order_number
       - reservation_expires_at
       - shipping_address
+      - shipping_fee_satang
       - status
       - sub_orders
       - total_satang
@@ -4353,6 +4456,13 @@ components:
         active_product_count:
           type: integer
           readOnly: true
+        shipping_fee_satang:
+          type: integer
+          readOnly: true
+        free_shipping_from_satang:
+          type: integer
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -4361,7 +4471,9 @@ components:
       - active_product_count
       - created_at
       - description
+      - free_shipping_from_satang
       - id
+      - shipping_fee_satang
       - slug
       - store_name
     RefreshTokenRequestRequest:
@@ -4608,6 +4720,13 @@ components:
         discount_satang:
           type: integer
           readOnly: true
+        shipping_fee_satang:
+          type: integer
+          readOnly: true
+        paid_satang:
+          type: integer
+          readOnly: true
+          description: Products after the discount, plus the shipping fee.
         tracking_number:
           type: string
           readOnly: true
@@ -4628,16 +4747,59 @@ components:
           type: string
           format: date-time
           readOnly: true
+        ship_by:
+          type: string
+          format: date-time
+          readOnly: true
+        shipped_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        receipt_confirmed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        return_window_ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        can_buyer_cancel:
+          type: boolean
+          readOnly: true
+        can_buyer_confirm_receipt:
+          type: boolean
+          readOnly: true
+        can_buyer_report_problem:
+          type: boolean
+          readOnly: true
       required:
       - buyer_user_id
+      - can_buyer_cancel
+      - can_buyer_confirm_receipt
+      - can_buyer_report_problem
       - created_at
+      - delivered_at
       - discount_satang
       - fulfillment_status
       - id
       - items
       - order_id
       - order_number
+      - paid_satang
+      - receipt_confirmed_at
+      - return_window_ends_at
+      - ship_by
+      - shipped_at
       - shipping_address
+      - shipping_fee_satang
       - store_id
       - store_name
       - subtotal_satang
@@ -4666,6 +4828,10 @@ components:
         pending_payout_satang:
           type: integer
           readOnly: true
+        held_satang:
+          type: integer
+          readOnly: true
+          description: From delivered sales whose return period has not ended.
         available_balance_satang:
           type: integer
           readOnly: true
@@ -4684,6 +4850,7 @@ components:
       - clawbacks_satang
       - entries
       - gross_earned_satang
+      - held_satang
       - paid_out_satang
       - pending_payout_satang
       - platform_fees_satang
@@ -4947,12 +5114,21 @@ components:
           type: string
           format: date-time
           readOnly: true
+        shipping_fee_satang:
+          type: integer
+          readOnly: true
+        free_shipping_from_satang:
+          type: integer
+          readOnly: true
+          nullable: true
       required:
       - created_at
       - description
+      - free_shipping_from_satang
       - id
       - owner_user_id
       - rejection_reason
+      - shipping_fee_satang
       - slug
       - status
       - store_name

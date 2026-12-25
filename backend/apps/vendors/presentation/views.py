@@ -13,11 +13,16 @@ from rest_framework.views import APIView
 from apps.accounts.presentation.permissions import IsCustomer, IsPlatformAdmin, IsStaffOrAdmin
 from apps.audit.domain.entities import AuditAction, AuditSubject
 from apps.audit.presentation.audited import run_audited
-from apps.vendors.application.dto import ApplyForVendorCommand, ReviewVendorStoreCommand
+from apps.vendors.application.dto import (
+    ApplyForVendorCommand,
+    EditVendorStoreCommand,
+    ReviewVendorStoreCommand,
+)
 from apps.vendors.container import VendorsContainer
 from apps.vendors.domain.value_objects import VendorReviewAction, VendorStatus
 from apps.vendors.presentation.serializers import (
     ApplyForVendorRequestSerializer,
+    EditVendorStoreRequestSerializer,
     PublicVendorStoreResponseSerializer,
     ReviewVendorRequestSerializer,
     VendorStoreResponseSerializer,
@@ -53,7 +58,7 @@ class ApplyForVendorStoreAPIView(APIView):
 
 
 class MyVendorStoreAPIView(APIView):
-    """GET /api/v1/vendors/me/ — Inspect current user's vendor store status."""
+    """GET/PUT /api/v1/vendors/me/ — See or edit your own vendor store."""
 
     permission_classes = [IsAuthenticated]
 
@@ -65,6 +70,22 @@ class MyVendorStoreAPIView(APIView):
     def get(self, request: Request) -> Response:
         result = VendorsContainer.get_my_vendor_store_query().execute(
             UUID(str(request.user.pk))
+        )
+        return Response(VendorStoreResponseSerializer(result).data, status=status.HTTP_200_OK)
+
+    @extend_schema(
+        tags=["Vendors"],
+        summary="Edit your approved store's name, description and shipping fee",
+        request=EditVendorStoreRequestSerializer,
+        responses={200: VendorStoreResponseSerializer},
+    )
+    def put(self, request: Request) -> Response:
+        serializer = EditVendorStoreRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = VendorsContainer.edit_vendor_store_use_case().execute(
+            EditVendorStoreCommand(
+                owner_user_id=UUID(str(request.user.pk)), **serializer.validated_data
+            )
         )
         return Response(VendorStoreResponseSerializer(result).data, status=status.HTTP_200_OK)
 

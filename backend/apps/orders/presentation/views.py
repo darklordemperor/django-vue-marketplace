@@ -156,6 +156,26 @@ class BuyerCancelSubOrderAPIView(APIView):
         return Response(OrderDetailResponseSerializer(updated).data, status=status.HTTP_200_OK)
 
 
+class BuyerConfirmReceiptAPIView(APIView):
+    """POST /api/v1/orders/<order_id>/sub-orders/<sub_order_id>/confirm-receipt/."""
+
+    permission_classes = [IsAuthenticated, IsCustomer]
+
+    @extend_schema(
+        tags=["Orders"],
+        summary="Confirm a shipment arrived, which releases the seller's money",
+        request=None,
+        responses={200: OrderDetailResponseSerializer},
+    )
+    def post(self, request: Request, order_id: UUID, sub_order_id: UUID) -> Response:
+        updated = OrdersContainer.confirm_receipt_use_case().execute(
+            buyer_user_id=UUID(str(request.user.pk)),
+            order_id=order_id,
+            sub_order_id=sub_order_id,
+        )
+        return Response(OrderDetailResponseSerializer(updated).data, status=status.HTTP_200_OK)
+
+
 class BuyerPreviewCouponAPIView(APIView):
     """POST /api/v1/orders/coupons/preview/ — Preview promo code discount on buyer cart."""
 
@@ -363,6 +383,7 @@ class SellerSubOrdersCsvExportAPIView(APIView):
                     "tracking_number",
                     "item_count",
                     "created_at",
+                    "shipping_fee_thb",
                 ]
             )
             yield buf.getvalue()
@@ -378,6 +399,7 @@ class SellerSubOrdersCsvExportAPIView(APIView):
                         s.tracking_number,
                         len(s.items),
                         s.created_at.isoformat(),
+                        f"{s.shipping_fee_satang / 100:.2f}",
                     ]
                 )
                 yield buf.getvalue()
@@ -396,7 +418,7 @@ class BuyerOpenDisputeAPIView(APIView):
 
     @extend_schema(
         tags=["Orders"],
-        summary="Open a post-delivery RMA / dispute ticket on a DELIVERED shipment",
+        summary="Report a problem with a delivered shipment, or one lost on its way",
         request=OpenDisputeRequestSerializer,
         responses={201: DisputeTicketResponseSerializer},
     )

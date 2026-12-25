@@ -71,11 +71,19 @@ export const OrderMapper = {
       fulfillmentStatus: dto.fulfillment_status,
       subtotalSatang: dto.subtotal_satang,
       discountSatang: dto.discount_satang ?? 0,
+      shippingFeeSatang: dto.shipping_fee_satang,
+      paidSatang: dto.paid_satang,
       trackingNumber: dto.tracking_number,
       shippingAddress: OrderMapper.toAddress(dto.shipping_address),
       items: dto.items.map(OrderMapper.toItem),
       createdAt: dto.created_at,
       updatedAt: dto.updated_at,
+      shipBy: dto.ship_by,
+      deliveredAt: dto.delivered_at,
+      returnWindowEndsAt: dto.return_window_ends_at,
+      canBuyerCancel: dto.can_buyer_cancel,
+      canBuyerConfirmReceipt: dto.can_buyer_confirm_receipt,
+      canBuyerReportProblem: dto.can_buyer_report_problem,
     }
   },
 
@@ -88,6 +96,7 @@ export const OrderMapper = {
       totalSatang: dto.total_satang,
       couponCode: dto.coupon_code ?? '',
       discountSatang: dto.discount_satang ?? 0,
+      shippingFeeSatang: dto.shipping_fee_satang,
       currency: dto.currency,
       shippingAddress: OrderMapper.toAddress(dto.shipping_address),
       idempotencyKey: dto.idempotency_key,
@@ -234,6 +243,14 @@ export class OrderRepositoryImpl implements OrderRepository {
     return OrderMapper.toOrderDetail(dto)
   }
 
+  async confirmReceipt(orderId: string, subOrderId: string): Promise<OrderDetail> {
+    const dto = await this.http.request<OrderDetailResponseDto>(
+      `/orders/${orderId}/sub-orders/${subOrderId}/confirm-receipt/`,
+      { method: 'POST' },
+    )
+    return OrderMapper.toOrderDetail(dto)
+  }
+
   async previewCoupon(couponCode: string): Promise<CouponPreview> {
     const dto = await this.http.request<CouponPreviewResponseDto>('/orders/coupons/preview/', {
       method: 'POST',
@@ -243,6 +260,7 @@ export class OrderRepositoryImpl implements OrderRepository {
       couponCode: dto.coupon_code,
       subtotalSatang: dto.subtotal_satang,
       discountSatang: dto.discount_satang,
+      shippingFeeSatang: dto.shipping_fee_satang,
       finalTotalSatang: dto.final_total_satang,
     }
   }

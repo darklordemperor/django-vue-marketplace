@@ -55,6 +55,7 @@ class CartVendorGroupResult:
     store_id: UUID
     store_name: str
     subtotal_satang: int
+    shipping_fee_satang: int
     items: tuple[CartItemViewResult, ...]
 
 
@@ -64,5 +65,7 @@ class CartViewResult:
 
     total_items: int
     subtotal_satang: int
+    shipping_fee_satang: int
+    total_satang: int
     vendor_groups: tuple[CartVendorGroupResult, ...]
     items: tuple[CartItemViewResult, ...]
